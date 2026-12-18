@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"diver_hands"
+display_name = "Juego de agujas"
+category = 6
+base_value = 1800
+tool_required = &"hand_levers"
+allowed_actions = Array[StringName]([&"clean"])
+proto_color = Color(0.95, 0.95, 0.9, 1)
+proto_metallic = 0.2
+proto_roughness = 0.4

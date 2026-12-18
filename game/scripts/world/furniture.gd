@@ -1,0 +1,103 @@
+extends StaticBody3D
+## Mueble comprable y colocable. Su frente mira a +Z local.
+## Las vitrinas (display_case.gd, used_case.gd) heredan de este script.
+
+const Geo = preload("res://scripts/world/geo.gd")
+const Furn = preload("res://scripts/core/furniture_catalog.gd")
+
+var uid := 0
+var type_id := ""
+var def: Dictionary = {}
+var size := Vector3.ONE
+var rot_steps := 0
+## Acción al pulsar E (p. ej. entrar al banco de trabajo).
+var on_use: Callable = Callable()
+
+
+func setup(p_def: Dictionary, p_uid: int) -> void:
+	def = p_def
+	type_id = def["id"]
+	uid = p_uid
+	size = Furn.size_of(def)
+	name = "%s_%d" % [type_id, uid]
+	add_to_group("furniture")
+	add_to_group("navmesh")
+	Geo.box_shape(self, size, Vector3(0, size.y / 2.0, 0))
+	_build_visual()
+
+
+func set_rot_steps(r: int) -> void:
+	rot_steps = posmod(r, 4)
+	rotation = Vector3(0, rot_steps * PI / 2.0, 0)
+
+
+func footprint() -> Rect2:
+	return Furn.footprint(size, position, rot_steps)
+
+
+func front_zone() -> Rect2:
+	return Furn.front_zone(size, position, rot_steps)
+
+
+## Donde se coloca un cliente para mirar el mueble.
+func front_point() -> Vector3:
+	var p := global_position + global_transform.basis.z * (size.z / 2.0 + 0.55)
+	return Vector3(p.x, 0, p.z)
+
+
+func to_save() -> Dictionary:
+	return {"uid": uid, "type": type_id, "x": snappedf(position.x, 0.01),
+		"z": snappedf(position.z, 0.01), "rot": rot_steps}
+
+
+func get_prompt(player) -> String:
+	if player.held_box:
+		return ""
+	if def.get("kind") == "workbench":
+		return "Banco de relojero · E: restaurar relojes · M: mover"
+	return "%s · M: mover" % def.get("name", "")
+
+
+func interact(_player) -> void:
+	if on_use.is_valid():
+		on_use.call()
+
+
+func _build_visual() -> void:
+	match type_id:
+		"workbench":
+			var wood := Color(0.42, 0.28, 0.17)
+			Geo.box_mesh(self, Vector3(size.x, 0.06, size.z), Vector3(0, size.y - 0.03, 0), wood)
+			for sx in [-1, 1]:
+				for sz in [-1, 1]:
+					Geo.box_mesh(self, Vector3(0.06, size.y - 0.06, 0.06),
+						Vector3(sx * (size.x / 2 - 0.05), (size.y - 0.06) / 2, sz * (size.z / 2 - 0.05)), wood.darkened(0.3))
+			Geo.box_mesh(self, Vector3(size.x - 0.1, 0.4, 0.04), Vector3(0, size.y + 0.2, -size.z / 2 + 0.02), Color(0.3, 0.32, 0.3))
+			Geo.box_mesh(self, Vector3(0.05, 0.5, 0.05), Vector3(0.6, size.y + 0.25, -0.25), Color(0.15, 0.15, 0.16))
+			Geo.box_mesh(self, Vector3(0.18, 0.08, 0.18), Vector3(0.5, size.y + 0.48, -0.1), Color(0.15, 0.15, 0.16))
+			Geo.box_mesh(self, Vector3(0.4, 0.01, 0.3), Vector3(-0.2, size.y + 0.005, 0.1), Color(0.12, 0.3, 0.2))
+			Geo.box_mesh(self, Vector3(0.12, 0.03, 0.12), Vector3(0.1, size.y + 0.015, 0.05), Color(0.12, 0.12, 0.13))
+		"plant":
+			var pot := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.22
+			cm.bottom_radius = 0.16
+			cm.height = 0.4
+			pot.mesh = cm
+			pot.position = Vector3(0, 0.2, 0)
+			pot.material_override = Geo.mat(Color(0.65, 0.35, 0.22))
+			add_child(pot)
+			var leaves := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.35
+			sm.height = 0.8
+			leaves.mesh = sm
+			leaves.position = Vector3(0, 0.85, 0)
+			leaves.material_override = Geo.mat(Color(0.2, 0.5, 0.22))
+			add_child(leaves)
+		"customer_bench":
+			Geo.box_mesh(self, Vector3(size.x, 0.06, size.z), Vector3(0, 0.45, 0), Color(0.5, 0.33, 0.2))
+			for sx in [-1, 1]:
+				Geo.box_mesh(self, Vector3(0.06, 0.42, size.z - 0.05), Vector3(sx * (size.x / 2 - 0.08), 0.21, 0), Color(0.2, 0.2, 0.2))
+		_:
+			Geo.box_mesh(self, size, Vector3(0, size.y / 2, 0), Color(0.6, 0.6, 0.6))

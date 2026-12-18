@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"diver_strap"
+display_name = "Correa de caucho"
+category = 1
+base_value = 1500
+allowed_actions = Array[StringName]([&"clean"])
+proto_color = Color(0.08, 0.08, 0.09, 1)
+proto_metallic = 0
+proto_roughness = 0.75

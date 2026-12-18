@@ -1,0 +1,115 @@
+[gd_resource type="Resource" script_class="WatchModel" format=3]
+
+[ext_resource type="Script" path="res://data/defs/watch_model.gd" id="1_model"]
+[ext_resource type="Script" path="res://data/defs/slot_def.gd" id="2_slot"]
+[ext_resource type="Resource" path="res://data/parts/field_case.tres" id="p_case"]
+[ext_resource type="Resource" path="res://data/parts/field_strap.tres" id="p_strap"]
+[ext_resource type="Resource" path="res://data/parts/field_caseback.tres" id="p_caseback"]
+[ext_resource type="Resource" path="res://data/parts/field_crown.tres" id="p_crown"]
+[ext_resource type="Resource" path="res://data/parts/field_bezel.tres" id="p_bezel"]
+[ext_resource type="Resource" path="res://data/parts/field_crystal.tres" id="p_crystal"]
+[ext_resource type="Resource" path="res://data/parts/field_hands.tres" id="p_hands"]
+[ext_resource type="Resource" path="res://data/parts/field_dial.tres" id="p_dial"]
+[ext_resource type="Resource" path="res://data/parts/cal_auto_28.tres" id="p_movement"]
+
+[sub_resource type="Resource" id="s_case"]
+script = ExtResource("2_slot")
+slot = &"case"
+default_part = ExtResource("p_case")
+blocked_by = Array[StringName]([])
+removable = false
+required_to_run = false
+local_position = Vector3(0, 0, 0)
+explode_offset = Vector3(0, 0, 0)
+
+[sub_resource type="Resource" id="s_strap"]
+script = ExtResource("2_slot")
+slot = &"strap"
+default_part = ExtResource("p_strap")
+blocked_by = Array[StringName]([])
+removable = true
+required_to_run = false
+local_position = Vector3(0, 0, 0)
+explode_offset = Vector3(0, -0.012, 0)
+
+[sub_resource type="Resource" id="s_caseback"]
+script = ExtResource("2_slot")
+slot = &"caseback"
+default_part = ExtResource("p_caseback")
+blocked_by = Array[StringName]([&"strap"])
+removable = true
+required_to_run = false
+local_position = Vector3(0, -0.0057, 0)
+explode_offset = Vector3(0, -0.024, 0)
+
+[sub_resource type="Resource" id="s_crown"]
+script = ExtResource("2_slot")
+slot = &"crown"
+default_part = ExtResource("p_crown")
+blocked_by = Array[StringName]([&"caseback"])
+removable = true
+required_to_run = true
+local_position = Vector3(0.0215, 0, 0)
+explode_offset = Vector3(0.018, 0, 0)
+
+[sub_resource type="Resource" id="s_bezel"]
+script = ExtResource("2_slot")
+slot = &"bezel"
+default_part = ExtResource("p_bezel")
+blocked_by = Array[StringName]([])
+removable = true
+required_to_run = false
+local_position = Vector3(0, 0.0052, 0)
+explode_offset = Vector3(0, 0.016, 0)
+
+[sub_resource type="Resource" id="s_crystal"]
+script = ExtResource("2_slot")
+slot = &"crystal"
+default_part = ExtResource("p_crystal")
+blocked_by = Array[StringName]([&"bezel"])
+removable = true
+required_to_run = false
+local_position = Vector3(0, 0.0063, 0)
+explode_offset = Vector3(0, 0.028, 0)
+
+[sub_resource type="Resource" id="s_hands"]
+script = ExtResource("2_slot")
+slot = &"hands"
+default_part = ExtResource("p_hands")
+blocked_by = Array[StringName]([&"crystal"])
+removable = true
+required_to_run = true
+local_position = Vector3(0, 0.0050, 0)
+explode_offset = Vector3(0, 0.011, 0)
+
+[sub_resource type="Resource" id="s_dial"]
+script = ExtResource("2_slot")
+slot = &"dial"
+default_part = ExtResource("p_dial")
+blocked_by = Array[StringName]([&"hands"])
+removable = true
+required_to_run = false
+local_position = Vector3(0, 0.0044, 0)
+explode_offset = Vector3(0, 0.005, 0)
+
+[sub_resource type="Resource" id="s_movement"]
+script = ExtResource("2_slot")
+slot = &"movement"
+default_part = ExtResource("p_movement")
+blocked_by = Array[StringName]([&"caseback", &"crown", &"dial"])
+removable = true
+required_to_run = true
+local_position = Vector3(0, 0.001, 0)
+explode_offset = Vector3(0, -0.011, 0)
+
+[resource]
+script = ExtResource("1_model")
+id = &"field_1962"
+brand = "Marlowe"
+model_name = "Field"
+kind = 4
+movement = 2
+year = 1962
+mint_value = 42000
+rarity = 0.25
+slots = Array[ExtResource("2_slot")]([SubResource("s_case"), SubResource("s_strap"), SubResource("s_caseback"), SubResource("s_crown"), SubResource("s_bezel"), SubResource("s_crystal"), SubResource("s_hands"), SubResource("s_dial"), SubResource("s_movement")])

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"cal_manual_17"
+display_name = "Calibre manual M-17"
+category = 8
+base_value = 14000
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.78, 0.78, 0.8, 1)
+proto_metallic = 1
+proto_roughness = 0.3
