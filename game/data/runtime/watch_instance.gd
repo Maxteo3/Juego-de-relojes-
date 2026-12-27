@@ -25,6 +25,20 @@ var auth_detected := false
 var location := "storage"
 ## Precio de venta que pone el jugador (céntimos).
 var list_price := 0
+## Marcha: segundos que adelanta (+) o atrasa (-) al día, y descentrado del tic-tac (ms).
+var rate := 0.0
+var beat := 0.0
+## Ya se ajustó en el cronocomparador, y precisión conseguida (0..1).
+var regulated := false
+var precision := 0.0
+
+
+## Un movimiento sin ajustar (de segunda mano o recién cambiado).
+func randomize_rate(rng: RandomNumberGenerator) -> void:
+	regulated = false
+	precision = 0.0
+	rate = rng.randf_range(35.0, 140.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+	beat = rng.randf_range(1.5, 5.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 
 
 func _init(p_model: WatchModel = null) -> void:
@@ -128,6 +142,11 @@ func display_name() -> String:
 
 
 ## Color de la caja, para dibujar el reloj en vitrinas y en las manos.
+## Nombre del modelo (p. ej. "diver_1968"): sirve para buscar su modelo 3D realista.
+func model_key() -> String:
+	return model.resource_path.get_file().get_basename() if model else ""
+
+
 func case_color() -> Color:
 	var p := part(&"case")
 	return p.def.proto_color if p else Color.WHITE

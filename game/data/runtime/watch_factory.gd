@@ -40,4 +40,5 @@ static func create(model: WatchModel, seed_value: int = 0, defect_chance: float 
 		c.apparent_integrity = c.integrity
 		c.integrity = rng.randf_range(3.0, 14.0)
 		c.defect_note = DEFECTS.get(w.parts[slot].def.category, "Daño interno")
+	w.randomize_rate(rng)
 	return w

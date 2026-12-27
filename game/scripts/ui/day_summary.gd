@@ -9,7 +9,7 @@ var _text: Label
 
 
 func _ready() -> void:
-	build("Fin del día", Vector2(480, 380))
+	build("Fin del día", Vector2(480, 400))
 	_text = label(body, "", 20)
 	var next := Button.new()
 	next.text = "Guardar y empezar el día siguiente"
@@ -19,8 +19,8 @@ func _ready() -> void:
 
 func show_summary() -> void:
 	var s := GameState.day_stats
-	_text.text = "Día %d\n\nRelojes vendidos: %d\nIngresos: %s\nGastos (pedidos, muebles...): %s\nBalance del día: %s\nClientes que se fueron sin comprar: %d\nExperiencia ganada: %d XP\n\nDinero total: %s\nNivel %d (%d XP)" % [
-		GameState.day, s["sales"], Pricing.format_money(s["revenue"]),
+	_text.text = "Día %d\n\nRelojes vendidos: %d\nEncargos entregados: %d\nIngresos: %s\nGastos (pedidos, muebles...): %s\nBalance del día: %s\nClientes que se fueron sin comprar: %d\nExperiencia ganada: %d XP\n\nDinero total: %s\nNivel %d (%d XP)" % [
+		GameState.day, s["sales"], s["jobs"], Pricing.format_money(s["revenue"]),
 		Pricing.format_money(s["spent"]), Pricing.format_money(GameState.profit_today()),
 		s["lost"], s["xp"], Pricing.format_money(GameState.money), GameState.level(), GameState.xp]
 	open_panel()

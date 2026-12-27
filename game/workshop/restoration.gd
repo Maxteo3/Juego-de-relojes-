@@ -89,4 +89,8 @@ static func replace(w: WatchInstance, slot: StringName, original: bool) -> PartI
 	c.revealed = true
 	var p := PartInstance.new(old.def, c)
 	w.loose[slot] = p
+	if old.def.category == PartDef.Category.MOVEMENT:  # movimiento nuevo: hay que ajustarlo otra vez
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		w.randomize_rate(rng)
 	return p

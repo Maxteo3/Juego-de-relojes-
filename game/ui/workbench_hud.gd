@@ -1,12 +1,16 @@
 class_name WorkbenchHUD
 extends Control
-## HUD del banco: herramientas (izq.), pieza (der.), resumen del reloj (abajo), avisos (arriba).
+## HUD del banco: herramientas (izq.), ficha chica junto al cursor al apuntar a algo, una línea
+## con el reloj (abajo) y avisos (arriba).
 
 const Pricing = preload("res://scripts/core/pricing.gd")
+const KeyHints = preload("res://scripts/ui/key_hints.gd")
 
 signal tool_selected(id: String)
 signal change_watch_pressed
 signal auth_pressed
+signal rate_pressed
+signal deliver_pressed
 
 var _tool_buttons: Dictionary = {}
 var _part_panel: PanelContainer
@@ -14,11 +18,12 @@ var _part_box: VBoxContainer
 var _summary: Label
 var _toast: Label
 var _toast_time := 0.0
-var _mode: Label
-var _view: Label
-var _hint: Label
+var _hint: KeyHints
 var auth_button: Button
 var change_button: Button
+var rate_button: Button
+var deliver_button: Button
+var _job: Label
 
 
 func _ready() -> void:
@@ -26,71 +31,62 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Herramientas
-	var tools_panel := _panel()
-	tools_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_offsets(tools_panel, 12, 12, 262, 580)
+	var tools_panel := _panel(0.55, 6)
+	tools_panel.position = Vector2(10, 10)
 	add_child(tools_panel)
 	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 0)
 	tools_panel.add_child(tv)
-	_label(tv, "Herramientas", 18)
 	var i := 1
 	for t in WorkTools.ALL:
-		var b := Button.new()
-		b.text = "%d  %s" % [i, t["name"]]
+		var b := _small_button(tv, "%d  %s" % [i, t["name"]])
 		b.tooltip_text = t["hint"]
 		b.toggle_mode = true
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.focus_mode = Control.FOCUS_NONE
 		var id: String = t["id"]
 		b.pressed.connect(func(): tool_selected.emit(id))
-		tv.add_child(b)
 		_tool_buttons[id] = b
 		i += 1
-	_mode = _label(tv, "", 14)
-	_mode.modulate = Color(1, 1, 1, 0.7)
-	_view = _label(tv, "", 14)
-	_view.modulate = Color(0.7, 0.9, 1.0)
 	tv.add_child(HSeparator.new())
-	change_button = Button.new()
-	change_button.text = "Cambiar reloj (C)"
-	change_button.focus_mode = Control.FOCUS_NONE
+	change_button = _small_button(tv, "Cambiar reloj")
 	change_button.pressed.connect(_on_change_pressed)
-	tv.add_child(change_button)
-	auth_button = Button.new()
-	auth_button.text = "Comprobar autenticidad"
-	auth_button.focus_mode = Control.FOCUS_NONE
+	auth_button = _small_button(tv, "Autenticidad")
 	auth_button.pressed.connect(_on_auth_pressed)
-	tv.add_child(auth_button)
+	rate_button = _small_button(tv, "T  Ajustar marcha")
+	rate_button.pressed.connect(func(): rate_pressed.emit())
+	deliver_button = _small_button(tv, "Entregar encargo")
+	deliver_button.modulate = Color(0.6, 1, 0.7)
+	deliver_button.pressed.connect(func(): deliver_pressed.emit())
+	deliver_button.visible = false
 
-	# Panel de pieza
-	_part_panel = _panel()
-	_part_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_offsets(_part_panel, -312, 12, -12, 400)
+	# Ficha de la pieza: sigue al cursor
+	_part_panel = _panel(0.75, 8)
+	_part_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_part_panel)
 	_part_box = VBoxContainer.new()
+	_part_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_part_box.add_theme_constant_override("separation", 1)
 	_part_panel.add_child(_part_box)
 	_part_panel.visible = false
+	_hint = KeyHints.new()
+	add_child(_hint)
 
-	# Resumen del reloj
-	var bottom := _panel()
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_offsets(bottom, 12, -118, -12, -12)
-	add_child(bottom)
-	var bv := VBoxContainer.new()
-	bottom.add_child(bv)
-	_summary = _label(bv, "", 17)
-	var help := _label(bv, "Clic izq.: desmontar / montar / coger herramienta · Clic der. + arrastrar: girar · Rueda: zoom · WASD: moverse por la mesa · Doble clic: enfocar
-V: cambiar vista · R: dar la vuelta al reloj · X: vista explosionada · F: centrar · 1–9: herramientas y máquinas · B: recambio · C: cambiar reloj · Esc: salir", 13)
-	help.modulate = Color(1, 1, 1, 0.6)
+	# El reloj, en una línea
+	_summary = _label(self, "", 12)
+	_summary.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_offsets(_summary, -400, -30, 400, -10)
+	_summary.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_summary.add_theme_constant_override("outline_size", 4)
 
-	_hint = _label(self, "", 18)
-	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_offsets(_hint, -300, -160, 300, -128)
-	_hint.add_theme_color_override("font_outline_color", Color.BLACK)
-	_hint.add_theme_constant_override("outline_size", 6)
+	# El encargo: de quién es y lo que falta, en una línea encima del resumen.
+	_job = _label(self, "", 13)
+	_job.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_job.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_offsets(_job, -500, -50, 500, -30)
+	_job.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_job.add_theme_constant_override("outline_size", 4)
 
-	_toast = _label(self, "", 20)
+	_toast = _label(self, "", 14)
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_offsets(_toast, -420, 16, 420, 50)
@@ -101,12 +97,6 @@ V: cambiar vista · R: dar la vuelta al reloj · X: vista explosionada · F: cen
 func set_tool(id: String) -> void:
 	for k in _tool_buttons:
 		_tool_buttons[k].button_pressed = (k == id)
-	if id == WorkTools.LOUPE:
-		_mode.text = "Modo: inspección"
-	elif WorkTools.is_machine(id):
-		_mode.text = "Modo: restauración (piezas desmontadas)"
-	else:
-		_mode.text = "Modo: desmontaje / montaje"
 
 
 func toast(text: String, error := false, seconds := 2.5) -> void:
@@ -123,34 +113,54 @@ func _on_auth_pressed() -> void:
 	auth_pressed.emit()
 
 
-func set_view_name(text: String) -> void:
-	_view.text = "Vista: %s (V)" % text
-
-
-## Texto bajo el centro (p. ej. "Clic: coger la lupa"). Vacío = oculto.
+## Lo que se puede hacer con la herramienta que está bajo el cursor. Vacío = oculto.
 func set_hint(text: String) -> void:
-	_hint.text = text
+	_hint.show_text(text)
+	_hint.reset_size()
+	_follow_cursor()
 
 
-func set_summary(w: WatchInstance, exploded: bool, flipped: bool) -> void:
+## La ficha y las acciones van pegadas al cursor, sin salirse de la pantalla.
+func _follow_cursor() -> void:
+	var m := get_local_mouse_position()
+	for c: Control in [_part_panel, _hint]:
+		var p := m + Vector2(20, 16)
+		if p.x + c.size.x > size.x - 8.0:
+			p.x = m.x - c.size.x - 16.0
+		p.y = minf(p.y, size.y - c.size.y - 8.0)
+		c.position = p.max(Vector2(8, 8))
+
+
+## Encargo del reloj del banco ({} = el reloj es tuyo).
+func set_job(job: Dictionary, left: Array) -> void:
+	deliver_button.visible = not job.is_empty() and left.is_empty()
+	if job.is_empty():
+		_job.text = ""
+		return
+	_job.text = "Encargo de %s · %s" % [job["client"], "listo para entregar" if left.is_empty() else "falta: " + ", ".join(left)]
+	_job.modulate = Color(0.6, 1, 0.7) if left.is_empty() else Color(1, 0.85, 0.55)
+
+
+func set_summary(w: WatchInstance, _exploded: bool, _flipped: bool) -> void:
 	auth_button.disabled = w == null
 	if w == null:
-		_summary.text = "No hay ningún reloj en el banco. Compra un lote en el ordenador o a un vendedor, y pulsa C para traerlo."
+		_summary.text = "Banco vacío"
 		return
 	var total := w.model.slots.size()
-	var views := []
-	if exploded:
-		views.append("vista explosionada")
-	if flipped:
-		views.append("boca abajo")
-	_summary.text = "%s · Piezas: %d/%d · Funciona: %s · Originalidad: %d %% · Autenticidad: %s · Valor estimado: %s%s" % [
-		w.model.full_name(), w.parts.size(), total, "Sí" if w.is_running() else "No",
-		roundi(w.originality() * 100), Authenticity.status_text(w), Pricing.format_money(Valuation.estimate(w)),
-		("  [" + ", ".join(views) + "]") if not views.is_empty() else ""]
+	var parts := [w.model.full_name(), "%d/%d piezas" % [w.parts.size(), total],
+		"Funciona" if w.is_running() else "No anda", "Original %d %%" % roundi(w.originality() * 100)]
+	var auth := Authenticity.status_text(w)
+	if w.auth_checked > 0:
+		parts.append(auth)
+	if w.regulated:
+		parts.append("Marcha %+.0f s/día" % w.rate)
+	parts.append("~" + Pricing.format_money(Valuation.estimate(w)))
+	_summary.text = " · ".join(parts)
 
 
 func show_part(w: WatchInstance, slot: StringName, hint: String, hint_ok := true) -> void:
 	for c in _part_box.get_children():
+		_part_box.remove_child(c)
 		c.queue_free()
 	var p := w.part(slot)
 	if p == null:
@@ -158,34 +168,32 @@ func show_part(w: WatchInstance, slot: StringName, hint: String, hint_ok := true
 		return
 	_part_panel.visible = true
 	var c := p.condition
-	_label(_part_box, p.display_name(), 20)
-	var where := "Montada" if w.is_installed(slot) else "En la bandeja"
-	_label(_part_box, where + " · " + ("Original" if c.is_original else "No original"), 14)
-	if p.def.tool_required != &"":
-		_label(_part_box, "Herramienta: " + WorkTools.name_of(String(p.def.tool_required)), 14)
-	if c.revealed:
+	_label(_part_box, p.display_name(), 13)
+	var state := c.grade(not c.revealed)
+	if not c.revealed:
+		state += " · sin inspeccionar"
+	if not c.is_original:
+		state += " · no original"
+	_label(_part_box, state, 11).modulate = Color(1, 1, 1, 0.7)
+	# Solo lo que hay que arreglar.
+	if c.revealed and c.integrity < 95.0:
 		_bar("Integridad", c.integrity, false)
+	if c.dirt > 5.0:
 		_bar("Suciedad", c.dirt, true)
+	if c.polish < 95.0:
 		_bar("Pulido", c.polish, false)
-		if p.def.allowed_actions.has(&"lubricate"):
-			_bar("Lubricación", c.lubrication, false)
-		var g := _label(_part_box, "Estado: " + c.grade(), 16)
-		if c.hidden_defect:
-			var d := _label(_part_box, "DEFECTO: " + c.defect_note, 15)
-			d.modulate = Color(1, 0.5, 0.4)
-			d.autowrap_mode = TextServer.AUTOWRAP_WORD
-	else:
-		_label(_part_box, "Estado aparente: " + c.grade(true), 16)
-		_bar("Suciedad", c.dirt, true)
-		_bar("Pulido", c.polish, false)
-		if p.def.allowed_actions.has(&"lubricate"):
-			_bar("Lubricación", c.lubrication, false)
-		var n := _label(_part_box, "Sin inspeccionar (usa la Lupa, tecla 6)", 14)
-		n.modulate = Color(1, 1, 1, 0.6)
+	if p.def.allowed_actions.has(&"lubricate") and c.lubrication < 95.0:
+		_bar("Aceite", c.lubrication, false)
+	if c.revealed and c.hidden_defect:
+		_label(_part_box, c.defect_note, 11).modulate = Color(1, 0.5, 0.4)
 	if hint != "":
-		var h := _label(_part_box, hint, 15)
-		h.autowrap_mode = TextServer.AUTOWRAP_WORD
-		h.modulate = Color(0.6, 1, 0.6) if hint_ok else Color(1, 0.6, 0.5)
+		var k := KeyHints.new()
+		_part_box.add_child(k)
+		k.show_text(hint)
+		if not hint_ok:
+			k.modulate = Color(1, 0.7, 0.6)
+	_part_panel.reset_size()
+	_follow_cursor()
 
 
 func hide_part() -> void:
@@ -193,6 +201,8 @@ func hide_part() -> void:
 
 
 func _process(delta: float) -> void:
+	if _part_panel.visible or _hint.text != "":
+		_follow_cursor()
 	if _toast_time > 0.0:
 		_toast_time -= delta
 		if _toast_time <= 0.0:
@@ -202,27 +212,49 @@ func _process(delta: float) -> void:
 func _bar(title: String, value: float, inverse: bool) -> void:
 	var row := HBoxContainer.new()
 	_part_box.add_child(row)
-	var l := _label(row, title, 14)
-	l.custom_minimum_size = Vector2(90, 0)
+	var l := _label(row, title, 11)
+	l.custom_minimum_size = Vector2(58, 0)
 	var bar := ProgressBar.new()
 	bar.value = value
-	bar.custom_minimum_size = Vector2(150, 16)
+	bar.custom_minimum_size = Vector2(70, 4)
 	bar.show_percentage = false
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var good := (100.0 - value) / 100.0 if inverse else value / 100.0
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = Color(1, 0.3, 0.25).lerp(Color(0.35, 0.9, 0.4), good)
 	bar.add_theme_stylebox_override("fill", fill)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(bar)
-	_label(row, "%d" % roundi(value), 14)
 
 
-func _panel() -> PanelContainer:
+func _small_button(parent: Node, text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.flat = false
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 12)
+	var none := StyleBoxEmpty.new()
+	none.set_content_margin_all(3)
+	var on := StyleBoxFlat.new()
+	on.bg_color = Color(1, 1, 1, 0.16)
+	on.set_corner_radius_all(4)
+	on.set_content_margin_all(3)
+	for st in ["normal", "disabled"]:
+		b.add_theme_stylebox_override(st, none)
+	for st in ["hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, on)
+	parent.add_child(b)
+	return b
+
+
+func _panel(alpha: float, margin: int) -> PanelContainer:
 	var p := PanelContainer.new()
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.08, 0.09, 0.11, 0.85)
+	s.bg_color = Color(0.08, 0.09, 0.11, alpha)
 	s.set_corner_radius_all(8)
-	s.set_content_margin_all(12)
+	s.set_content_margin_all(margin)
 	p.add_theme_stylebox_override("panel", s)
 	return p
 

@@ -7,11 +7,25 @@ const Geo = preload("res://scripts/world/geo.gd")
 const Catalog = preload("res://scripts/core/catalog.gd")
 const Pricing = preload("res://scripts/core/pricing.gd")
 
-enum State { ENTER, TO_CASE, BROWSE, TO_QUEUE, IN_QUEUE, PAYING, LEAVE }
+enum State { ENTER, TO_CASE, BROWSE, TO_QUEUE, IN_QUEUE, PAYING, LEAVE, TAKE }
 
-const SPEED := 1.6
+const SPEED := 1.4
+## Lo que tarda en alargar la mano, coger el reloj y recogerla; el reloj llega a la mano
+## cuando quedan TAKE_HAND segundos.
+const TAKE_TIME := 1.25
+const TAKE_HAND := 0.47
+## Giro máximo (rad/s): media vuelta en algo más de medio segundo, como una persona.
+const TURN_SPEED := 5.5
+## Distancia a la que se esquiva a otra persona (m) y cuánto se espera como mucho si está
+## parada justo delante (s): pasado ese rato sigue, para que nadie se quede atascado.
+const AVOID_DIST := 1.5
+const MAX_YIELD := 1.2
+## Para las pruebas: false = sin esquivar (como antes).
+static var avoid := true
 const PATIENCE := 90.0
 const MAX_TRIES := 2
+## Caja en la que cabe el modelo realista de persona (metros).
+const PERSON_FIT := Vector3(0.6, 1.8, 0.5)
 
 var role := "buyer"
 var state := State.ENTER
@@ -28,17 +42,48 @@ var _timer := 0.0
 var _patience := PATIENCE
 var _bubble: Label3D
 var _held: Node3D
+var _realistic := false  ## usa el modelo 3D realista de persona
+var look: Dictionary = {}  ## ropa, pelo, altura y accesorios (ver PersonLook)
+var _rig: PersonRig  ## persona realista con esqueleto (se anima sola)
+var _face := NAN  ## hacia dónde girarse cuando está quieta (NAN: como esté)
+var _pace := randf_range(0.92, 1.08)  ## cada uno anda a su ritmo
+var _go := 0.0     ## arranque: 0 parado, 1 a su paso
+var _pause := 0.0  ## se detiene un momento (para hacer un gesto) antes de seguir
+var _queue_left := true  ## false: se ha despedido pero aún no ha dejado su sitio en la cola
+var _spot := Vector3.INF  ## sitio elegido delante de la vitrina
+var _thinks := randf() < 0.5  ## de los que miran con la mano en la barbilla
+var _yield := 0.0  ## cuánto lleva esperando a que se aparte alguien
 
 
 func setup(p_store, p_role := "buyer", p_offer := {}) -> void:
 	store = p_store
 	role = p_role
+	_patience = GameState.patience()
 	offer = p_offer
 	if is_seller():
 		offer["counters"] = 0
 	var body_color := Color.from_hsv(randf(), 0.45, 0.75)
 	if is_seller():
 		body_color = Color(0.25, 0.22, 0.2)
+	look = PersonLook.pick(0.75 if role == "seller" else 0.35)
+	var id: String = look["body"]
+	# El modelo mira a +Z; los clientes caminan hacia -Z (look_at): se gira media vuelta.
+	_rig = PersonLook.create(look, PERSON_FIT)
+	var person: Node3D = _rig if _rig else ModelLibrary.instance(id, PERSON_FIT)
+	if person:
+		person.rotation.y = PI
+		add_child(person)
+		_realistic = true
+	else:
+		_build_body(body_color)
+	if is_seller():
+		_hold_watch(offer["watch"].case_color(), offer["watch"].model_key())
+	_bubble = Geo.label(self, "", Vector3(0, 2.15, 0), 36)
+	path = store.entry_path(position)
+
+
+## Cuerpo hecho con formas simples (cuando no hay modelo realista).
+func _build_body(body_color: Color) -> void:
 	var body := MeshInstance3D.new()
 	var cap := CapsuleMesh.new()
 	cap.radius = 0.25
@@ -58,13 +103,16 @@ func setup(p_store, p_role := "buyer", p_offer := {}) -> void:
 	if is_seller():
 		Geo.box_mesh(self, Vector3(0.4, 0.05, 0.4), Vector3(0, 1.8, 0), Color(0.15, 0.12, 0.1))
 		Geo.box_mesh(self, Vector3(0.26, 0.14, 0.26), Vector3(0, 1.88, 0), Color(0.15, 0.12, 0.1))
-		_hold_watch(offer["watch"].case_color())
-	_bubble = Geo.label(self, "", Vector3(0, 2.15, 0), 36)
-	path = store.entry_path(position)
 
 
+## Va directo al mostrador con un reloj en la mano (a venderlo o a dejar un encargo).
 func is_seller() -> bool:
-	return role == "seller"
+	return role != "buyer"
+
+
+## Viene a dejar su reloj para que se lo arregles.
+func is_job() -> bool:
+	return role == "job"
 
 
 func is_waiting_to_pay() -> bool:
@@ -82,30 +130,80 @@ func say(text: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _rig:
+		_rig.pose = _rig_pose()
+		_rig.look_target = _look_at_what()
+		_rig.impatience = 1.0 if _patience < 40.0 and state == State.IN_QUEUE else 0.0
 	match state:
 		State.BROWSE:
 			_timer -= delta
 			if _timer <= 0.0:
 				_decide()
+			elif is_instance_valid(target_case):
+				target_case.attend(self)
+		State.TAKE:
+			_timer -= delta
+			if _held == null and _timer <= TAKE_HAND:
+				if carrying_used:
+					_hold_watch(carrying_used.case_color(), carrying_used.model_key())
+				else:
+					_hold_watch(Catalog.watch_color(carrying_id), carrying_id)
+			if _timer <= 0.0:
+				_go_pay()
 		State.IN_QUEUE, State.TO_QUEUE:
 			_patience -= delta
 			if _patience <= 0.0:
 				_give_up()
 			elif _patience < 25.0:
 				say("¡Date prisa!")
-	if path.is_empty():
+	_pause -= delta
+	if not _queue_left and _pause <= -0.35:
+		_queue_left = true
+		store.register.leave_queue(self)
+	if path.is_empty() or _pause > 0.0:
+		_go = 0.0
+		if not is_nan(_face):
+			rotation.y = rotate_toward(rotation.y, _face, TURN_SPEED * delta)
 		return
 	var tgt: Vector3 = path[0]
 	var to := Vector3(tgt.x - position.x, 0, tgt.z - position.z)
-	var step := SPEED * delta
+	if to.length() < 0.001:
+		path.pop_front()
+		if path.is_empty():
+			_arrived()
+		return
+	# Se gira poco a poco hacia donde va; en una esquina cerrada frena y gira casi en el sitio
+	# (los pasos de la animación siguen a lo que avanza, así que también acortan).
+	_face = NAN
+	var dir := to.normalized()
+	var slow := 1.0
+	if avoid:
+		var a := _avoidance(dir, to.length())
+		dir = a[0]
+		slow = a[1]
+		if slow == 0.0:
+			_yield += delta
+			if _yield > MAX_YIELD:
+				slow = 0.4
+		else:
+			_yield = 0.0
+	var want := _yaw_to(dir)
+	rotation.y = rotate_toward(rotation.y, want, TURN_SPEED * delta)
+	var off := absf(angle_difference(rotation.y, want))
+	# Arranca y frena con suavidad, no de golpe.
+	_go = move_toward(_go, 1.0, delta * 2.8)
+	var ease_in := lerpf(0.3, 1.0, _go)
+	var brake := clampf(to.length() / 0.45, 0.4, 1.0) if path.size() == 1 and state != State.ENTER else 1.0
+	var step := SPEED * _pace * delta * clampf(cos(off), 0.15, 1.0) * slow * minf(ease_in, brake)
 	if to.length() <= step:
 		position = Vector3(tgt.x, 0, tgt.z)
 		path.pop_front()
 		if path.is_empty():
 			_arrived()
 	else:
-		position += to.normalized() * step
-		look_at(position + to, Vector3.UP)
+		position += dir * step
+		if avoid:
+			_keep_apart(delta)
 
 
 func _arrived() -> void:
@@ -121,11 +219,51 @@ func _arrived() -> void:
 			_timer = randf_range(1.5, 3.0)
 			if is_instance_valid(target_case):
 				var c: Vector3 = target_case.global_position
-				look_at(Vector3(c.x, position.y, c.z), Vector3.UP)
+				_face = _yaw_to(c - position)
 		State.TO_QUEUE:
 			state = State.IN_QUEUE
+			# En la cola, de cara al mostrador.
+			_face = _yaw_to(store.register.global_position - position)
 		State.LEAVE:
 			queue_free()
+
+
+## Esquivar a los demás: devuelve [dirección, velocidad 0..1]. Quien está delante y cerca
+## empuja hacia el costado (pasan uno al lado del otro); si está quieto y pegado delante,
+## se espera (velocidad 0). No se esquiva a quien ya está detrás ni más allá del destino.
+func _avoidance(dir: Vector3, left: float) -> Array:
+	var side := Vector3.ZERO
+	var slow := 1.0
+	for c in get_tree().get_nodes_in_group("customers"):
+		if c == self:
+			continue
+		var o: Vector3 = c.position - position
+		o.y = 0.0
+		var d := o.length()
+		if d < 0.01 or d > AVOID_DIST or d > left + 0.4:
+			continue
+		var ahead := o.dot(dir) / d
+		# A quien está parado se le rodea también al pasarle por el lado.
+		var standing: bool = c.path.is_empty()
+		if ahead < (-0.1 if standing else 0.2):
+			continue
+		ahead = maxf(ahead, 0.3)
+		# Hacia qué lado apartarse: el contrario a donde está el otro (a la derecha si está
+		# justo enfrente, así dos que se cruzan se apartan cada uno a su derecha).
+		var right := Vector3(-dir.z, 0, dir.x)
+		var lat := o.dot(right)
+		var away := -signf(lat) if absf(lat) > 0.05 else 1.0
+		side += right * away * (1.0 - d / AVOID_DIST) * ahead
+		if d < 0.6 and ahead > 0.8 and standing:
+			slow = 0.0
+		elif d < 0.7 and ahead > 0.6:
+			slow = minf(slow, 0.5)
+	return [(dir + side * 2.0).normalized(), slow]
+
+
+## Giro (rotation.y) con el que esta persona mira en la dirección `d` (look_at mira a -Z).
+static func _yaw_to(d: Vector3) -> float:
+	return atan2(-d.x, -d.z)
 
 
 func _choose_case() -> void:
@@ -143,11 +281,49 @@ func _choose_case() -> void:
 		GameState.record_lost()
 		_leave()
 		return
-	target_case = options.pick_random()
+	# Mejor una vitrina donde no haya nadie.
+	var empty := options.filter(func(o): return _crowd_at(o) == 0)
+	target_case = (empty if not empty.is_empty() else options).pick_random()
 	visited.append(target_case)
 	state = State.TO_CASE
-	var side: Vector3 = target_case.global_transform.basis.x * randf_range(-0.3, 0.3) * target_case.size.x
-	path = store.nav_path(position, target_case.front_point() + side)
+	_spot = _free_spot(target_case)
+	path = store.nav_path(position, _spot)
+
+
+func _crowd_at(case_node) -> int:
+	return get_tree().get_nodes_in_group("customers").filter(func(c):
+		return c != self and c.target_case == case_node and c.state in [State.TO_CASE, State.BROWSE, State.TAKE]).size()
+
+
+## Punto delante de la vitrina, lo más lejos posible de los que ya la miran o van hacia ella.
+func _free_spot(case_node) -> Vector3:
+	var best := Vector3.ZERO
+	var far := -1.0
+	var along: Vector3 = case_node.global_transform.basis.x * case_node.size.x
+	for i in 8:
+		var p: Vector3 = case_node.front_point() + along * randf_range(-0.42, 0.42)
+		var d := 9.0
+		for c in get_tree().get_nodes_in_group("customers"):
+			if c != self and c._spot.is_finite() and c.state in [State.TO_CASE, State.BROWSE, State.TAKE]:
+				d = minf(d, p.distance_to(c._spot))
+		if d > far:
+			far = d
+			best = p
+		if d > 0.9:
+			break
+	return best
+
+
+## Al andar, nadie se mete dentro de otro: se resbala por su lado.
+func _keep_apart(delta: float) -> void:
+	for c in get_tree().get_nodes_in_group("customers"):
+		if c == self:
+			continue
+		var o: Vector3 = position - c.position
+		o.y = 0.0
+		var d := o.length()
+		if d < 0.6 and d > 0.01:
+			position += o / d * minf((0.6 - d) * 6.0, 1.2) * delta
 
 
 func _decide() -> void:
@@ -161,13 +337,12 @@ func _decide() -> void:
 		_choose_case()
 		return
 	var id: String = target_case.watch_id
-	var market: float = int(Catalog.get_watch(id)["market"]) * (1.0 + float(target_case.tolerance))
+	var market: float = int(Catalog.get_watch(id)["market"]) * (1.0 + float(target_case.tolerance) + GameState.comfort())
 	var p := GameState.get_price(id)
 	if randf() < Pricing.buy_probability(p, int(market)):
-		carrying_id = target_case.take_one()
+		carrying_id = target_case.take_one(_hand())
 		price = p
-		_hold_watch(Catalog.watch_color(carrying_id))
-		_go_pay()
+		_take()
 	else:
 		_too_expensive()
 
@@ -178,20 +353,43 @@ func _decide_used() -> void:
 		_choose_case()
 		return
 	var w: WatchInstance = opts.pick_random()
-	var market := Valuation.estimate(w, 50.0, true)
+	var market := int(Valuation.estimate(w, 50.0, true) * (1.0 + GameState.comfort()))
 	if randf() < Pricing.buy_probability(w.list_price, market):
-		target_case.take(w)
+		target_case.take(w, _hand())
 		GameState.remove_used_watch(w)
 		carrying_used = w
 		price = w.list_price
-		_hold_watch(w.case_color())
-		_go_pay()
+		_take()
 	else:
 		_too_expensive()
 
 
-func _go_pay() -> void:
+func _hand() -> Node3D:
+	return _rig.hand if _rig else self
+
+
+## Alarga la mano y coge el reloj; después va a pagar.
+func _take() -> void:
 	say("¡Me lo llevo!")
+	state = State.TAKE
+	_timer = TAKE_TIME
+
+
+## A dónde mira ahora: al cajero mientras espera o paga; al pasar cerca, un vistazo al jugador.
+func _look_at_what() -> Vector3:
+	var eyes: Vector3 = store.player.global_position + Vector3(0, 1.55, 0) if store and store.get("player") else Vector3.INF
+	if not eyes.is_finite():
+		return Vector3.INF
+	var d := eyes.distance_to(global_position + Vector3(0, 1.55, 0))
+	match state:
+		State.IN_QUEUE, State.PAYING:
+			return eyes if d < 5.0 else store.register.global_position + Vector3(0, 1.2, 0)
+		State.BROWSE, State.TAKE:
+			return Vector3.INF
+	return eyes if d < 2.6 else Vector3.INF
+
+
+func _go_pay() -> void:
 	state = State.TO_QUEUE
 	store.register.join_queue(self)
 
@@ -199,6 +397,9 @@ func _go_pay() -> void:
 func _too_expensive() -> void:
 	tries += 1
 	say("¡Qué caro!")
+	if _rig:
+		_rig.gesture(PersonRig.Gesture.NO, 1.2)
+		_pause = 0.95
 	if tries >= MAX_TRIES:
 		GameState.record_lost()
 		_leave()
@@ -206,12 +407,40 @@ func _too_expensive() -> void:
 		_choose_case()
 
 
-func _hold_watch(color: Color) -> void:
+func _hold_watch(color: Color, model_id := "") -> void:
 	if _held:
 		_held.queue_free()
-	_held = Geo.watch_model(self, color)
-	_held.position = Vector3(0.3, 1.0, -0.2)
+	if _rig:
+		# En la palma de la mano derecha; con el antebrazo hacia delante, la esfera mira arriba.
+		_held = Geo.watch_model(_rig.hand, color, model_id)
+		_held.position = Vector3(0, 0, 0.035)
+		_held.rotation.x = PI / 2
+		_held.scale = Vector3.ONE * 1.3
+		return
+	_held = Geo.watch_model(self, color, model_id)
+	# Con el modelo realista fijo, el reloj va junto a la mano derecha (brazos caídos).
+	_held.position = Vector3(0.18, 0.78, -0.14) if _realistic else Vector3(0.3, 1.0, -0.2)
 	_held.scale = Vector3.ONE * 1.5
+
+
+## Postura de la persona realista según lo que esté haciendo.
+func _rig_pose() -> int:
+	if state == State.PAYING:
+		return PersonRig.Pose.PAY
+	if _held:
+		return PersonRig.Pose.HOLD
+	if state == State.TAKE:
+		return PersonRig.Pose.REACH
+	if state == State.BROWSE:
+		return PersonRig.Pose.THINK if _thinks else PersonRig.Pose.BROWSE
+	return PersonRig.Pose.NORMAL
+
+
+## Calcula los esqueletos al cargar la tienda, para que no haya un tirón con el primer cliente.
+static func warm_models() -> void:
+	for id in ["persona_cliente", "persona_vendedor"]:
+		AutoRig.warm(id, PERSON_FIT, "person")
+	PersonLook.warm()
 
 
 func go_to_queue_spot(p: Vector3) -> void:
@@ -222,6 +451,8 @@ func go_to_queue_spot(p: Vector3) -> void:
 
 func start_checkout() -> void:
 	state = State.PAYING
+	if _rig:
+		_rig.gesture(PersonRig.Gesture.NOD, 1.0)
 
 
 func cancel_checkout() -> void:
@@ -232,10 +463,11 @@ func cancel_checkout() -> void:
 ## Comprador: ya ha pagado.
 func finish_checkout() -> void:
 	say("¡Gracias!")
+	_goodbye()
 	carrying_id = ""
 	carrying_used = null
 	_drop_held()
-	store.register.leave_queue(self)
+	_leave_queue_soon()
 	_leave()
 
 
@@ -243,9 +475,25 @@ func finish_checkout() -> void:
 func finish_seller(sold: bool, text: String) -> void:
 	say(text)
 	if sold:
+		_goodbye()
 		_drop_held()
-	store.register.leave_queue(self)
+	_leave_queue_soon()
 	_leave()
+
+
+## La cola avanza cuando esta persona echa a andar, no mientras se despide.
+func _leave_queue_soon() -> void:
+	if _pause > 0.0:
+		_queue_left = false
+	else:
+		store.register.leave_queue(self)
+
+
+## Se despide con la mano antes de irse.
+func _goodbye() -> void:
+	if _rig:
+		_rig.gesture(PersonRig.Gesture.NOD if is_seller() else PersonRig.Gesture.WAVE, 1.7)
+		_pause = 1.1
 
 
 func _drop_held() -> void:
@@ -271,4 +519,4 @@ func _give_up() -> void:
 
 func _leave() -> void:
 	state = State.LEAVE
-	path = store.nav_path(position, store.door_inside) + store.exit_path()
+	path = store.nav_path(position, store.exit_door_inside()) + store.exit_path()

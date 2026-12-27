@@ -64,9 +64,18 @@ func set_highlight(on: bool, color := Color(1.0, 0.75, 0.2)) -> void:
 func move_to(local_pos: Vector3, local_rot := Vector3.ZERO, time := 0.35) -> void:
 	if _tween:
 		_tween.kill()
-	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(self, "position", local_pos, time)
-	_tween.tween_property(self, "rotation", local_rot, time)
+	# Se levanta, viaja en arco (más alto cuanto más lejos) y se posa.
+	var from := position
+	var up := Vector3.UP
+	if is_inside_tree() and get_parent() is Node3D:
+		up = (get_parent() as Node3D).global_basis.inverse() * Vector3.UP
+	var way := local_pos - from
+	var lift := clampf((way - up * way.dot(up)).length() * 0.3, 0.0, 0.06)
+	_tween = create_tween().set_parallel(true)
+	_tween.tween_method(func(t: float) -> void:
+		position = from.lerp(local_pos, t) + up * lift * sin(PI * t), 0.0, 1.0, time) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_property(self, "rotation", local_rot, time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Pequeña sacudida cuando no se puede hacer algo.

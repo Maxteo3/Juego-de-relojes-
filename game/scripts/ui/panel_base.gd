@@ -36,10 +36,18 @@ func build(title: String, min_size: Vector2) -> void:
 	close.pressed.connect(close_panel)
 	head.add_child(close)
 	visible = false
+	resized.connect(func() -> void: pivot_offset = size / 2.0)
 
 
 func open_panel() -> void:
-	visible = true
+	if not visible:
+		# Aparece creciendo un poco desde el centro.
+		visible = true
+		modulate.a = 0.0
+		scale = Vector2.ONE * 0.92
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(self, "modulate:a", 1.0, 0.14)
+		tw.tween_property(self, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func close_panel() -> void:

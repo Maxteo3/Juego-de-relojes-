@@ -3,6 +3,10 @@ extends RefCounted
 ## Los muebles se compran tantas veces como se quiera (salvo "max").
 ## Medidas en metros: "size" = [ancho, alto, fondo]. El frente del mueble mira a +Z local.
 
+## Cada tipo de decoración distinto hace que los clientes acepten un poco más de precio.
+const COMFORT := 0.01
+const COMFORT_TEXT := " Los clientes aceptan un 1 % más de precio."
+
 const FURNITURE: Array = [
 	{"id": "case_small", "name": "Vitrina pequeña", "kind": "case", "category": "Vitrinas",
 		"level": 1, "cost": 12000, "capacity": 4, "size": [1.0, 1.0, 0.6],
@@ -11,33 +15,47 @@ const FURNITURE: Array = [
 		"level": 3, "cost": 25000, "capacity": 4, "size": [1.2, 1.0, 0.7],
 		"desc": "4 relojes usados, cada uno con su precio."},
 	{"id": "case_medium", "name": "Vitrina mediana", "kind": "case", "category": "Vitrinas",
-		"level": 3, "cost": 35000, "capacity": 8, "size": [2.0, 1.0, 0.8],
+		"level": 5, "cost": 35000, "capacity": 8, "size": [2.0, 1.0, 0.8],
 		"desc": "8 relojes de un modelo."},
 	{"id": "case_wall", "name": "Vitrina de pared", "kind": "case", "category": "Vitrinas",
-		"level": 5, "cost": 80000, "capacity": 12, "size": [2.0, 2.0, 0.5],
+		"level": 7, "cost": 80000, "capacity": 12, "size": [2.0, 2.0, 0.5],
 		"desc": "12 relojes en dos estantes."},
 	{"id": "case_island", "name": "Isla de lujo", "kind": "case", "category": "Vitrinas",
-		"level": 7, "cost": 150000, "capacity": 6, "size": [1.4, 1.1, 1.4], "tolerance": 0.15,
+		"level": 13, "cost": 150000, "capacity": 6, "size": [1.4, 1.1, 1.4], "tolerance": 0.15,
 		"desc": "6 relojes. Los clientes aceptan un 15 % más de precio."},
 	{"id": "workbench", "name": "Banco de relojero", "kind": "workbench", "category": "Taller",
 		"level": 2, "cost": 90000, "max": 1, "size": [1.6, 0.95, 0.8],
 		"desc": "Abre el taller: inspecciona, desmonta y restaura relojes."},
 	{"id": "plant", "name": "Planta", "kind": "decor", "category": "Decoración",
-		"level": 2, "cost": 3000, "size": [0.5, 1.3, 0.5], "desc": "Da vida a la tienda."},
+		"level": 2, "cost": 3000, "size": [0.5, 1.3, 0.5], "desc": "Da vida a la tienda." + COMFORT_TEXT},
 	{"id": "customer_bench", "name": "Banco para clientes", "kind": "decor", "category": "Decoración",
-		"level": 4, "cost": 7000, "size": [1.4, 0.5, 0.5], "desc": "Un sitio para esperar."},
+		"level": 4, "cost": 7000, "size": [1.4, 0.5, 0.5], "desc": "Un sitio para esperar." + COMFORT_TEXT},
+	{"id": "floor_lamp", "name": "Lámpara de pie", "kind": "decor", "category": "Decoración",
+		"level": 7, "cost": 18000, "size": [0.45, 1.7, 0.45], "desc": "Pantalla de tela y pie de latón." + COMFORT_TEXT},
+	{"id": "floor_clock", "name": "Reloj de pie", "kind": "decor", "category": "Decoración",
+		"level": 11, "cost": 60000, "size": [0.55, 2.1, 0.4], "desc": "De nogal, con péndulo y en hora." + COMFORT_TEXT},
+	{"id": "sofa", "name": "Sofá de cuero", "kind": "decor", "category": "Decoración",
+		"level": 14, "cost": 90000, "size": [1.7, 0.85, 0.8], "desc": "Para los clientes importantes." + COMFORT_TEXT},
 ]
 
 const EQUIPMENT: Array = [
-	{"id": "auth_kit", "name": "Kit de autenticidad", "level": 5, "cost": 100000,
+	{"id": "timegrapher", "name": "Cronocomparador", "level": 4, "cost": 45000,
+		"desc": "Para el banco: ajusta la marcha de un reloj. Bien ajustado vale más."},
+	{"id": "auth_kit", "name": "Kit de autenticidad", "level": 6, "cost": 100000,
 		"desc": "Compara números de serie y grabados: detecta réplicas buenas."},
-	{"id": "calibre_analyzer", "name": "Analizador de calibre", "level": 8, "cost": 350000,
+	{"id": "calibre_analyzer", "name": "Analizador de calibre", "level": 14, "cost": 350000,
 		"desc": "Analiza el movimiento: detecta hasta las réplicas casi perfectas."},
+	{"id": "ads", "name": "Publicidad en el barrio", "level": 9, "cost": 180000,
+		"desc": "Llega más gente a la tienda cada día."},
+	{"id": "wholesale", "name": "Acuerdo mayorista", "level": 16, "cost": 900000,
+		"desc": "Las cajas de relojes nuevos cuestan un 10 % menos."},
+	{"id": "school", "name": "Diploma de maestro relojero", "level": 18, "cost": 1500000,
+		"desc": "Los encargos pagan un 25 % más."},
 ]
 
 const EXPANSIONS: Array = [
-	{"name": "Ampliación 1", "level": 4, "cost": 250000, "desc": "Añade 5 m de fondo a la tienda."},
-	{"name": "Ampliación 2", "level": 7, "cost": 800000, "desc": "Otros 5 m de fondo: tienda de 15 m."},
+	{"name": "Ampliación 1", "level": 5, "cost": 250000, "desc": "Añade 5 m de fondo a la tienda."},
+	{"name": "Ampliación 2", "level": 11, "cost": 800000, "desc": "Otros 5 m de fondo: tienda de 15 m."},
 ]
 
 

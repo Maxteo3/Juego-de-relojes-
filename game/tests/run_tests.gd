@@ -54,12 +54,12 @@ func test_money_format() -> void:
 
 
 func test_catalog() -> void:
-	check(Catalog.WATCHES.size() == 6, "6 relojes")
+	check(Catalog.WATCHES.size() == 12, "12 relojes")
 	var tiers := {}
 	for w in Catalog.WATCHES:
 		tiers[w["tier"]] = true
 		check(int(w["market"]) > int(w["cost"]), "margen positivo " + w["id"])
-	check(tiers.size() == 3, "3 gamas")
+	check(tiers.size() == 5, "5 gamas")
 	check(Catalog.get_watch("nope").is_empty(), "id desconocido")
 
 

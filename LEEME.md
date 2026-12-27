@@ -8,12 +8,14 @@ Simulador de relojería en primera persona, hecho con Godot 4.8.
   `.\Godot_v4.8-stable_win64.exe --path game`
 
 ## Cómo se juega un día
-1. Ve al **ORDENADOR** (a la derecha) y pulsa E. Tiene cuatro pantallas:
+1. Ve al **ORDENADOR** (a la derecha) y pulsa E. Tiene seis pantallas:
    - **Pedidos y precios:** pide cajas de las marcas con licencia, ajusta precios y compra lotes de relojes usados.
+   - **Encargos:** los relojes que te dejaron para arreglar, con su plazo.
    - **Licencias:** cada marca de reloj necesita su licencia. Las marcas caras piden más nivel.
    - **Muebles y equipo:** vitrinas, banco de relojero, decoración y herramientas de autenticidad.
      Todo se desbloquea por nivel y los muebles se compran **tantas veces como quieras**.
    - **Ampliación:** amplía el local 5 m hacia el fondo (pide nivel).
+   - **Niveles:** qué trae cada nivel y cuánto falta.
 2. Un **camión** trae las cajas por la calle y las deja en la **zona amarilla de la acera**, fuera de la tienda.
 3. Coge una caja con E, mira una vitrina y haz clic para colocar cada reloj (un solo modelo por vitrina).
 4. Pulsa E en el **cartel rojo** de la puerta para abrir la tienda.
@@ -23,20 +25,61 @@ Simulador de relojería en primera persona, hecho con Godot 4.8.
 
 Controles: WASD, ratón, E usar, clic colocar, **M mover mueble**, G soltar caja, Esc menú o ratón.
 
+En pantalla no hay lista de controles: al apuntar a algo que se puede usar, el punto de mira se abre
+en un aro y debajo aparece, en chiquito, la tecla y lo que hace. En el banco, una ficha junto al
+cursor muestra solo lo que hay que arreglar en esa pieza.
+
 ## Niveles
 Vender, comprar a particulares, descubrir réplicas y encontrar defectos da **experiencia (XP)**.
 Al subir de nivel se desbloquean muebles, equipo, licencias y ampliaciones (luego hay que pagarlos).
 
+Hay 20 niveles. Los primeros salen en minutos y cada uno pide más experiencia que el anterior; también
+llega más gente y con menos paciencia. La lista completa está en el ordenador, pantalla **Niveles**.
+
 | Nivel | Se desbloquea |
 |---|---|
 | 1 | Vitrina pequeña (4 relojes), licencias de Kronel y Vantor |
-| 2 | Banco de relojero, planta |
-| 3 | Vitrina de ocasión, vitrina mediana (8), licencia de Lumea, **llegan vendedores** |
-| 4 | Ampliación 1, banco para clientes, licencia de Atria |
-| 5 | Vitrina de pared (12), kit de autenticidad |
-| 6 | Licencia de Solenne |
-| 7 | Isla de lujo (los clientes pagan un 15 % más), ampliación 2 |
-| 8 | Analizador de calibre, licencia de Maréva |
+| 2 | Banco de relojero, planta, **llegan encargos** |
+| 3 | Vitrina de ocasión, licencia de Brisal, **llegan vendedores** |
+| 4 | Cronocomparador, banco para clientes, licencia de Lumea |
+| 5 | Vitrina mediana (8), ampliación 1, encargos con 2 pedidos |
+| 6 | Kit de autenticidad, licencia de Atria |
+| 7 | Vitrina de pared (12), lámpara de pie |
+| 8 | Licencia de Corvane, 3 encargos a la vez |
+| 9 | Publicidad en el barrio (llega más gente) |
+| 10 | Licencia de Solenne, encargos con 3 pedidos |
+| 11 | Ampliación 2, reloj de pie |
+| 12 | Licencia de Ondara |
+| 13 | Isla de lujo (los clientes pagan un 15 % más) |
+| 14 | Analizador de calibre, sofá |
+| 15 | Licencia de Maréva, 4 encargos a la vez |
+| 16 | Acuerdo mayorista (cajas un 10 % más baratas), encargos con 4 pedidos |
+| 17 | Licencia de Haldric |
+| 18 | Diploma de maestro relojero (los encargos pagan un 25 % más) |
+| 19 | Licencia de Astrelle |
+| 20 | Licencia de Obrion |
+
+Cada tipo de decoración distinto hace que los clientes acepten un 1 % más de precio.
+La tabla de experiencia es `LEVEL_XP`, en `game/scripts/core/game_state.gd`.
+
+## Encargos
+Con el banco comprado, algunos clientes te dejan **su** reloj para que lo arregles. En el mostrador ves qué
+piden, el plazo y lo que pagan. Aparece en el banco (**C**, elegir reloj), donde una línea dice qué falta.
+Al terminar, entrégalo ahí mismo o en el ordenador, pantalla **Encargos**. Si se pasa el plazo, el cliente
+se lo lleva sin pagar y pierdes experiencia.
+
+## Ajustar la marcha (minijuego)
+Con el **cronocomparador** (nivel 4), pulsa **T** en el banco con un reloj que ande. El papel dibuja el tic-tac:
+- Líneas torcidas = adelanta o atrasa: enderézalas con **A / D**.
+- Líneas separadas = tic-tac descentrado: júntalas con **Q / E**.
+
+**Espacio** fija el ajuste. Cuanto más rectas y juntas, más vale el reloj (hasta un 15 %).
+Si cambias el movimiento, hay que ajustarlo otra vez.
+
+## Clientes
+Cada cliente sale distinto: ropa, rayas, pelo, piel, barba, altura, contextura y accesorios (lentes, gorro,
+visera, bufanda). Los colores y las probabilidades están en `game/scripts/world/person_look.gd`. Si cambias
+un modelo de persona, vuelve a hornear sus zonas con `tools/crear_mascaras_personas.py`.
 
 ## Colocar muebles
 Al comprar un mueble aparece una silueta: **verde** = cabe, **roja** = no cabe.
@@ -86,6 +129,112 @@ Hay tres modelos usados: Nautel Abyss 300 (buceo), Vellmont Classique (vestir) y
 Los datos están en `game/data/` (piezas y modelos `.tres`, que se editan en el inspector de Godot).
 Muebles, equipo y ampliaciones están en `game/scripts/core/furniture_catalog.gd`, y las marcas en `catalog.gd`.
 
+## Modelos 3D realistas
+
+El juego trae modelos hechos con código. Cualquier objeto se puede cambiar por un modelo realista
+(por ejemplo, generado con una IA de modelos 3D) sin tocar el código:
+
+1. Guarda el `.glb` en la carpeta `modelos_ia` con el **nombre exacto** de la tabla.
+2. Ejecuta, desde la carpeta "Juego de relojes":
+   `powershell -ExecutionPolicy Bypass -File tools\preparar_modelos.ps1`
+   (descomprime el modelo, lo deja en 60 000 triángulos y comprime sus texturas a 2048 px).
+3. Abre el juego: ese objeto ya usa el modelo nuevo, a la escala correcta.
+
+Si falta un modelo, el juego usa el de siempre. Necesita Node (ya instalado).
+
+| Archivo | Objeto | Estado |
+|---|---|---|
+| `reloj_diver_1968.glb` | Nautel Abyss 300 entero | ya no se usa: el del juego tiene agujas y letras de verdad |
+| `reloj_dress_1975.glb`, `reloj_field_1962.glb` | Vellmont y Marlowe enteros | opcional (el juego ya los dibuja) |
+| `reloj_kronel_basic.glb`, `reloj_vantor_sport.glb`, `reloj_lumea_rose.glb`, `reloj_atria_chrono.glb`, `reloj_solenne_classic.glb`, `reloj_mareva_tourbillon.glb` | Relojes nuevos de las vitrinas | opcional (el juego ya los dibuja) |
+| `mueble_case_small.glb`, `mueble_case_used.glb`, `mueble_case_medium.glb`, `mueble_case_wall.glb`, `mueble_case_island.glb` | Vitrinas | ✔ hecho |
+| `mueble_workbench.glb`, `mueble_plant.glb`, `mueble_customer_bench.glb` | Banco de relojero, planta, banco de clientes | ✔ hecho |
+| `herramienta_caseback_wrench.glb`, `herramienta_bezel_knife.glb`, `herramienta_crystal_press.glb`, `herramienta_hand_levers.glb`, `herramienta_loupe.glb` | Herramientas del banco | falta |
+| `herramienta_cleaner.glb`, `herramienta_polisher.glb`, `herramienta_oiler.glb` | Limpiador, pulidora, aceitera | falta |
+| `camion.glb`, `caja_pedido.glb` | Camión de reparto y caja de pedido | ✔ hecho |
+| `mostrador_caja.glb`, `escritorio_pc.glb` | Mostrador de la caja y mesa del ordenador | ✔ hecho |
+| `persona_cliente.glb`, `persona_vendedor.glb` | Personas (con esqueleto automático: caminan) | ✔ hecho |
+| `pieza_<id>.glb` (p. ej. `pieza_diver_bezel.glb`) | Una pieza suelta del banco, para desmontar | falta |
+
+Los muebles se estiran para llenar justo su hueco; las vitrinas dejan arriba la urna de vidrio
+(alturas de los estantes en `display_case.gd`). Cada modelo, como lo entrega la IA, mira a +Z.
+
+Consejos para generarlos: un objeto por modelo, sin suelo ni fondo, de pie y mirando al frente.
+Los relojes, tumbados con la esfera hacia arriba y la correa estirada.
+Para las piezas del banco, cada pieza por separado (los ids están en `game/data/parts`).
+No uses nombres ni logos de marcas reales.
+
+## Animaciones
+
+Los modelos de la IA vienen sin esqueleto; el juego se lo calcula al cargar (unos 3 s en total),
+mirando la forma de cada malla:
+
+- **Personas** (`auto_rig.gd`, `person_rig.gd`): 24 huesos (caderas, cintura, pecho, cuello,
+  cabeza, clavículas, brazos, piernas, pies y dedos, pecho que respira y faldón del abrigo).
+  Al caminar, cada pie se queda clavado en el suelo (talón, planta y punta) mientras el cuerpo
+  pasa por encima; la cadera gira con la pierna y el pecho y los hombros giran al revés;
+  quietas respiran, cambian el peso de pierna y miran alrededor; ante una vitrina bajan la vista; sostienen el reloj en la
+  mano (el vendedor también) y estiran el brazo para pagar.
+  La IA funde la mano con el pantalón: para separarlas, el juego lee la textura (lo que tiene
+  color de piel es mano, lo que tiene el tono del pantalón o del abrigo es cuerpo), une la malla
+  por sus costuras antes de buscar trozos sueltos y repinta con el color del pantalón la sombra
+  que la IA dejó debajo de la mano. Sin textura legible usa solo la forma.
+  El costado que tapaba la mano se rellena con un paño liso del color de la tela.
+- **Gestos**: alargan la mano y cogen el reloj de la vitrina, piensan con la mano en la
+  barbilla, niegan y encogen los hombros si es caro, asienten al pagar, se despiden con la mano
+  y, si esperan mucho, golpean el suelo con el pie. Miran al cajero y a quien les pasa cerca.
+- **Vitrinas** (`case_base.gd`): la urna se levanta (la de pared, corre el cristal) al poner o
+  sacar un reloj; el reloj vuela de la caja al cojín y del cojín a la mano. Los expositores
+  oscilan despacio y se vuelven hacia quien los mira.
+- **Muebles, cartel, planta y jugador**: el mueble cae y se asienta al colocarlo; el cartel da la
+  vuelta entre CERRADO y ABIERTO; la planta se agita si pasas al lado; la vista y la caja que
+  llevas se mecen al andar.
+- **Taller**: las piezas viajan en arco, el reloj se levanta para darse la vuelta, la herramienta
+  avanza al usarla y las máquinas vibran.
+- **Cómo andan** (`customer.gd`): giran poco a poco (en una esquina cerrada frenan y giran casi
+  en el sitio), se vuelven hacia la vitrina o el mostrador al llegar, esquivan a los demás (y si
+  alguien parado les tapa el paso, esperan un momento) y en la acera y la puerta los que entran
+  van por un carril y los que salen por otro.
+- **Camión** (`truck_rig.gd`): la malla se parte en carrocería, dos ejes y las dos hojas de la
+  puerta trasera. Las ruedas giran con la velocidad, la carrocería se hunde al frenar, se levanta
+  al acelerar y vibra con el motor. Para con la puerta trasera junto a la zona de entrega, abre las
+  hojas hasta los costados, las cajas salen por detrás en arco y la cierra antes de irse.
+- **Cajas**: caen en arco y rebotan al tocar el suelo (también al soltarlas con G).
+- **Caja registradora** (`register.gd`): el cajón del dinero salta hacia el cajero al atender a
+  un cliente o a un vendedor y se cierra al terminar.
+- **Relojes** (`watch_hands.gd`): los relojes de las vitrinas marcan la hora del ordenador
+  con segundero de barrido (y la jaula del tourbillon gira). En el banco, las agujas andan cuando
+  el reloj funciona. Las piezas las dibuja `part_builder.gd` (aspecto de cada marca en `LOOKS`) y
+  `watch_display.gd` las junta en el reloj expuesto, sobre su cojín.
+- **Planta** (`plant_rig.gd`): el tallo y la copa se mecen despacio.
+- **Puerta de la tienda** (`auto_door.gd`): de cristal, se abre sola al acercarse el jugador o
+  un cliente. No tiene colisión, así que nunca corta el paso.
+
+- **Calle** (`street_life.gd`): cada tanto pasa un auto por el carril de enfrente (frena si estás
+  delante) y las copas de los árboles se mecen.
+
+El juego usa el modo gráfico **Compatibilidad** (`gl_compatibility` en `project.godot`), mucho más fluido en
+placas modestas; `tests/fps_test.gd` (con ventana) mide los cuadros por segundo.
+**Calle y local.** Casas, negocios, árboles, faroles, autos y la tienda se construyen con código
+(`neighborhood.gd`, `street_life.gd`, `store_shell.gd`, `building_parts.gd`): `mesh_kit.gd` junta las piezas
+de cada objeto en una sola malla. Las texturas las dibuja `node tools/crear_texturas.js`.
+`tests/street_shots.gd` (con ventana) los fotografía en `fotos_modelos/calle`.
+
+`tests/hud_shots.gd` (con ventana) captura lo que se ve al apuntar a cada cosa en `fotos_modelos/pantalla`.
+`tests/anim_studio.gd` (con ventana) fotografía todo esto en `fotos_modelos/animacion`.
+`tests/walk_sheet.gd` (con ventana) hace hojas del paso en `fotos_modelos/andar` y mide si patinan
+los pies; `tests/watch_studio.gd` fotografía los nueve relojes en `fotos_modelos`.
+`tests/playtest.gd -- tienda` prueba en medio minuto solo vitrinas, muebles, cartel y taller.
+`tests/playtest.gd` (con ventana) juega unos 5 minutos de partida de verdad (camión, clientes,
+vendedor, caja, cajas) y guarda tiras de fotogramas seguidos en `fotos_modelos/partida`; al final
+dice cuántos giros bruscos hubo y cuánto rato estuvieron dos personas una dentro de otra.
+
+**Taller e interior por código** (`shape_kit.gd`: cantos biselados, torneados, chapas, varillas y veta de
+madera): herramientas en `workshop/tool_props.gd`, mesa y lámpara en `workshop/bench_props.gd`, cartel en
+`open_sign.gd`, puerta en `auto_door.gd`, vidrios en `case_base.gd` y pantalla del ordenador en `pc_screen.gd`.
+Para ver láminas de todo: `tests/object_studio.gd -- herramientas`, `-- interior` o `-- banco`
+(quedan en `fotos_modelos/objetos_*.png`).
+
 ## Pruebas
 ```
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/run_tests.gd
@@ -94,8 +243,11 @@ Muebles, equipo y ampliaciones están en `game/scripts/core/furniture_catalog.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/restore_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/smoke_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/door_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --fixed-fps 30 --path game -s res://tests/crowd_test.gd
 .\Godot_v4.8-stable_win64.exe --path game -s res://tests/bench_test.gd
 .\Godot_v4.8-stable_win64.exe --path game -s res://tests/screenshot.gd
+.\Godot_v4.8-stable_win64.exe --path game -s res://tests/anim_studio.gd
+.\Godot_v4.8-stable_win64.exe --path game -s res://tests/playtest.gd
 ```
 Las capturas se guardan en `%APPDATA%\Godot\app_userdata\Tic Tac Store\`.
 

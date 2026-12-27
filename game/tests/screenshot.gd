@@ -18,7 +18,7 @@ func _process(_d: float) -> bool:
 		3:
 			gs = root.get_node("GameState")
 			gs.money = 5000000
-			gs.xp = 1450
+			gs.xp = 3800  # nivel 7
 			_furnish()
 			print("inicio t=", Time.get_ticks_msec())
 			gs.licenses.append("lumea_rose")
@@ -36,6 +36,9 @@ func _process(_d: float) -> bool:
 				main.spawn_customer("buyer")
 		900:
 			_shot("v2_3_interior.png")
+			_place_player(Vector3(1.2, 0.1, 2.5), -0.94, -0.25)
+		915:
+			_shot("v2_3b_caja_y_ordenador.png")
 			main._open_computer()
 			main.computer_ui.tabs.current_tab = 0
 		930:

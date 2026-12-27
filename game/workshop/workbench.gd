@@ -7,6 +7,7 @@ signal exit_requested
 
 const Pricing = preload("res://scripts/core/pricing.gd")
 
+const Jobs = preload("res://scripts/core/jobs.gd")
 const MODEL_PATH := "res://data/watches/diver_1968.tres"
 const RIG_POS := Vector3(0, 0.792, 0)
 const TRAY_POS := Vector3(0.13, 0.7745, -0.06)
@@ -45,10 +46,15 @@ var _ui_layer: CanvasLayer
 var _hover_point := Vector3.ZERO
 var _rig_tween: Tween
 var _held: Node3D
+var _held_t := 0.0
+var _use_t := 1.0  ## gesto de usar la herramienta (0 empieza, 1 terminado)
+const HELD_POS := Vector3(0.062, -0.042, -0.13)
+const HELD_ROT := Vector3(0.6, -0.6, 0.25)
 var _menu: PopupMenu
 var _menu_watches: Array = []
 var _parts_menu: PopupMenu
 var _parts_slot: StringName = &""
+var timegrapher: Timegrapher
 
 
 func _ready() -> void:
@@ -81,12 +87,18 @@ func _ready() -> void:
 	_parts_menu = PopupMenu.new()
 	_ui_layer.add_child(_parts_menu)
 	_parts_menu.id_pressed.connect(_on_parts_pick)
+	hud.rate_pressed.connect(open_timegrapher)
+	hud.deliver_pressed.connect(deliver_job)
+	timegrapher = Timegrapher.new()
+	timegrapher.sfx = sfx
+	_ui_layer.add_child(timegrapher)
+	timegrapher.finished.connect(_on_regulated)
+	timegrapher.closed.connect(func(): cam.enabled = active)
 	if standalone:
 		set_watch(WatchFactory.create(load(MODEL_PATH), randi()))
 	else:
 		set_watch(null)
 	select_tool(WorkTools.HAND)
-	hud.set_view_name(VIEWS[0][0])
 	set_active(standalone)
 
 
@@ -105,11 +117,12 @@ func set_active(on: bool) -> void:
 		_set_hovered_tool("")
 		_menu.hide()
 		_parts_menu.hide()
+		timegrapher.close()
 
 
 ## Entrar desde la tienda: si el reloj del banco ya no está disponible, trae el primero del almacén.
 func open_bench() -> void:
-	var available := GameState.storage_watches()
+	var available := GameState.bench_watches()
 	if watch == null or not available.has(watch):
 		set_watch(available[0] if not available.is_empty() else null)
 	set_active(true)
@@ -155,14 +168,15 @@ func select_tool(id: String) -> void:
 
 func show_watch_menu() -> void:
 	_menu.clear()
-	_menu_watches = GameState.storage_watches()
+	_menu_watches = GameState.bench_watches()
 	if _menu_watches.is_empty():
 		hud.toast("No tienes más relojes en el almacén", true)
 		return
 	for i in _menu_watches.size():
 		var w: WatchInstance = _menu_watches[i]
 		var tag := "  (en el banco)" if w == watch else ""
-		_menu.add_item("%s · %s%s" % [w.display_name(), Authenticity.status_text(w), tag], i)
+		var job := GameState.job_of(w)
+		_menu.add_item("%s · %s%s" % [w.display_name(), Authenticity.status_text(w) if job.is_empty() else "Encargo de " + str(job["client"]), tag], i)
 	_menu.position = Vector2i(get_viewport().get_mouse_position()) + Vector2i(10, 10)
 	_menu.popup()
 
@@ -191,9 +205,62 @@ func check_authenticity() -> void:
 	_refresh()
 
 
+## Por qué no se puede ajustar la marcha ahora ("" = se puede).
+func rate_error() -> String:
+	if watch == null:
+		return "El banco está vacío"
+	if not standalone and not GameState.has_equipment("timegrapher"):
+		return "Necesitas el cronocomparador (nivel 4, en el ordenador)"
+	if not watch.is_running():
+		return "El reloj tiene que andar para medir su marcha"
+	return ""
+
+
+func open_timegrapher() -> void:
+	var err := rate_error()
+	if err != "":
+		hud.toast(err, true, 3.5)
+		sfx.play_sfx("error")
+		return
+	_set_hovered(null)
+	cam.enabled = false
+	timegrapher.open(watch, GameState.level())
+
+
+func _on_regulated(p: float, first: bool) -> void:
+	var text := "%s  %+.0f s/día" % [Timegrapher.grade(p), watch.rate]
+	if first:
+		var xp := roundi((10.0 + 15.0 * (p - Timegrapher.PASS) / (1.0 - Timegrapher.PASS)) * (1.0 + 0.1 * (GameState.level() - 1)))
+		text += "  +%d XP" % xp
+		hud.toast(text, false, 4.0)
+		GameState.add_xp(xp)
+	else:
+		hud.toast(text, false, 4.0)
+	sfx.play_sfx("reveal")
+	_refresh()
+
+
+## Entrega el encargo que está en el banco, si ya no le falta nada.
+func deliver_job() -> void:
+	var job := GameState.job_of(watch) if watch else {}
+	if job.is_empty():
+		return
+	var left: Array = Jobs.missing(job)
+	if not left.is_empty():
+		hud.toast("Falta: " + ", ".join(left), true, 4.0)
+		sfx.play_sfx("error")
+		return
+	hud.toast("Encargo de %s entregado: %s  +%d XP" % [job["client"], Pricing.format_money(job["pay"]), job["xp"]], false, 4.0)
+	sfx.play_sfx("reveal")
+	GameState.deliver_job(job)
+	var next := GameState.bench_watches()
+	set_watch(next[0] if not next.is_empty() else null)
+
+
 func click_part(slot: StringName) -> void:
 	if watch == null:
 		return
+	_use_t = 0.0
 	if tool == WorkTools.LOUPE:
 		inspect(slot)
 	elif WorkTools.is_machine(tool):
@@ -214,7 +281,6 @@ func try_remove(slot: StringName) -> bool:
 	n.reparent(tray, true)
 	n.move_to(_tray_pos(slot))
 	sfx.play_sfx("remove")
-	hud.toast("Desmontado: " + watch.part(slot).display_name())
 	_refresh()
 	return true
 
@@ -229,7 +295,6 @@ func try_install(slot: StringName) -> bool:
 	n.reparent(rig, true)
 	n.move_to(_home_pos(slot))
 	sfx.play_sfx("install")
-	hud.toast("Montado: " + watch.part(slot).display_name())
 	_refresh()
 	return true
 
@@ -248,6 +313,7 @@ func restore(slot: StringName, action: String) -> bool:
 	GameState.add_xp(Restoration.XP_ACTION)
 	sfx.play_sfx("install")
 	_rebuild_part(slot, Restoration.ACTIONS[action]["machine"])
+	_run_machine(Restoration.ACTIONS[action]["machine"])
 	hud.toast("%s  (-%s)" % [msg, Pricing.format_money(cost)])
 	_refresh()
 	return true
@@ -343,8 +409,12 @@ func flip() -> void:
 	flipped = not flipped
 	if _rig_tween:
 		_rig_tween.kill()
-	_rig_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_rig_tween.tween_property(rig, "rotation:z", PI if flipped else 0.0, 0.5)
+	# Se levanta del soporte, gira en el aire y vuelve a posarse.
+	_rig_tween = create_tween().set_parallel(true)
+	_rig_tween.tween_property(rig, "rotation:z", PI if flipped else 0.0, 0.55) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_rig_tween.tween_method(func(t: float) -> void:
+		rig.position = RIG_POS + Vector3(0, 0.035 * sin(PI * t), 0), 0.0, 1.0, 0.55)
 	_refresh()
 
 
@@ -356,7 +426,6 @@ func set_view(i: int) -> void:
 	view_index = i
 	var v: Array = VIEWS[i]
 	cam.set_view(v[1], v[2], v[3], v[4])
-	hud.set_view_name(v[0])
 
 
 func exit() -> void:
@@ -369,7 +438,7 @@ func exit() -> void:
 # ---------- Entrada ----------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not active:
+	if not active or timegrapher.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var handled := true
@@ -386,6 +455,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				next_view()
 			KEY_C:
 				show_watch_menu()
+			KEY_T:
+				open_timegrapher()
 			KEY_B:
 				if hovered and watch:
 					show_parts_menu(hovered.slot)
@@ -401,7 +472,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				cam.focus(_hover_point)
 		elif hovered_tool != "":
 			select_tool(hovered_tool)
-			hud.toast("Coges: " + WorkTools.name_of(hovered_tool))
 		elif hovered:
 			click_part(hovered.slot)
 		get_viewport().set_input_as_handled()
@@ -409,6 +479,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if not active:
+		return
+	_run_hands()
+	_move_held(delta)
+	if timegrapher.visible:
 		return
 	var move := Vector2.ZERO
 	if Input.is_physical_key_pressed(KEY_W):
@@ -422,8 +496,44 @@ func _process(delta: float) -> void:
 	cam.slide(move, delta)
 
 
+## La herramienta en la mano: entra desde abajo, tiembla un pelín y avanza al usarla.
+func _move_held(delta: float) -> void:
+	_held_t += delta
+	_use_t = minf(1.0, _use_t + delta / 0.38)
+	if _held == null:
+		return
+	var enter := exp(-_held_t * 9.0)
+	var use := sin(PI * _use_t)
+	_held.position = HELD_POS + Vector3(0.02, -0.08, 0) * enter \
+		+ Vector3(0.0007 * sin(_held_t * 1.7), 0.0009 * sin(_held_t * 2.3), 0) + Vector3(-0.026, 0.016, -0.034) * use
+	_held.rotation = HELD_ROT + Vector3(-0.25 * use, 0, 0.5 * use * sin(_use_t * 14.0))
+
+
+## La máquina vibra mientras trabaja y se queda quieta.
+func _run_machine(id: String) -> void:
+	var m: Node3D = tool_props.get(id)
+	if m == null:
+		return
+	var base: Vector3 = MACHINES[id]
+	var tw := m.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		m.position = base + Vector3(sin(t * 90.0), absf(sin(t * 70.0)) * 0.6, cos(t * 80.0)) * 0.0012 * (1.0 - t), 0.0, 1.0, 0.7)
+	tw.tween_callback(func() -> void: m.position = base)
+
+
+## Si el reloj funciona, las agujas montadas marcan la hora y el segundero barre.
+func _run_hands() -> void:
+	if watch == null or not watch.is_running():
+		return
+	var a := WatchHands.now()
+	for n in nodes.values():
+		if n.has_meta("agujas") and watch.is_installed(n.slot):
+			for h in n.get_meta("agujas"):
+				(h[0] as Node3D).rotation.y = -(a[h[1]] - h[2])
+
+
 func _physics_process(_delta: float) -> void:
-	if not active:
+	if not active or timegrapher.visible:
 		return
 	var mp := get_viewport().get_mouse_position()
 	var from := cam.camera.project_ray_origin(mp)
@@ -462,7 +572,7 @@ func _set_hovered_tool(id: String) -> void:
 	if id == "":
 		hud.set_hint("")
 	else:
-		hud.set_hint(("Clic: usar %s" if WorkTools.is_machine(id) else "Clic: coger %s") % WorkTools.name_of(id))
+		hud.set_hint(("Clic: Usar · %s" if WorkTools.is_machine(id) else "Clic: Coger · %s") % WorkTools.name_of(id))
 
 
 func _update_panel() -> void:
@@ -475,26 +585,29 @@ func _update_panel() -> void:
 	var err := ""
 	var action := ""
 	if tool == WorkTools.LOUPE:
-		action = "Clic: inspeccionar"
+		action = "Clic: Inspeccionar"
 	elif WorkTools.is_machine(tool):
 		var act := Restoration.action_for_machine(tool)
 		err = Restoration.check_action(watch, slot, act)
-		action = "Clic: %s (%s)" % [String(Restoration.ACTIONS[act]["name"]).to_lower(), Pricing.format_money(Restoration.action_cost(act))]
+		action = "Clic: %s (%s)" % [String(Restoration.ACTIONS[act]["name"]), Pricing.format_money(Restoration.action_cost(act))]
 	elif watch.is_installed(slot):
 		err = Disassembly.check_remove(watch, slot, tool)
-		action = "Clic: desmontar"
+		action = "Clic: Desmontar"
 	else:
 		err = Disassembly.check_install(watch, slot, tool)
-		action = "Clic: montar"
+		action = "Clic: Montar"
 	var hint := action if err == "" else err
 	if Restoration.check_replace(watch, slot) == "":
-		hint += "\nB: comprar recambio"
+		hint += " · B: Recambio"
 	hud.show_part(watch, slot, hint, err == "")
 
 
 func _refresh() -> void:
 	if hud:
 		hud.set_summary(watch, exploded, flipped)
+		var job := GameState.job_of(watch) if watch else {}
+		hud.set_job(job, Jobs.missing(job) if not job.is_empty() else [])
+		hud.rate_button.disabled = watch == null
 		_update_panel()
 
 
@@ -524,7 +637,6 @@ func _tray_pos(slot: StringName) -> Vector3:
 
 ## Herramientas físicas sobre una alfombrilla, delante del reloj.
 func _build_tools() -> void:
-	_box(Vector3(0.36, 0.004, 0.13), TOOL_MAT_POS + Vector3(0, -0.002, 0), Color(0.2, 0.22, 0.25), 0.0, 1.0)
 	for i in TOOL_ORDER.size():
 		var id: String = TOOL_ORDER[i]
 		var p := ToolProps.build_prop(id)
@@ -546,8 +658,10 @@ func _update_held_tool() -> void:
 	if tool == WorkTools.HAND or cam == null or tool == "cleaner" or tool == "polisher":
 		return
 	_held = ToolProps.build("oiler_pen" if tool == "oiler" else tool)
-	_held.position = Vector3(0.062, -0.042, -0.13)
-	_held.rotation = Vector3(0.6, -0.6, 0.25)
+	_held.position = HELD_POS + Vector3(0.02, -0.08, 0)  # entra desde abajo
+	_held.rotation = HELD_ROT
+	_held_t = 0.0
+	_use_t = 1.0
 	_held.scale = Vector3.ONE * 0.5
 	cam.camera.add_child(_held)
 
@@ -564,24 +678,7 @@ func _build_room() -> void:
 		var we := WorldEnvironment.new()
 		we.environment = env
 		add_child(we)
-	var wood := Color(0.3, 0.19, 0.11)
-	_box(Vector3(1.4, 0.04, 0.7), Vector3(0, 0.75, 0.05), wood, 0.0, 0.7)
-	for x in [-0.65, 0.65]:
-		for z in [-0.25, 0.35]:
-			_box(Vector3(0.05, 0.73, 0.05), Vector3(x, 0.365, z), wood.darkened(0.3), 0.0, 0.8)
-	_box(Vector3(3.0, 2.2, 0.05), Vector3(0, 1.1, -0.35), Color(0.55, 0.5, 0.42), 0.0, 0.9)
-	_box(Vector3(3.0, 0.02, 3.0), Vector3(0, 0, 0.5), Color(0.25, 0.22, 0.2), 0.0, 0.9)
-	# Alfombrilla de trabajo bajo el reloj (gris verdoso: el metal refleja colores neutros)
-	_box(Vector3(0.36, 0.003, 0.26), RIG_POS * Vector3(1, 0, 1) + Vector3(0, 0.7715, 0.02), Color(0.2, 0.25, 0.24), 0.0, 0.95)
-	# Soporte del reloj, bandeja y alfombrilla
-	_cyl(0.03, 0.012, Vector3(0, 0.776, 0), Color(0.12, 0.12, 0.13), 0.0, 0.9)
-	_box(Vector3(0.19, 0.006, 0.15), TRAY_POS + Vector3(0.055, -0.004, 0.05), Color(0.12, 0.3, 0.2), 0.0, 1.0)
-	_box(Vector3(0.06, 0.004, 0.18), STRAP_SPOT + Vector3(0, -0.003, 0), Color(0.12, 0.3, 0.2), 0.0, 1.0)
-	# Lámpara articulada
-	_cyl(0.06, 0.02, Vector3(0.38, 0.78, -0.2), Color(0.15, 0.15, 0.16), 0.6, 0.4)
-	_box(Vector3(0.015, 0.4, 0.015), Vector3(0.38, 0.98, -0.2), Color(0.15, 0.15, 0.16), 0.6, 0.4)
-	_box(Vector3(0.19, 0.015, 0.015), Vector3(0.29, 1.18, -0.17), Color(0.15, 0.15, 0.16), 0.6, 0.4, Vector3(0, 0.32, 0))
-	_cyl(0.05, 0.06, Vector3(0.2, 1.15, -0.14), Color(0.15, 0.15, 0.16), 0.6, 0.4)
+	add_child(BenchProps.build(TRAY_POS, STRAP_SPOT, TOOL_MAT_POS, Vector3(0.2, 1.12, -0.14), RIG_POS))
 	# La lámpara queda de lado para que su reflejo no tape la esfera.
 	var lamp := SpotLight3D.new()
 	lamp.position = Vector3(0.2, 1.12, -0.14)
@@ -605,37 +702,3 @@ func _build_room() -> void:
 	probe.size = Vector3(1.6, 1.0, 1.2)
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	add_child(probe)
-
-
-func _mat(color: Color, metallic: float, rough: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.metallic = metallic
-	m.roughness = rough
-	if color.a < 1.0:
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	return m
-
-
-func _box(size: Vector3, pos: Vector3, color: Color, metallic: float, rough: float, rot := Vector3.ZERO) -> void:
-	var mi := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = size
-	mi.mesh = b
-	mi.material_override = _mat(color, metallic, rough)
-	mi.position = pos
-	mi.rotation = rot
-	add_child(mi)
-
-
-func _cyl(r: float, h: float, pos: Vector3, color: Color, metallic: float, rough: float, rot := Vector3.ZERO) -> void:
-	var mi := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = r
-	c.bottom_radius = r
-	c.height = h
-	mi.mesh = c
-	mi.material_override = _mat(color, metallic, rough)
-	mi.position = pos
-	mi.rotation = rot
-	add_child(mi)

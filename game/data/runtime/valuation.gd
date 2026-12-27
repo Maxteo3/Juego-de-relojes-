@@ -4,6 +4,7 @@ extends RefCounted
 ## apparent = lo que se ve: no cuenta defectos ni réplicas que aún no se han descubierto.
 
 const REPLICA_FACTOR := 0.12
+const REGULATED_BONUS := 0.15  ## lo que suma una marcha perfecta
 
 
 static func estimate(w: WatchInstance, reputation: float = 50.0, apparent: bool = true) -> int:
@@ -18,6 +19,8 @@ static func estimate(w: WatchInstance, reputation: float = 50.0, apparent: bool 
 		v *= lerpf(0.8, 1.0, mv.condition.lubrication / 100.0)
 	if not w.is_running():
 		v *= 0.35
+	if w.regulated:
+		v *= 1.0 + REGULATED_BONUS * w.precision
 	v *= lerpf(0.9, 1.1, clampf(reputation, 0.0, 100.0) / 100.0)
 	return int(v * replica_k)
 

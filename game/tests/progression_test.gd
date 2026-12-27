@@ -45,7 +45,7 @@ func test_levels() -> void:
 	check(gs.level() == 2 and ups == [2], "100 XP -> nivel 2 y aviso")
 	gs.add_xp(-500)
 	check(gs.level() == 2 and gs.xp == 100, "perder XP no baja de nivel")
-	gs.add_xp(100000)
+	gs.add_xp(1000000)
 	check(gs.level() == GameStateScript.LEVEL_XP.size() and gs.xp_for_next() == -1, "nivel máximo")
 	check(GameStateScript.sale_xp(2900) == 12, "XP por venta = 10 + 1 por cada 10 €")
 	gs.free()
@@ -55,12 +55,12 @@ func test_licenses() -> void:
 	var gs = GameStateScript.new()
 	check(gs.has_license("kronel_basic") and not gs.has_license("vantor_sport"), "licencia inicial")
 	check(gs.license_error("vantor_sport") == "", "Vantor disponible a nivel 1")
-	check(gs.license_error("lumea_rose") == "Requiere nivel 3", "Lumea pide nivel 3")
+	check(gs.license_error("lumea_rose") == "Requiere nivel 4", "Lumea pide nivel 4")
 	var m: int = gs.money
 	check(gs.buy_license("vantor_sport") and gs.money == m - 25000, "compra licencia y cobra")
 	check(not gs.buy_license("vantor_sport"), "no se compra dos veces")
 	check(gs.order("vantor_sport", 1), "con licencia se puede pedir")
-	gs.xp = 250
+	gs.xp = GameStateScript.LEVEL_XP[3]
 	gs.money = 100
 	check(gs.license_error("lumea_rose") == "Dinero insuficiente", "nivel ok pero sin dinero")
 	gs.free()
@@ -74,16 +74,16 @@ func test_furniture() -> void:
 	for i in 5:
 		check(gs.pay_furniture("case_small"), "vitrina pequeña ilimitada %d" % i)
 	check(gs.money == m - 5 * 12000, "cobra cada vitrina")
-	check(gs.furniture_error("case_medium") == "Requiere nivel 3", "vitrina mediana bloqueada")
+	check(gs.furniture_error("case_medium") == "Requiere nivel 5", "vitrina mediana bloqueada")
 	check(gs.furniture_error("workbench") == "Requiere nivel 2", "banco bloqueado a nivel 1")
 	gs.xp = 100
 	check(gs.pay_furniture("workbench"), "banco a nivel 2")
 	gs.furniture.append({"uid": 99, "type": "workbench", "x": 0, "z": 0, "rot": 0})
 	check(gs.has_workbench(), "tiene banco")
 	check(gs.furniture_error("workbench") == "Ya tienes el máximo", "solo un banco")
-	check(gs.equipment_error("auth_kit") == "Requiere nivel 5", "kit bloqueado")
+	check(gs.equipment_error("auth_kit") == "Requiere nivel 6", "kit bloqueado")
 	check(gs.auth_level() == 1, "solo lupa al principio")
-	gs.xp = 700
+	gs.xp = GameStateScript.LEVEL_XP[5]
 	check(gs.buy_equipment("auth_kit") and gs.auth_level() == 2, "kit comprado -> nivel 2")
 	gs.free()
 
@@ -91,12 +91,12 @@ func test_furniture() -> void:
 func test_expansion() -> void:
 	var gs = GameStateScript.new()
 	gs.money = 10000000
-	check(gs.expansion_error() == "Requiere nivel 4", "ampliación pide nivel 4")
+	check(gs.expansion_error() == "Requiere nivel 5", "ampliación pide nivel 5")
 	check(not gs.buy_expansion(), "no se amplía sin nivel")
-	gs.xp = 450
+	gs.xp = GameStateScript.LEVEL_XP[4]
 	check(gs.buy_expansion() and gs.expansion == 1, "ampliación 1")
-	check(gs.expansion_error() == "Requiere nivel 7", "la 2 pide nivel 7")
-	gs.xp = 1400
+	check(gs.expansion_error() == "Requiere nivel 11", "la 2 pide nivel 11")
+	gs.xp = GameStateScript.LEVEL_XP[10]
 	check(gs.buy_expansion() and gs.expansion == 2, "ampliación 2")
 	check(gs.expansion_error() == "Ya tienes todas las ampliaciones", "no hay más")
 	gs.free()
@@ -156,12 +156,12 @@ func test_seller() -> void:
 
 func test_complaints() -> void:
 	var gs = GameStateScript.new()
-	gs.xp = 300
+	gs.xp = 319
 	gs.complaints = [{"name": "Nautel Abyss 300", "price": 20000}]
 	var m: int = gs.money
 	var msgs: Array = gs.process_complaints()
 	check(msgs.size() == 1 and gs.money == m - 20000, "devuelve el dinero")
-	check(gs.xp == 275, "pierde 25 XP")
+	check(gs.xp == 294, "pierde 25 XP")
 	check(gs.complaints.is_empty(), "reclamaciones atendidas")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9

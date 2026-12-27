@@ -11,7 +11,7 @@ var failed := 0
 func _initialize() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
-	start = Time.get_ticks_msec()
+	start = -1  # se cuenta desde el primer fotograma (al cargar se preparan los esqueletos)
 
 
 func check(cond: bool, what: String) -> void:
@@ -21,6 +21,8 @@ func check(cond: bool, what: String) -> void:
 
 
 func _process(_d: float) -> bool:
+	if start < 0:
+		start = Time.get_ticks_msec()
 	var t := Time.get_ticks_msec() - start
 	var p = main.player
 	if phase == 0 and t > 300:

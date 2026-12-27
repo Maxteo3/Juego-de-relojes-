@@ -15,6 +15,12 @@ var frozen := false
 var looked_at: Node = null
 var _last_prompt := ""
 var _pitch := 0.0
+var _bob := 0.0     ## metros andados (fase del vaivén)
+var _bob_amt := 0.0
+var _lag := Vector2.ZERO  ## lo que se retrasa la caja al girar la vista
+var _pick_tw: Tween
+const EYE := Vector3(0, 1.6, 0)
+const HOLD := Vector3(0.35, -0.4, -0.75)
 
 
 func _ready() -> void:
@@ -26,7 +32,7 @@ func _ready() -> void:
 	cs.position = Vector3(0, 0.875, 0)
 	add_child(cs)
 	camera = Camera3D.new()
-	camera.position = Vector3(0, 1.6, 0)
+	camera.position = EYE
 	camera.fov = 75
 	add_child(camera)
 	camera.make_current()
@@ -35,7 +41,7 @@ func _ready() -> void:
 	ray.add_exception(self)
 	camera.add_child(ray)
 	hold_point = Node3D.new()
-	hold_point.position = Vector3(0.35, -0.4, -0.75)
+	hold_point.position = HOLD
 	camera.add_child(hold_point)
 
 
@@ -46,6 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * MOUSE_SENS)
 		_pitch = clamp(_pitch - event.relative.y * MOUSE_SENS, -1.4, 1.4)
 		camera.rotation.x = _pitch
+		_lag = (_lag + event.relative * 0.0009).limit_length(0.12)
 	elif event.is_action_pressed("interact"):
 		if looked_at and looked_at.has_method("interact"):
 			looked_at.interact(self)
@@ -71,6 +78,19 @@ func _physics_process(delta: float) -> void:
 	_update_look()
 
 
+## Vaivén suave al andar, y la caja que se lleva en brazos lo sigue con un poco de retraso.
+func _process(delta: float) -> void:
+	var v := Vector2(velocity.x, velocity.z).length()
+	_bob += v * delta
+	_bob_amt = lerpf(_bob_amt, clampf(v / SPEED, 0.0, 1.0), 1.0 - exp(-delta * 8.0))
+	_lag = _lag.lerp(Vector2.ZERO, 1.0 - exp(-delta * 7.0))
+	var ph := _bob * TAU / 1.7  # un ciclo (dos pasos) cada 1,7 m
+	camera.position = EYE + Vector3(0.010 * sin(ph), 0.016 * cos(2.0 * ph) * 1.0, 0) * _bob_amt
+	hold_point.position = HOLD + Vector3(0.018 * sin(ph - 0.5), 0.022 * cos(2.0 * ph - 0.7), 0) * _bob_amt \
+		+ Vector3(-_lag.x, _lag.y, 0)
+	hold_point.rotation = Vector3(-_lag.y * 0.8, -_lag.x * 1.5, 0.03 * sin(ph - 0.5) * _bob_amt)
+
+
 func _update_look() -> void:
 	looked_at = null
 	if ray.is_colliding():
@@ -83,7 +103,7 @@ func _update_look() -> void:
 		if looked_at and looked_at.has_method("get_prompt"):
 			text = looked_at.get_prompt(self)
 		if held_box:
-			text += ("\n" if text != "" else "") + "G: soltar caja"
+			text += (" · " if text != "" else "") + "G: Soltar"
 	if text != _last_prompt:
 		_last_prompt = text
 		prompt_changed.emit(text)
@@ -94,9 +114,11 @@ func pick_up(box: Node) -> void:
 		return
 	held_box = box
 	box.set_held(true)
-	box.reparent(hold_point, false)
-	box.position = Vector3.ZERO
-	box.rotation = Vector3.ZERO
+	# Sube del suelo a las manos.
+	box.reparent(hold_point, true)
+	_pick_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pick_tw.tween_property(box, "position", Vector3.ZERO, 0.32)
+	_pick_tw.tween_property(box, "rotation", Vector3.ZERO, 0.32)
 
 
 func drop_box() -> void:
@@ -104,11 +126,14 @@ func drop_box() -> void:
 		return
 	var box := held_box
 	held_box = null
+	if _pick_tw:
+		_pick_tw.kill()
 	box.reparent(get_parent(), false)
 	var forward := -global_transform.basis.z
-	box.global_position = Vector3(global_position.x + forward.x * 0.9, 0.2, global_position.z + forward.z * 0.9)
+	var spot := Vector3(global_position.x + forward.x * 0.9, 0.2, global_position.z + forward.z * 0.9)
 	box.rotation = Vector3(0, rotation.y, 0)
 	box.set_held(false)
+	box.fall_to(spot + Vector3(0, 0.45, 0), spot, 0.0, 0.2)
 
 
 ## La caja vacía se destruye sola; el jugador deja de llevarla.

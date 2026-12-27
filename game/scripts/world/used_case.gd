@@ -1,12 +1,9 @@
-extends "res://scripts/world/furniture.gd"
+extends "res://scripts/world/case_base.gd"
 ## Vitrina de ocasión: relojes usados concretos (WatchInstance), cada uno con su precio.
-
-const GLASS_H := 0.28
 
 var capacity := 4
 var slots: Array = []  # WatchInstance o null
 var on_open: Callable = Callable()  ## abre la ventana de gestión
-var _slot_nodes: Array = []
 
 
 func _build_visual() -> void:
@@ -16,13 +13,15 @@ func _build_visual() -> void:
 	var cab_h := size.y - GLASS_H
 	Geo.box_mesh(self, Vector3(size.x, cab_h, size.z), Vector3(0, cab_h / 2, 0), Color(0.22, 0.14, 0.09))
 	Geo.box_mesh(self, Vector3(size.x - 0.04, 0.01, size.z - 0.04), Vector3(0, cab_h + 0.005, 0), Color(0.1, 0.32, 0.2))
-	Geo.box_mesh(self, Vector3(size.x, GLASS_H, size.z), Vector3(0, cab_h + GLASS_H / 2, 0), Color(0.75, 0.9, 1.0, 0.1))
+	_add_lid(cab_h)
 	var sx := size.x / capacity
 	for i in capacity:
-		var n := Node3D.new()
-		n.position = Vector3(-size.x / 2 + sx * (i + 0.5), cab_h + 0.03, 0)
-		add_child(n)
-		_slot_nodes.append(n)
+		_add_holder(Vector3(-size.x / 2 + sx * (i + 0.5), cab_h + 0.012, 0))
+
+
+## El mueble realista ocupa el cuerpo (su paño verde queda al 96 % del alto); arriba, el vidrio.
+func _model_fit() -> Vector3:
+	return Vector3(size.x, (size.y - GLASS_H) / 0.96, size.z)
 
 
 func displayed() -> Array:
@@ -36,12 +35,12 @@ func free_slot() -> int:
 	return -1
 
 
-func place(w: WatchInstance, i: int) -> bool:
+func place(w: WatchInstance, i: int, from := Vector3.INF) -> bool:
 	if i < 0 or i >= capacity or slots[i] != null:
 		return false
 	slots[i] = w
 	w.location = "case:%d:%d" % [uid, i]
-	refresh()
+	_show(i, w.model_key(), w.case_color(), from)
 	return true
 
 
@@ -54,27 +53,27 @@ func remove_at(i: int) -> WatchInstance:
 	return w
 
 
-## Un cliente se lo lleva (aún sin pagar).
-func take(w: WatchInstance) -> void:
+## Un cliente se lo lleva (aún sin pagar). `to`: su mano.
+func take(w: WatchInstance, to: Node3D = null) -> void:
 	var i := slots.find(w)
 	if i >= 0:
 		slots[i] = null
-		refresh()
+		_fly_out(i, to)
 
 
 func refresh() -> void:
 	for i in capacity:
-		var n: Node3D = _slot_nodes[i]
-		for c in n.get_children():
-			c.queue_free()
 		if slots[i]:
-			Geo.watch_model(n, slots[i].case_color()).scale = Vector3.ONE * 1.4
+			_show(i, slots[i].model_key(), slots[i].case_color())
+		else:
+			_show(i, "")
 
 
 func get_prompt(player) -> String:
+	attend(player)
 	if player.held_box:
 		return ""
-	return "Vitrina de ocasión (%d/%d) · E: gestionar · M: mover" % [displayed().size(), capacity]
+	return "E: Gestionar · M: Mover · %d/%d" % [displayed().size(), capacity]
 
 
 func interact(_player) -> void:

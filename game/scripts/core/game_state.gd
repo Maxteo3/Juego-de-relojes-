@@ -12,11 +12,16 @@ signal inventory_changed
 
 const Catalog = preload("res://scripts/core/catalog.gd")
 const Furn = preload("res://scripts/core/furniture_catalog.gd")
+const Jobs = preload("res://scripts/core/jobs.gd")
 const START_MONEY := 60000
 const SAVE_PATH := "user://partida.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 ## Experiencia acumulada necesaria para cada nivel (índice 0 = nivel 1).
-const LEVEL_XP: Array = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000, 5000]
+## Empieza fácil (el nivel 2 sale el primer día) y cada nivel cuesta más que el anterior.
+const LEVEL_XP: Array = [0, 100, 320, 720, 1350, 2300, 3650, 5500, 8000, 11300,
+	15600, 21100, 28100, 36900, 48000, 62000, 79500, 101000, 127000, 158000]
+## Tabla anterior (partidas de la versión 2): sirve para que nadie baje de nivel al cargar.
+const OLD_LEVEL_XP: Array = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000, 5000]
 const DEFAULT_FURNITURE: Array = [
 	{"uid": 1, "type": "case_small", "x": -3.5, "z": -4.55, "rot": 0},
 	{"uid": 2, "type": "case_small", "x": -1.0, "z": -4.55, "rot": 0},
@@ -44,6 +49,8 @@ var used_inventory: Array = []
 ## Ventas de réplicas que el cliente descubrirá: [{"name": String, "price": int}]
 var complaints: Array = []
 var next_uid: int = 3
+## Encargos aceptados (ver jobs.gd). Sus relojes no son tuyos: no están en `used_inventory`.
+var jobs: Array = []
 
 
 func _init() -> void:
@@ -64,12 +71,13 @@ func reset() -> void:
 	boxes = []
 	used_inventory = []
 	complaints = []
+	jobs = []
 	next_uid = 3
 	reset_day_stats()
 
 
 func reset_day_stats() -> void:
-	day_stats = {"sales": 0, "revenue": 0, "spent": 0, "lost": 0, "xp": 0}
+	day_stats = {"sales": 0, "revenue": 0, "spent": 0, "lost": 0, "xp": 0, "jobs": 0}
 
 
 # ---------- Nivel ----------
@@ -166,7 +174,8 @@ func box_cost(id: String) -> int:
 	var w := Catalog.get_watch(id)
 	if w.is_empty():
 		return -1
-	return int(w["cost"]) * int(w["box"])
+	var full := int(w["cost"]) * int(w["box"])
+	return int(full * 0.9) if has_equipment("wholesale") else full
 
 
 ## Compra cajas. Falla (y no cobra nada) sin licencia o sin dinero suficiente.
@@ -319,7 +328,12 @@ func remove_used_watch(w: WatchInstance) -> void:
 	inventory_changed.emit()
 
 
-## Relojes que se pueden llevar al banco o poner en una vitrina.
+## Relojes que se pueden llevar al banco: los tuyos y los de los encargos.
+func bench_watches() -> Array:
+	return storage_watches() + jobs.map(func(j): return j["watch"])
+
+
+## Relojes tuyos que se pueden poner en una vitrina.
 func storage_watches() -> Array:
 	return used_inventory.filter(func(w): return w.location == "storage" or w.location == "bench")
 
@@ -338,6 +352,91 @@ func process_complaints() -> Array:
 	return out
 
 
+# ---------- Encargos ----------
+
+func can_take_job() -> bool:
+	return level() >= Jobs.MIN_LEVEL and has_workbench() and jobs.size() < Jobs.max_active(level())
+
+
+func new_job(rng: RandomNumberGenerator) -> Dictionary:
+	return Jobs.create(rng, level(), day, {"timegrapher": has_equipment("timegrapher"), "school": has_equipment("school")})
+
+
+func accept_job(job: Dictionary) -> bool:
+	if not can_take_job():
+		return false
+	jobs.append(job)
+	inventory_changed.emit()
+	return true
+
+
+func job_of(w: WatchInstance) -> Dictionary:
+	for j in jobs:
+		if j["watch"] == w:
+			return j
+	return {}
+
+
+## Entrega un encargo terminado: cobra y da experiencia. Devuelve false si falta algo.
+func deliver_job(job: Dictionary) -> bool:
+	if not jobs.has(job) or not Jobs.missing(job).is_empty():
+		return false
+	jobs.erase(job)
+	money += int(job["pay"])
+	day_stats["revenue"] += int(job["pay"])
+	day_stats["jobs"] += 1
+	money_changed.emit(money)
+	inventory_changed.emit()
+	add_xp(int(job["xp"]))
+	return true
+
+
+## Encargos fuera de plazo: el cliente se lleva su reloj sin pagar. Devuelve los avisos.
+func process_jobs() -> Array:
+	var out: Array = []
+	for j in jobs.duplicate():
+		if day > int(j["due"]):
+			jobs.erase(j)
+			add_xp(Jobs.LATE_XP)
+			out.append("%s se llevó su %s: se pasó el plazo del encargo." % [j["client"], j["watch"].display_name()])
+		elif day == int(j["due"]):
+			out.append("Hoy vence el encargo de %s." % j["client"])
+	if not out.is_empty():
+		inventory_changed.emit()
+	return out
+
+
+# ---------- Ritmo de la tienda (sube con el nivel) ----------
+
+## 0 en el nivel 1 y 1 en el último.
+func intensity() -> float:
+	return float(level() - 1) / float(LEVEL_XP.size() - 1)
+
+
+## Segundos entre un cliente y el siguiente: [mínimo, máximo].
+func spawn_interval() -> Vector2:
+	var k := 0.8 if has_equipment("ads") else 1.0
+	return Vector2(lerpf(7.0, 3.5, intensity()), lerpf(13.0, 7.0, intensity())) * k
+
+
+func max_customers() -> int:
+	return 4 if level() < 3 else (5 if level() < 6 else 6)
+
+
+## Lo que un cliente aguanta en la cola (segundos).
+func patience() -> float:
+	return lerpf(95.0, 60.0, intensity())
+
+
+## Margen extra de precio que aceptan los clientes por la decoración.
+func comfort() -> float:
+	var kinds := {}
+	for f in furniture:
+		if Furn.get_def(f["type"]).get("kind", "") == "decor":
+			kinds[f["type"]] = true
+	return kinds.size() * Furn.COMFORT
+
+
 func next_day() -> void:
 	day += 1
 	reset_day_stats()
@@ -352,7 +451,7 @@ func to_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "money": money, "day": day, "xp": xp, "prices": prices,
 		"licenses": licenses, "equipment": equipment, "furniture": furniture,
 		"expansion": expansion, "boxes": boxes, "used": used, "complaints": complaints,
-		"next_uid": next_uid}
+		"next_uid": next_uid, "jobs": jobs.map(func(j): return Jobs.to_dict(j))}
 
 
 func save_game(path: String = SAVE_PATH) -> bool:
@@ -383,6 +482,14 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	boxes = _clean_boxes(data.get("boxes", []))
 	if _to_int(data.get("version"), 1) >= 2:
 		xp = max(0, _to_int(data.get("xp"), 0))
+		if _to_int(data.get("version"), 1) == 2:
+			xp = convert_old_xp(xp)
+		var raw_jobs = data.get("jobs", [])
+		if typeof(raw_jobs) == TYPE_ARRAY:
+			for d in raw_jobs:
+				var j := Jobs.from_dict(d)
+				if not j.is_empty():
+					jobs.append(j)
 		licenses = _clean_ids(data.get("licenses", []), func(id): return not Catalog.get_watch(id).is_empty())
 		if not licenses.has("kronel_basic"):
 			licenses.append("kronel_basic")
@@ -407,6 +514,18 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	prices_changed.emit()
 	xp_changed.emit(xp, level())
 	return true
+
+
+## Experiencia de la tabla antigua a la nueva: mismo nivel y misma parte de la barra.
+static func convert_old_xp(old: int) -> int:
+	var i := OLD_LEVEL_XP.size() - 1
+	while i > 0 and old < int(OLD_LEVEL_XP[i]):
+		i -= 1
+	var from := int(LEVEL_XP[i])
+	if i == OLD_LEVEL_XP.size() - 1:
+		return from
+	var k := float(old - int(OLD_LEVEL_XP[i])) / float(int(OLD_LEVEL_XP[i + 1]) - int(OLD_LEVEL_XP[i]))
+	return from + int(k * (int(LEVEL_XP[i + 1]) - from))
 
 
 static func _to_int(v, fallback: int) -> int:

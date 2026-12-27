@@ -58,10 +58,23 @@ static func label(parent: Node, text: String, pos: Vector3, size: int = 48) -> L
 	return l
 
 
-## Reloj pequeño: esfera + correa.
-static func watch_model(parent: Node, color: Color) -> Node3D:
+## Reloj completo (ver watch_display.gd). `stand`: sobre su cojín, para las vitrinas.
+## Un modelo "reloj_<model_id>.glb" en assets/models tiene preferencia, salvo el del Nautel
+## (agujas y letras pintadas en la esfera). Sin nada de eso, uno simple.
+static func watch_model(parent: Node, color: Color, model_id := "", stand := false) -> Node3D:
+	var own := model_id == "diver_1968" or not ModelLibrary.has("reloj_" + model_id)
+	var real := WatchDisplay.create(model_id, stand) if own else null
+	if real:
+		parent.add_child(real)
+		return real
 	var root := Node3D.new()
 	parent.add_child(root)
+	if model_id != "":
+		var m := ModelLibrary.instance("reloj_" + model_id, Vector3(0.09, 0.0, 0.22))
+		if m:
+			m.position.y = -0.005
+			root.add_child(m)
+			return root
 	var strap := MeshInstance3D.new()
 	var sm := BoxMesh.new()
 	sm.size = Vector3(0.05, 0.01, 0.22)
@@ -77,4 +90,5 @@ static func watch_model(parent: Node, color: Color) -> Node3D:
 	face.position = Vector3(0, 0.012, 0)
 	face.material_override = mat(color, false, 0.8)
 	root.add_child(face)
+	WatchHands.simple(root, 0.045, 0.022)
 	return root

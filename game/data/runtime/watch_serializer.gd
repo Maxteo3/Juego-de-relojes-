@@ -11,6 +11,7 @@ static func to_dict(w: WatchInstance) -> Dictionary:
 	return {"uid": w.uid, "model": w.model.resource_path, "auth": w.authenticity,
 		"auth_checked": w.auth_checked, "auth_detected": w.auth_detected,
 		"location": w.location, "price": w.list_price,
+		"rate": w.rate, "beat": w.beat, "regulated": w.regulated, "precision": w.precision,
 		"parts": _parts_to_dict(w.parts), "loose": _parts_to_dict(w.loose)}
 
 
@@ -42,6 +43,15 @@ static func from_dict(d) -> WatchInstance:
 	w.auth_detected = d.get("auth_detected", false) == true
 	w.location = str(d.get("location", "storage"))
 	w.list_price = max(0, _int(d.get("price"), 0))
+	if d.has("rate"):
+		w.rate = clampf(_float(d.get("rate"), 0.0), -300.0, 300.0)
+		w.beat = clampf(_float(d.get("beat"), 0.0), -10.0, 10.0)
+		w.regulated = d.get("regulated", false) == true
+		w.precision = clampf(_float(d.get("precision"), 0.0), 0.0, 1.0)
+	else:  # partida anterior al cronocomparador
+		var rng := RandomNumberGenerator.new()
+		rng.seed = w.uid.hash()
+		w.randomize_rate(rng)
 	var parts = d.get("parts", {})
 	var loose = d.get("loose", {})
 	if typeof(parts) != TYPE_DICTIONARY or typeof(loose) != TYPE_DICTIONARY:

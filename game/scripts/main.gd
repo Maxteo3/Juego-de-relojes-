@@ -10,15 +10,19 @@ const FurnitureScript = preload("res://scripts/world/furniture.gd")
 const CaseScript = preload("res://scripts/world/display_case.gd")
 const UsedCaseScript = preload("res://scripts/world/used_case.gd")
 const UsableScript = preload("res://scripts/world/usable.gd")
+const SignScript = preload("res://scripts/world/open_sign.gd")
 const RegisterScript = preload("res://scripts/world/register.gd")
 const CustomerScript = preload("res://scripts/world/customer.gd")
 const ShellScript = preload("res://scripts/world/store_shell.gd")
 const Hood = preload("res://scripts/world/neighborhood.gd")
+const StreetLife = preload("res://scripts/world/street_life.gd")
 const TruckScript = preload("res://scripts/world/delivery_truck.gd")
 const PlacementScript = preload("res://scripts/world/placement.gd")
 const HudScript = preload("res://scripts/ui/hud.gd")
 const ComputerUIScript = preload("res://scripts/ui/computer_ui.gd")
 const CheckoutUIScript = preload("res://scripts/ui/checkout_ui.gd")
+const JobUIScript = preload("res://scripts/ui/job_offer_ui.gd")
+const Unlocks = preload("res://scripts/core/unlocks.gd")
 const SellerUIScript = preload("res://scripts/ui/seller_offer_ui.gd")
 const UsedCaseUIScript = preload("res://scripts/ui/used_case_ui.gd")
 const SummaryScript = preload("res://scripts/ui/day_summary.gd")
@@ -30,9 +34,10 @@ enum Phase { PREP, OPEN, CLOSING, SUMMARY }
 const OPEN_MINUTE := 9 * 60
 const CLOSE_MINUTE := 21 * 60
 const DAY_SECONDS := 240.0  # duración real de la jornada abierta
-const MAX_CUSTOMERS := 6
 const SELLER_MIN_LEVEL := 3
 const SELLER_CHANCE := 0.18
+const JOB_CHANCE := 0.15
+const FIRST_JOB_CHANCE := 0.35  ## si no tienes ningún encargo
 ## Zonas fijas donde no se pueden poner muebles (puerta, mostrador y cola, ordenador, cartel).
 const RESERVED: Array = [Rect2(-1.3, 3.3, 2.6, 1.7), Rect2(0.9, -0.3, 5.1, 3.6),
 	Rect2(4.9, -2.5, 1.1, 1.4), Rect2(1.3, 4.1, 0.8, 0.8)]
@@ -44,13 +49,19 @@ const NAV_MARGIN := 0.3
 ## Puntos usados por los clientes.
 var door_inside := Vector3(0, 0, 3.8)
 var door_outside := Vector3(0, 0, 5.8)
+## Carriles: por la acera y por la puerta, los que entran van por un lado y los que salen por
+## el otro, para no cruzarse de frente.
+const WALK_LANE := 0.45
+const DOOR_LANE := 0.35
 
 var register
+var open_sign
 var player
 var hud
 var computer_ui
 var checkout_ui
 var seller_ui
+var job_ui
 var used_case_ui
 var summary_ui
 var ui_layer: CanvasLayer
@@ -79,12 +90,23 @@ func _ready() -> void:
 	add_child(furniture_root)
 	_build_ui()
 	_build_bench()
+	var door := AutoDoor.new()
+	add_child(door)
+	door.setup(player)
+	var street := StreetLife.new()
+	street.name = "Calle"
+	street.player = player
+	add_child(street)
 	placement = PlacementScript.new()
 	placement.main = self
 	add_child(placement)
 	placement.finished.connect(_on_placement_finished)
 	_restore_world()
 	_rebuild_nav()
+	CustomerScript.warm_models()
+	TruckRig.warm()
+	WatchDisplay.warm(WatchDisplay.NEW_WATCHES.keys() + ["diver_1968", "dress_1975", "field_1962"])
+	AutoRig.warm("mueble_plant", Vector3(0.5, 1.3, 0.5), "plant")
 	GameState.box_delivered.connect(_on_box_ordered)
 	GameState.level_up.connect(_on_level_up)
 	hud.set_clock(OPEN_MINUTE)
@@ -175,13 +197,29 @@ func _build_environment() -> void:
 	add_child(sun)
 
 
+## Pone el modelo realista `id` (largo en X y con el frente a +Z) llenando `fit` y girado
+## para que su frente mire a -X, hacia la tienda. Devuelve false si no hay modelo.
+func _fixture_model(parent: Node3D, id: String, fit: Vector3) -> Node3D:
+	var m := ModelLibrary.instance(id, fit, true)
+	if m == null:
+		return null
+	m.rotation.y = -PI / 2
+	parent.add_child(m)
+	return m
+
+
 ## Lo que no se mueve: mostrador, ordenador y cartel de abrir.
 func _build_fixtures() -> void:
 	register = RegisterScript.new()
 	register.position = Vector3(4.6, 0, 1.2)
 	add_child(register)
-	Geo.box_mesh(register, Vector3(0.8, 1.0, 2.2), Vector3(0, 0.5, 0), Color(0.3, 0.3, 0.35))
-	Geo.box_mesh(register, Vector3(0.4, 0.3, 0.4), Vector3(0.1, 1.15, 0.5), Color(0.15, 0.15, 0.15))
+	# El modelo realista es largo en X y mira a +Z: se gira para que el frente dé a los clientes (-X).
+	var counter := _fixture_model(register, "mostrador_caja", Vector3(2.2, 1.3, 0.8))
+	if counter:
+		register.add_drawer(counter, "mostrador_caja", Vector3(2.2, 1.3, 0.8))
+	else:
+		Geo.box_mesh(register, Vector3(0.8, 1.0, 2.2), Vector3(0, 0.5, 0), Color(0.3, 0.3, 0.35))
+		Geo.box_mesh(register, Vector3(0.4, 0.3, 0.4), Vector3(0.1, 1.15, 0.5), Color(0.15, 0.15, 0.15))
 	Geo.box_shape(register, Vector3(0.8, 1.3, 2.2), Vector3(0, 0.65, 0))
 	register.queue_points = [Vector3(3.7, 0, 1.2), Vector3(2.9, 0, 1.2), Vector3(2.1, 0, 1.2),
 		Vector3(1.3, 0, 1.2), Vector3(1.3, 0, 2.0), Vector3(1.3, 0, 2.8)]
@@ -189,18 +227,23 @@ func _build_fixtures() -> void:
 	var pc = UsableScript.new()
 	pc.position = Vector3(5.4, 0, -1.8)
 	add_child(pc)
-	Geo.box_mesh(pc, Vector3(0.8, 0.9, 1.2), Vector3(0, 0.45, 0), Color(0.45, 0.32, 0.22))
-	Geo.box_mesh(pc, Vector3(0.1, 0.45, 0.7), Vector3(0.1, 1.15, 0), Color(0.1, 0.1, 0.12))
-	Geo.box_mesh(pc, Vector3(0.02, 0.38, 0.62), Vector3(0.04, 1.15, 0), Color(0.3, 0.6, 0.95))
+	# Mesa a 0,9 m: en el modelo la mesa está al 63 % del alto (encima va el monitor).
+	var desk := _fixture_model(pc, "escritorio_pc", Vector3(1.2, 0.9 / 0.63, 0.8))
+	if desk:
+		var screen := PcScreen.new()
+		screen.time_fn = func() -> float: return clock
+		screen.position = Vector3(0.004, 1.222, -0.1755)
+		desk.add_child(screen)
+	else:
+		Geo.box_mesh(pc, Vector3(0.8, 0.9, 1.2), Vector3(0, 0.45, 0), Color(0.45, 0.32, 0.22))
+		Geo.box_mesh(pc, Vector3(0.1, 0.45, 0.7), Vector3(0.1, 1.15, 0), Color(0.1, 0.1, 0.12))
+		Geo.box_mesh(pc, Vector3(0.02, 0.38, 0.62), Vector3(0.04, 1.15, 0), Color(0.3, 0.6, 0.95))
 	Geo.box_shape(pc, Vector3(0.8, 1.4, 1.2), Vector3(0, 0.7, 0))
 	pc.prompt_fn = _pc_prompt
 	pc.on_use = _open_computer
-	var open_sign = UsableScript.new()
+	open_sign = SignScript.new()
 	open_sign.position = Vector3(1.7, 0, 4.5)
 	add_child(open_sign)
-	Geo.box_mesh(open_sign, Vector3(0.08, 1.2, 0.08), Vector3(0, 0.6, 0), Color(0.2, 0.2, 0.2))
-	Geo.box_mesh(open_sign, Vector3(0.6, 0.4, 0.05), Vector3(0, 1.35, 0), Color(0.8, 0.15, 0.15))
-	Geo.box_shape(open_sign, Vector3(0.6, 1.6, 0.3), Vector3(0, 0.8, 0))
 	open_sign.prompt_fn = _sign_prompt
 	open_sign.on_use = _open_store
 	player = PlayerScript.new()
@@ -209,11 +252,11 @@ func _build_fixtures() -> void:
 
 
 func _pc_prompt() -> String:
-	return "Ordenador · E: pedidos, licencias, muebles y ampliación"
+	return "E: Usar"
 
 
 func _sign_prompt() -> String:
-	return "E: abrir la tienda" if phase == Phase.PREP else "La tienda está abierta"
+	return "E: Abrir la tienda" if phase == Phase.PREP else ""
 
 
 func _build_ui() -> void:
@@ -230,12 +273,14 @@ func _build_ui() -> void:
 	ui_layer.add_child(checkout_ui)
 	seller_ui = SellerUIScript.new()
 	ui_layer.add_child(seller_ui)
+	job_ui = JobUIScript.new()
+	ui_layer.add_child(job_ui)
 	used_case_ui = UsedCaseUIScript.new()
 	ui_layer.add_child(used_case_ui)
 	summary_ui = SummaryScript.new()
 	ui_layer.add_child(summary_ui)
 	summary_ui.next_day_pressed.connect(_start_next_day)
-	for p in [computer_ui, checkout_ui, seller_ui, used_case_ui]:
+	for p in [computer_ui, checkout_ui, seller_ui, job_ui, used_case_ui]:
 		p.closed.connect(_on_panel_closed)
 	player.prompt_changed.connect(hud.set_prompt)
 
@@ -321,12 +366,12 @@ func _on_buy_furniture(id: String) -> void:
 		return
 	computer_ui.close_panel()
 	placement.start_new(Furn.get_def(id))
-	hud.set_mode("Colocando: %s · Clic: colocar y pagar · R: girar · Esc o clic der.: cancelar" % Furn.get_def(id)["name"])
+	hud.set_mode("Clic: Colocar · R: Girar · Esc: Cancelar")
 
 
 func start_move(f) -> void:
 	placement.start_move(f)
-	hud.set_mode("Moviendo: %s · Clic: dejar aquí · R: girar · Esc o clic der.: cancelar" % f.def["name"])
+	hud.set_mode("Clic: Dejar · R: Girar · Esc: Cancelar")
 
 
 func _on_placement_finished() -> void:
@@ -371,12 +416,13 @@ func finish_placement(def: Dictionary, pos: Vector3, rot: int, moving) -> bool:
 		moving.set_rot_steps(rot)
 		moving.visible = true
 		moving.collision_layer = 1
+		moving.settle()
 		hud.toast("%s movida." % def["name"])
 	else:
 		if not GameState.pay_furniture(def["id"]):
 			hud.toast(GameState.furniture_error(def["id"]))
 			return false
-		spawn_furniture({"uid": GameState.new_uid(), "type": def["id"], "x": pos.x, "z": pos.z, "rot": rot})
+		spawn_furniture({"uid": GameState.new_uid(), "type": def["id"], "x": pos.x, "z": pos.z, "rot": rot}).settle()
 		hud.toast("Has comprado: %s (%s)." % [def["name"], Pricing.format_money(int(def["cost"]))])
 	_sync_furniture()
 	_rebuild_nav()
@@ -462,13 +508,20 @@ func nav_path(from: Vector3, to: Vector3) -> Array:
 
 ## Desde la acera hasta dentro de la puerta.
 func entry_path(from: Vector3) -> Array:
-	return [Vector3(0, 0, Hood.WALK_Z) + Vector3(signf(from.x) * 0.5, 0, 0), door_outside, door_inside]
+	return [Vector3(signf(from.x) * 0.5, 0, Hood.WALK_Z - WALK_LANE), door_outside + Vector3(-DOOR_LANE, 0, 0),
+		door_inside + Vector3(-DOOR_LANE, 0, 0)]
 
 
 ## Desde la puerta hasta perderse por la calle.
 func exit_path() -> Array:
 	var side := -1.0 if randf() < 0.5 else 1.0
-	return [door_outside, Vector3(side * 0.5, 0, Hood.WALK_Z), Vector3(side * 22.0, 0, Hood.WALK_Z)]
+	return [door_outside + Vector3(DOOR_LANE, 0, 0), Vector3(side * 0.5, 0, Hood.WALK_Z + WALK_LANE),
+		Vector3(side * 22.0, 0, Hood.WALK_Z + WALK_LANE)]
+
+
+## Por dónde se sale por la puerta desde dentro (el carril de salida).
+func exit_door_inside() -> Vector3:
+	return door_inside + Vector3(DOOR_LANE, 0, 0)
 
 
 # ---------- Stock y repartos ----------
@@ -516,12 +569,13 @@ func truck_finished() -> void:
 
 
 ## El camión deja una caja: sale de la parte de atrás y cae en la zona de entrega.
-func spawn_delivered_box(id: String, qty: int, from: Vector3) -> void:
+func spawn_delivered_box(id: String, qty: int, from: Vector3, via := Vector3.INF) -> void:
 	var b = _make_box(id, qty)
 	var target: Vector3 = b.position
-	b.position = from
-	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(b, "position", target, 0.4)
+	# Sale por la puerta trasera del camión y cae en arco en la zona de entrega.
+	var start := via if via.is_finite() else from
+	var d := Vector2(target.x - start.x, target.z - start.z).length()
+	b.fall_to(from, target, 0.5 + d * 0.06, clampf(0.35 + d * 0.07, 0.45, 0.85), via)
 
 
 func _make_box(id: String, qty: int):
@@ -581,6 +635,8 @@ func _open_panel() -> void:
 
 
 func _on_panel_closed() -> void:
+	if not checkout_ui.visible and not seller_ui.visible and not job_ui.visible:
+		register.set_drawer(false)
 	if not _any_panel_open() and not bench.active:
 		player.frozen = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -593,7 +649,10 @@ func _open_computer() -> void:
 
 func _open_checkout(customer) -> void:
 	_open_panel()
-	if customer.is_seller():
+	register.set_drawer(true)
+	if customer.is_job():
+		job_ui.open_for(customer)
+	elif customer.is_seller():
 		seller_ui.open_for(customer)
 	else:
 		checkout_ui.open_for(customer)
@@ -605,7 +664,11 @@ func _open_used_case(c) -> void:
 
 
 func _on_level_up(lv: int) -> void:
-	hud.toast("¡Nivel %d! Mira en el ordenador qué has desbloqueado." % lv, 6.0)
+	var text := "¡Nivel %d! Nuevo: %s." % [lv, ", ".join(Unlocks.for_level(lv))]
+	if bench.active:
+		bench.hud.toast(text, false, 7.0)
+	else:
+		hud.toast(text, 7.0)
 
 
 # ---------- Ciclo del día ----------
@@ -627,8 +690,9 @@ func _process(delta: float) -> void:
 			hud.set_clock(int(clock))
 			_spawn_timer -= delta
 			if _spawn_timer <= 0.0:
-				_spawn_timer = randf_range(5.0, 11.0)
-				if get_tree().get_nodes_in_group("customers").size() < MAX_CUSTOMERS:
+				var wait: Vector2 = GameState.spawn_interval()
+				_spawn_timer = randf_range(wait.x, wait.y)
+				if get_tree().get_nodes_in_group("customers").size() < GameState.max_customers():
 					spawn_customer()
 			if clock >= CLOSE_MINUTE:
 				phase = Phase.CLOSING
@@ -651,15 +715,23 @@ func spawn_customer(role := "") -> Node3D:
 		role = "buyer"
 		if GameState.level() >= SELLER_MIN_LEVEL and randf() < SELLER_CHANCE and not _seller_present():
 			role = "seller"
+		elif GameState.can_take_job() and not _seller_present() \
+				and randf() < (FIRST_JOB_CHANCE if GameState.jobs.is_empty() else JOB_CHANCE):
+			role = "job"
 	var offer := {}
 	if role == "seller":
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		offer = SellerFactory.create_offer(rng)
+	elif role == "job":
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var job: Dictionary = GameState.new_job(rng)
+		offer = {"job": job, "watch": job["watch"], "asking": 0}
 	var c = CustomerScript.new()
 	c.add_to_group("customers")
 	var side := -1.0 if randf() < 0.5 else 1.0
-	c.position = Vector3(side * randf_range(16.0, 20.0), 0, Hood.WALK_Z + randf_range(-0.3, 0.3))
+	c.position = Vector3(side * randf_range(16.0, 20.0), 0, Hood.WALK_Z - WALK_LANE + randf_range(-0.1, 0.1))
 	add_child(c)
 	c.setup(self, role, offer)
 	return c
@@ -674,7 +746,7 @@ func _show_summary() -> void:
 
 func _start_next_day() -> void:
 	GameState.next_day()
-	var msgs: Array = GameState.process_complaints()
+	var msgs: Array = GameState.process_complaints() + GameState.process_jobs()
 	_collect_state()
 	GameState.save_game()
 	phase = Phase.PREP
@@ -692,11 +764,12 @@ func _start_next_day() -> void:
 func _update_status() -> void:
 	var t := ""
 	match phase:
-		Phase.PREP: t = "Cerrado: haz pedidos, repón y abre la tienda"
-		Phase.OPEN: t = "Abierto"
+		Phase.PREP: t = "Cerrado"
+		Phase.OPEN: t = ""
 		Phase.CLOSING: t = "Cerrando…"
 		Phase.SUMMARY: t = "Fin del día"
 	hud.set_status(t)
+	open_sign.set_open(phase == Phase.OPEN)
 
 
 func _notification(what: int) -> void:

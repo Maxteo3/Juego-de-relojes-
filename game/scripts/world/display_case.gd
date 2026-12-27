@@ -1,15 +1,18 @@
-extends "res://scripts/world/furniture.gd"
+extends "res://scripts/world/case_base.gd"
 ## Vitrina de relojes nuevos: guarda hasta `capacity` relojes de un único modelo.
 
 const Catalog = preload("res://scripts/core/catalog.gd")
 const Pricing = preload("res://scripts/core/pricing.gd")
-const GLASS_H := 0.28
+## Altura (fracción) de la superficie donde se apoyan los relojes en cada modelo realista;
+## lo que sobresale por encima es marco o remate.
+const MODEL_TOP := {"case_small": 0.96}
+## Estantes del modelo realista de la vitrina de pared (alturas en metros).
+const WALL_MODEL_SHELVES := [0.71, 1.09, 1.53]
 
 var capacity := 4
 var tolerance := 0.0  ## los clientes aceptan este % más de precio
 var watch_id := ""
 var count := 0
-var _slots: Array = []
 
 
 func _build_visual() -> void:
@@ -25,17 +28,27 @@ func _build_visual() -> void:
 		Geo.box_mesh(self, Vector3(size.x, 0.04, size.z), Vector3(0, size.y - 0.02, 0), wood)
 		for y in [0.5, 1.15]:
 			Geo.box_mesh(self, Vector3(size.x - 0.08, 0.03, size.z - 0.06), Vector3(0, y + 0.015, 0), Color(0.9, 0.88, 0.82))
-		Geo.box_mesh(self, Vector3(size.x - 0.08, size.y - 0.54, 0.02), Vector3(0, 0.5 + (size.y - 0.52) / 2, size.z / 2 - 0.01), Color(0.75, 0.9, 1.0, 0.1))
-		_make_slots([0.55, 1.2], 1)
+		# El vidrio delantero va desde el primer estante hasta el techo del mueble.
+		var levels: Array = WALL_MODEL_SHELVES if ModelLibrary.has("mueble_case_wall") else [0.55, 1.2]
+		var glass_y: float = levels[0] - 0.05
+		_add_panes(glass_y, size.y - 0.04)
+		_make_slots(levels, 1)
 	else:
 		var cab_h := size.y - GLASS_H
 		var body_color := Color(0.1, 0.1, 0.12) if type_id == "case_island" else wood
 		Geo.box_mesh(self, Vector3(size.x, cab_h, size.z), Vector3(0, cab_h / 2, 0), body_color)
-		Geo.box_mesh(self, Vector3(size.x, GLASS_H, size.z), Vector3(0, cab_h + GLASS_H / 2, 0), Color(0.75, 0.9, 1.0, 0.1))
+		_add_lid(cab_h)
 		if type_id == "case_island":
 			Geo.box_mesh(self, Vector3(size.x + 0.02, 0.03, size.z + 0.02), Vector3(0, cab_h, 0), Color(0.85, 0.68, 0.3))
 		_make_slots([cab_h + 0.02], 2 if size.z >= 0.75 else 1)
 	refresh()
+
+
+## El mueble realista ocupa el cuerpo; arriba queda la urna de vidrio con los relojes.
+func _model_fit() -> Vector3:
+	if type_id == "case_wall":
+		return size
+	return Vector3(size.x, (size.y - GLASS_H) / float(MODEL_TOP.get(type_id, 1.0)), size.z)
 
 
 ## Reparte los huecos en estantes (alturas `levels`) y filas.
@@ -47,34 +60,34 @@ func _make_slots(levels: Array, rows: int) -> void:
 	for y in levels:
 		for r in rows:
 			for c in cols:
-				if _slots.size() >= capacity:
+				if _holders.size() >= capacity:
 					break
 				var pos := Vector3(-size.x / 2 + sx * (c + 0.5), y, (r - (rows - 1) / 2.0) * sz)
-				Geo.box_mesh(self, Vector3(sx * 0.8, 0.02, sz * 0.9), pos, Color(0.92, 0.9, 0.85))
-				var slot := Node3D.new()
-				slot.position = pos + Vector3(0, 0.02, 0)
-				add_child(slot)
-				_slots.append(slot)
+				Geo.box_mesh(self, Vector3(sx * 0.8, 0.02, sz * 0.9), pos, Color(0.92, 0.9, 0.85)).set_meta("keep", true)
+				_add_holder(pos + Vector3(0, 0.01, 0))
 
 
 func can_accept(id: String) -> bool:
 	return count < capacity and (watch_id == "" or watch_id == id)
 
 
-func add_one(id: String) -> bool:
+## `from`: desde dónde llega volando (posición global), por ejemplo la caja del jugador.
+func add_one(id: String, from := Vector3.INF) -> bool:
 	if not can_accept(id):
 		return false
 	watch_id = id
 	count += 1
-	refresh()
+	_show(count - 1, id, Catalog.watch_color(id), from)
 	return true
 
 
-func take_one() -> String:
+## `to`: la mano que se lo lleva (null: desaparece sin más).
+func take_one(to: Node3D = null) -> String:
 	if count <= 0:
 		return ""
 	var id := watch_id
 	count -= 1
+	_fly_out(count, to)
 	if count == 0:
 		watch_id = ""
 	refresh()
@@ -90,20 +103,15 @@ func set_stock(id: String, qty: int) -> void:
 func place_from_box(box, player) -> void:
 	if box.count <= 0 or not can_accept(box.watch_id):
 		return
-	add_one(box.take_one())
+	add_one(box.take_one(), box.global_position + Vector3(0, 0.2, 0))
 	if box.count <= 0:
 		player.release_box(box)
-		box.queue_free()
+		box.vanish()
 
 
 func refresh() -> void:
-	for i in _slots.size():
-		var slot: Node3D = _slots[i]
-		for c in slot.get_children():
-			c.queue_free()
-		if i < count:
-			var w := Geo.watch_model(slot, Catalog.watch_color(watch_id))
-			w.scale = Vector3.ONE * 1.4
+	for i in _holders.size():
+		_show(i, watch_id if i < count else "", Catalog.watch_color(watch_id))
 
 
 func to_save() -> Dictionary:
@@ -115,11 +123,14 @@ func to_save() -> Dictionary:
 
 
 func get_prompt(player) -> String:
+	attend(player)
 	if player.held_box:
 		if player.held_box.count > 0 and can_accept(player.held_box.watch_id):
-			return "Clic: colocar reloj"
-		return "Esta vitrina tiene otro modelo o está llena"
+			return "Clic: Colocar"
+		if player.held_box.count <= 0:
+			return ""
+		return "Llena" if count >= capacity else "Tiene otro modelo"
 	if count == 0:
-		return "%s vacía · M: mover" % def.get("name", "Vitrina")
-	return "%s · %s · %d/%d · M: mover" % [Catalog.watch_name(watch_id),
+		return "M: Mover"
+	return "M: Mover · %s · %s · %d/%d" % [Catalog.watch_name(watch_id),
 		Pricing.format_money(GameState.get_price(watch_id)), count, capacity]

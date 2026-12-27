@@ -5,6 +5,8 @@ const Pricing = preload("res://scripts/core/pricing.gd")
 const OrdersTab = preload("res://scripts/ui/tabs/orders_tab.gd")
 const LicensesTab = preload("res://scripts/ui/tabs/licenses_tab.gd")
 const FurnitureTab = preload("res://scripts/ui/tabs/furniture_tab.gd")
+const JobsTab = preload("res://scripts/ui/tabs/jobs_tab.gd")
+const LevelsTab = preload("res://scripts/ui/tabs/levels_tab.gd")
 const ExpansionTab = preload("res://scripts/ui/tabs/expansion_tab.gd")
 
 signal message(text: String)
@@ -16,6 +18,8 @@ var orders
 var licenses
 var furniture
 var expansion
+var jobs
+var levels
 var _header: Label
 
 
@@ -27,9 +31,12 @@ func _ready() -> void:
 	tabs.custom_minimum_size = Vector2(0, 470)
 	body.add_child(tabs)
 	orders = _add_tab(OrdersTab.new(), "Pedidos y precios")
+	jobs = _add_tab(JobsTab.new(), "Encargos")
 	licenses = _add_tab(LicensesTab.new(), "Licencias")
 	furniture = _add_tab(FurnitureTab.new(), "Muebles y equipo")
 	expansion = _add_tab(ExpansionTab.new(), "Ampliación")
+	levels = _add_tab(LevelsTab.new(), "Niveles")
+	tabs.tab_changed.connect(func(_i): refresh_all())
 	furniture.buy_furniture.connect(func(id): buy_furniture.emit(id))
 	expansion.expansion_bought.connect(func(): expansion_bought.emit())
 	GameState.money_changed.connect(_on_state_changed.unbind(1))
@@ -37,8 +44,16 @@ func _ready() -> void:
 
 
 func _add_tab(tab: Control, title: String) -> Control:
-	tab.name = title
-	tabs.add_child(tab)
+	if tab is ScrollContainer or tab is ExpansionTab:
+		tab.name = title
+		tabs.add_child(tab)
+	else:  # las listas largas se desplazan
+		var sc := ScrollContainer.new()
+		sc.name = title
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		tabs.add_child(sc)
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(tab)
 	tab.message.connect(func(t): message.emit(t))
 	return tab
 
@@ -55,5 +70,5 @@ func open_panel() -> void:
 
 func refresh_all() -> void:
 	_header.text = "Dinero: %s   ·   Nivel %d   ·   %d XP" % [Pricing.format_money(GameState.money), GameState.level(), GameState.xp]
-	for t in [orders, licenses, furniture, expansion]:
+	for t in [orders, jobs, licenses, furniture, expansion, levels]:
 		t.refresh()

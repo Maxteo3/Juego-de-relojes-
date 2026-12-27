@@ -1,0 +1,33 @@
+# Godot: caché que el editor vuelve a generar al abrir el proyecto
+.godot/
+.import/
+*.tmp
+*.translation
+
+# Exportaciones y sus contraseñas
+/build/
+/export/
+export_credentials.cfg
+*.pck
+
+# El motor pesa más de lo que admite GitHub (100 MB): se baja de godotengine.org (versión 4.8)
+Godot_v*.exe
+Godot_v*.zip
+
+# Android / C#
+android/build/
+.mono/
+data_*/
+mono_crash.*.json
+
+# Dependencias de tools/ (npm install draco3d meshoptimizer)
+node_modules/
+__pycache__/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

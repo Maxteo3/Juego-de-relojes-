@@ -73,7 +73,7 @@ func _process(_delta: float) -> bool:
 				_pay(main.checkout_ui)
 				check(gs.money == money_before + 2900, "cobra el precio")
 				check(gs.xp == xp_before + gs.sale_xp(2900), "la venta da experiencia")
-				gs.xp = 250  # nivel 3: aparecen vendedores
+				gs.xp = 320  # nivel 3: aparecen vendedores
 				gs.money += 10000000
 				main.spawn_customer("seller")
 				step = 3
@@ -218,7 +218,7 @@ func _step_used_case() -> void:
 
 
 func _step_expansion() -> void:
-	gs.xp = 450
+	gs.xp = 1350  # nivel 5
 	var tab = main.computer_ui.expansion
 	tab._buy()
 	check(gs.expansion == 1, "compra la ampliación")
@@ -228,7 +228,7 @@ func _step_expansion() -> void:
 
 func _pay(ui) -> void:
 	if ui.by_card:
-		ui._card_input.text = "1,00"
+		ui._card_input.text = Pricing.format_money(ui.total + 1)
 		ui._confirm_card()
 		check(ui.visible, "importe de tarjeta incorrecto no cobra")
 		ui._card_input.text = Pricing.format_money(ui.total)

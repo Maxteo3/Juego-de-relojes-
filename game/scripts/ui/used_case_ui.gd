@@ -103,6 +103,6 @@ func _put(w: WatchInstance) -> void:
 		return
 	if w.list_price <= 0:
 		w.list_price = max(100, Valuation.estimate(w))
-	case_node.place(w, i)
+	case_node.place(w, i, case_node.to_global(Vector3(0, 1.35, case_node.size.z / 2.0 + 0.5)))
 	GameState.inventory_changed.emit()
 	refresh()
