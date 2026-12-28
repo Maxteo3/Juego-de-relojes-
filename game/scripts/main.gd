@@ -21,6 +21,7 @@ const PlacementScript = preload("res://scripts/world/placement.gd")
 const HudScript = preload("res://scripts/ui/hud.gd")
 const ComputerUIScript = preload("res://scripts/ui/computer_ui.gd")
 const CheckoutUIScript = preload("res://scripts/ui/checkout_ui.gd")
+const CashCheckout = preload("res://scripts/world/cash_checkout.gd")
 const JobUIScript = preload("res://scripts/ui/job_offer_ui.gd")
 const Unlocks = preload("res://scripts/core/unlocks.gd")
 const SellerUIScript = preload("res://scripts/ui/seller_offer_ui.gd")
@@ -59,7 +60,9 @@ var open_sign
 var player
 var hud
 var computer_ui
-var checkout_ui
+var checkout_ui  ## cobro con tarjeta
+var cash         ## cobro en efectivo, sobre el mostrador
+const CARD_CHANCE := 0.4
 var seller_ui
 var job_ui
 var used_case_ui
@@ -166,12 +169,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _panels() -> Array:
-	return [computer_ui, checkout_ui, seller_ui, used_case_ui, summary_ui]
+	return [computer_ui, checkout_ui, cash, seller_ui, used_case_ui, summary_ui]
 
 
 func _any_panel_open() -> bool:
+	if cash.active:
+		return true
 	for p in _panels():
-		if p.visible:
+		if p != cash and p.visible:
 			return true
 	return false
 
@@ -271,6 +276,9 @@ func _build_ui() -> void:
 	computer_ui.expansion_bought.connect(_on_expansion_bought)
 	checkout_ui = CheckoutUIScript.new()
 	ui_layer.add_child(checkout_ui)
+	cash = CashCheckout.new()
+	cash.store = self
+	add_child(cash)
 	seller_ui = SellerUIScript.new()
 	ui_layer.add_child(seller_ui)
 	job_ui = JobUIScript.new()
@@ -280,7 +288,7 @@ func _build_ui() -> void:
 	summary_ui = SummaryScript.new()
 	ui_layer.add_child(summary_ui)
 	summary_ui.next_day_pressed.connect(_start_next_day)
-	for p in [computer_ui, checkout_ui, seller_ui, job_ui, used_case_ui]:
+	for p in [computer_ui, checkout_ui, cash, seller_ui, job_ui, used_case_ui]:
 		p.closed.connect(_on_panel_closed)
 	player.prompt_changed.connect(hud.set_prompt)
 
@@ -635,7 +643,7 @@ func _open_panel() -> void:
 
 
 func _on_panel_closed() -> void:
-	if not checkout_ui.visible and not seller_ui.visible and not job_ui.visible:
+	if not checkout_ui.visible and not cash.active and not seller_ui.visible and not job_ui.visible:
 		register.set_drawer(false)
 	if not _any_panel_open() and not bench.active:
 		player.frozen = false
@@ -654,8 +662,10 @@ func _open_checkout(customer) -> void:
 		job_ui.open_for(customer)
 	elif customer.is_seller():
 		seller_ui.open_for(customer)
-	else:
+	elif randf() < CARD_CHANCE:
 		checkout_ui.open_for(customer)
+	else:
+		cash.open_for(customer)
 
 
 func _open_used_case(c) -> void:

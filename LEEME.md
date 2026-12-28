@@ -20,7 +20,7 @@ Simulador de relojería en primera persona, hecho con Godot 4.8.
 3. Coge una caja con E, mira una vitrina y haz clic para colocar cada reloj (un solo modelo por vitrina).
 4. Pulsa E en el **cartel rojo** de la puerta para abrir la tienda.
 5. Los clientes llegan por la acera, miran las vitrinas y hacen cola en la **CAJA**. Pulsa E:
-   - Si pagan en efectivo, da el cambio exacto. Si pagan con tarjeta, teclea el importe.
+   - Si pagan en efectivo, haz clic en su dinero para cogerlo y prepara el cambio exacto en el cajón. Si pagan con tarjeta, teclea el importe.
 6. A las 21:00 la tienda cierra. Verás el resumen del día y la partida se guarda.
 
 Controles: WASD, ratón, E usar, clic colocar, **M mover mueble**, G soltar caja, Esc menú o ratón.

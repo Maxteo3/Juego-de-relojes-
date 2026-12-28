@@ -10,6 +10,7 @@ var drawer: Node3D  ## cajón del dinero (null sin modelo realista)
 var drawer_open := false
 var _drawer_closed_z := 0.0
 var _drawer_slide := 0.0
+var _drawer_far := 1.0  ## cuánto sale, respecto a lo normal
 var _drawer_tw: Tween
 
 
@@ -39,8 +40,8 @@ func add_drawer(model: Node3D, id: String, fit: Vector3) -> void:
 				box = box.expand(p)
 	if first:
 		return
-	var w := box.size.x * 0.8
-	var d := box.size.z * 0.6
+	var w := maxf(box.size.x * 0.8, 0.33)
+	var d := maxf(box.size.z * 0.6, 0.38)
 	var h := 0.055
 	drawer = Node3D.new()
 	drawer.name = "Cajon"
@@ -56,35 +57,43 @@ func add_drawer(model: Node3D, id: String, fit: Vector3) -> void:
 	Geo.box_mesh(drawer, Vector3(w, h, 0.006), Vector3(0, 0, d / 2.0 - 0.003), dark)
 	Geo.box_mesh(drawer, Vector3(w + 0.008, h + 0.006, 0.012), Vector3(0, 0, -d / 2.0), dark)
 	Geo.box_mesh(drawer, Vector3(w * 0.35, 0.008, 0.012), Vector3(0, -h * 0.15, -d / 2.0 - 0.01), Color(0.55, 0.56, 0.58))
-	# Billetes en cuatro huecos y monedas delante.
-	var notes := [Color(0.45, 0.66, 0.45), Color(0.42, 0.56, 0.78), Color(0.86, 0.6, 0.38), Color(0.66, 0.5, 0.72)]
-	for i in 4:
-		var x := -w / 2.0 + w * (i + 0.5) / 4.0
-		Geo.box_mesh(drawer, Vector3(0.004, h * 0.8, d * 0.55), Vector3(x - w / 8.0, 0, d * 0.18), Color(0.2, 0.2, 0.22))
-		Geo.box_mesh(drawer, Vector3(w / 4.0 - 0.02, 0.012, d * 0.5), Vector3(x, -h / 2.0 + 0.012, d * 0.18), notes[i])
-	for i in 6:
-		var coin := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.012
-		cm.bottom_radius = 0.012
-		cm.height = 0.008
-		cm.radial_segments = 12
-		coin.mesh = cm
-		coin.position = Vector3(-w / 2.0 + w * (i + 0.5) / 6.0, -h / 2.0 + 0.01, -d * 0.28)
-		coin.material_override = Geo.mat(Color(0.8, 0.68, 0.3) if i % 2 == 0 else Color(0.75, 0.76, 0.78))
-		drawer.add_child(coin)
+
+
+## El cajón, creando uno sencillo si no hay modelo realista del mostrador.
+func ensure_drawer() -> Node3D:
+	if drawer:
+		return drawer
+	var holder := Node3D.new()
+	holder.rotation.y = -PI / 2
+	holder.position = Vector3(0.3, 1.08, 0.6)
+	add_child(holder)
+	drawer = Node3D.new()
+	holder.add_child(drawer)
+	_drawer_slide = 0.25
+	Geo.box_mesh(drawer, Vector3(0.33, 0.006, 0.38), Vector3(0, -0.025, 0), Color(0.13, 0.13, 0.14))
+	return drawer
+
+
+## Dónde queda el cajón abierto del todo (para enfocarlo con la cámara).
+func drawer_open_transform() -> Transform3D:
+	var p := drawer.position
+	p.z = _drawer_closed_z - _drawer_slide * _drawer_far
+	return drawer.get_parent().global_transform * Transform3D(drawer.basis, p)
 
 
 ## Abre o cierra el cajón del dinero (salta hacia fuera con un pequeño rebote).
-func set_drawer(open: bool) -> void:
-	if drawer == null or open == drawer_open:
+## `far`: 1 = lo justo para verlo; para cobrar sale entero (ver cash_checkout.gd).
+func set_drawer(open: bool, far := 1.0) -> void:
+	if drawer == null or (open == drawer_open and (not open or is_equal_approx(far, _drawer_far))):
 		return
+	if open:
+		_drawer_far = far * (1.0 if far == 1.0 else 0.4 / maxf(_drawer_slide, 0.01))
 	drawer_open = open
 	if _drawer_tw:
 		_drawer_tw.kill()
 	_drawer_tw = create_tween()
 	if open:
-		_drawer_tw.tween_property(drawer, "position:z", _drawer_closed_z - _drawer_slide, 0.28) \
+		_drawer_tw.tween_property(drawer, "position:z", _drawer_closed_z - _drawer_slide * _drawer_far, 0.28) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
 		_drawer_tw.tween_property(drawer, "position:z", _drawer_closed_z, 0.32) \

@@ -30,7 +30,7 @@ func _ready() -> void:
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tabs.custom_minimum_size = Vector2(0, 470)
 	body.add_child(tabs)
-	orders = _add_tab(OrdersTab.new(), "Pedidos y precios")
+	orders = _add_tab(OrdersTab.new(), "Mayorista")
 	jobs = _add_tab(JobsTab.new(), "Encargos")
 	licenses = _add_tab(LicensesTab.new(), "Licencias")
 	furniture = _add_tab(FurnitureTab.new(), "Muebles y equipo")
@@ -44,7 +44,7 @@ func _ready() -> void:
 
 
 func _add_tab(tab: Control, title: String) -> Control:
-	if tab is ScrollContainer or tab is ExpansionTab:
+	if tab is ScrollContainer or tab is ExpansionTab or tab is OrdersTab or tab is FurnitureTab:
 		tab.name = title
 		tabs.add_child(tab)
 	else:  # las listas largas se desplazan

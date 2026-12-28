@@ -69,8 +69,8 @@ func _process(_delta: float) -> bool:
 				money_before = gs.money
 				xp_before = gs.xp
 				main._open_checkout(c)
-				check(main.checkout_ui.visible and main.player.frozen, "se abre la caja registradora")
-				_pay(main.checkout_ui)
+				check((main.checkout_ui.visible or main.cash.active) and main.player.frozen, "se abre la caja registradora")
+				_pay(main.cash if main.cash.active else main.checkout_ui)
 				check(gs.money == money_before + 2900, "cobra el precio")
 				check(gs.xp == xp_before + gs.sale_xp(2900), "la venta da experiencia")
 				gs.xp = 320  # nivel 3: aparecen vendedores
@@ -102,7 +102,7 @@ func _process(_delta: float) -> bool:
 				check(used_case.displayed().is_empty(), "la vitrina de ocasión queda vacía")
 				money_before = gs.money
 				main._open_checkout(c)
-				_pay(main.checkout_ui)
+				_pay(main.cash if main.cash.active else main.checkout_ui)
 				check(gs.money == money_before + lot_watch.list_price, "cobra el reloj usado")
 				check(not gs.used_inventory.has(lot_watch), "sale del inventario")
 				_step_expansion()
@@ -227,21 +227,23 @@ func _step_expansion() -> void:
 
 
 func _pay(ui) -> void:
-	if ui.by_card:
+	if ui == main.checkout_ui:
 		ui._card_input.text = Pricing.format_money(ui.total + 1)
 		ui._confirm_card()
 		check(ui.visible, "importe de tarjeta incorrecto no cobra")
 		ui._card_input.text = Pricing.format_money(ui.total)
 		ui._confirm_card()
+		check(not ui.visible and not main.player.frozen, "venta cerrada")
 	else:
+		ui.receive()
 		var due := Pricing.change_due(ui.paid, ui.total)
 		ui._add(due + 1)
 		ui._confirm_cash()
-		check(ui.visible, "cambio incorrecto no cierra la venta")
+		check(ui.active, "cambio incorrecto no cierra la venta")
 		ui._clear_given()
 		ui._add(due)
 		ui._confirm_cash()
-	check(not ui.visible and not main.player.frozen, "venta cerrada")
+		check(not ui.active and not main.player.frozen, "venta cerrada")
 
 
 func _finish() -> bool:

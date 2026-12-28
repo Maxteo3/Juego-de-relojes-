@@ -1,80 +1,73 @@
-extends ScrollContainer
-## Pantalla "Muebles y equipo": vitrinas, banco de taller, decoración y equipamiento.
-## Todo se desbloquea por nivel. Los muebles se compran tantas veces como quieras.
+extends "res://scripts/ui/tabs/shop_view.gd"
+## Tienda de muebles y equipo. Todo se desbloquea por nivel.
 
 const Furn = preload("res://scripts/core/furniture_catalog.gd")
-const Pricing = preload("res://scripts/core/pricing.gd")
-const Kit = preload("res://scripts/ui/ui_kit.gd")
-const CATEGORIES := ["Vitrinas", "Taller", "Decoración"]
 
-signal message(text: String)
 signal buy_furniture(id: String)
 
-var _list: VBoxContainer
+
+func _categories() -> Array:
+	return ["Vitrinas", "Taller", "Decoración", "Equipo"]
 
 
-func _ready() -> void:
-	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
-	add_child(_list)
-
-
-func refresh() -> void:
-	for c in _list.get_children():
-		c.queue_free()
-	var intro := Kit.label(_list, "Compra un mueble y colócalo en la tienda (clic para confirmar, R para girar). Subir de nivel desbloquea muebles nuevos.", 14, Color(1, 1, 1, 0.75))
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD
-	for cat in CATEGORIES:
-		Kit.section(_list, cat)
-		for f in Furn.FURNITURE:
-			if f["category"] == cat:
-				_row(f, false)
-	Kit.section(_list, "Equipamiento de autenticidad")
+func _items() -> Array:
+	var out: Array = []
+	for f in Furn.FURNITURE:
+		out.append({"id": f["id"], "name": f["name"], "category": f["category"], "data": f, "equipment": false})
 	for e in Furn.EQUIPMENT:
-		_row(e, true)
+		out.append({"id": e["id"], "name": e["name"], "category": "Equipo", "data": e, "equipment": true})
+	return out
 
 
-func _row(d: Dictionary, is_equipment: bool) -> void:
-	var need := int(d["level"])
-	var locked := GameState.level() < need
-	var card := Kit.card(_list, Color(0.13, 0.13, 0.15) if locked else Color(0.15, 0.16, 0.2))
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 18)
-	card.add_child(h)
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(info)
-	Kit.label(info, d["name"], 18, Color(0.6, 0.6, 0.6) if locked else Color.WHITE)
-	var extra := ""
-	if not is_equipment:
+## El equipo no tiene modelo 3D: se muestra su inicial.
+func _card_picture(parent: Node, item: Dictionary) -> void:
+	if not item["equipment"]:
+		super._card_picture(parent, item)
+		return
+	var l := Kit.label(parent, String(item["name"]).left(1), 56, Color(0.7, 0.85, 1.0))
+	l.custom_minimum_size = Vector2(146, 100)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _fill_preview(p, item: Dictionary) -> void:
+	p.visible = not item["equipment"]
+	if not item["equipment"]:
+		p.show_furniture(item["id"])
+
+
+func _error(item: Dictionary) -> String:
+	return GameState.equipment_error(item["id"]) if item["equipment"] else GameState.furniture_error(item["id"])
+
+
+func _card_info(item: Dictionary) -> Array:
+	var d: Dictionary = item["data"]
+	if item["equipment"] and GameState.has_equipment(item["id"]):
+		return ["Comprado", Color(0.5, 1, 0.6), false]
+	if GameState.level() < int(d["level"]):
+		return ["Nivel %d" % int(d["level"]), Color(1, 0.6, 0.5), false]
+	return [Pricing.format_money(int(d["cost"])), Color.WHITE, _error(item) == ""]
+
+
+func _fill_detail(box: VBoxContainer, item: Dictionary) -> void:
+	var d: Dictionary = item["data"]
+	var id: String = item["id"]
+	_text(box, d["name"], 20)
+	_text(box, d["desc"], 14, Color(1, 1, 1, 0.75))
+	if not item["equipment"]:
 		var s := Furn.size_of(d)
-		extra = "  ·  %.1f × %.1f m" % [s.x, s.z]
-		if d.has("max"):
-			extra += "  ·  máximo %d" % int(d["max"])
-	Kit.label(info, d["desc"] + extra, 13, Color(1, 1, 1, 0.65))
-	var lv_l := Kit.label(h, "Nivel %d" % need, 15, Color(1, 0.6, 0.5) if locked else Color(0.7, 0.9, 1.0))
-	lv_l.custom_minimum_size = Vector2(70, 0)
-	var cost_l := Kit.label(h, Pricing.format_money(int(d["cost"])), 16)
-	cost_l.custom_minimum_size = Vector2(110, 0)
-	var id: String = d["id"]
-	var b: Button
-	if is_equipment:
-		if GameState.has_equipment(id):
-			var done_l := Kit.label(h, "Comprado", 16, Color(0.5, 1, 0.6))
-			done_l.custom_minimum_size = Vector2(170, 0)
-			return
-		b = Kit.button(h, "Comprar", func(): _buy_equipment(id))
-		b.disabled = GameState.equipment_error(id) != ""
-	else:
-		b = Kit.button(h, "Comprar y colocar", func(): buy_furniture.emit(id))
-		b.disabled = GameState.furniture_error(id) != ""
-	b.custom_minimum_size = Vector2(170, 0)
-	if b.disabled:
-		b.tooltip_text = GameState.equipment_error(id) if is_equipment else GameState.furniture_error(id)
-		if locked:
-			b.text = "Bloqueado"
+		var extra := " · máximo %d" % int(d["max"]) if d.has("max") else ""
+		_text(box, "%.1f × %.1f m · tienes %d%s" % [s.x, s.z, GameState.furniture_count(id), extra], 13, Color(1, 1, 1, 0.65))
+	_text(box, "Nivel %d · %s" % [int(d["level"]), Pricing.format_money(int(d["cost"]))], 16)
+	var err := _error(item)
+	var buy := Kit.button(box, "Comprar" if item["equipment"] else "Comprar y colocar", func():
+		if item["equipment"]:
+			_buy_equipment(id)
+		else:
+			buy_furniture.emit(id))
+	buy.custom_minimum_size = Vector2(0, 38)
+	buy.disabled = err != ""
+	if err != "":
+		_text(box, err, 13, Color(1, 0.6, 0.5))
 
 
 func _buy_equipment(id: String) -> void:

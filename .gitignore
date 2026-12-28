@@ -31,3 +31,6 @@ desktop.ini
 .vscode/
 .idea/
 *.log
+
+# Accesos directos de Windows (apuntan a rutas de cada PC)
+*.lnk
