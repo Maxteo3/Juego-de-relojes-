@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_f73s2"]
+
+[resource]
+script = ExtResource("1_f73s2")
+id = &"solenne_bezel"
+display_name = "Bisel"
+category = 4
+base_value = 1200
+tool_required = &"bezel_knife"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+proto_color = Color(0.92, 0.73, 0.36, 1)
+proto_roughness = 0.15

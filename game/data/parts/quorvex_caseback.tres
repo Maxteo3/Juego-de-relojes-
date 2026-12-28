@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_uqyyv"]
+
+[resource]
+script = ExtResource("1_uqyyv")
+id = &"quorvex_caseback"
+display_name = "Fondo de cristal"
+category = 2
+base_value = 600
+tool_required = &"caseback_wrench"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+proto_color = Color(0.36, 0.37, 0.39, 1)
+proto_roughness = 0.25

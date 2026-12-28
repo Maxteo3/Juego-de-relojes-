@@ -2,7 +2,8 @@ class_name PartDef
 extends Resource
 ## Definición fija de una pieza (catálogo). El estado de una pieza concreta va en PartInstance.
 
-enum Category { CASE, STRAP, CASEBACK, CROWN, BEZEL, CRYSTAL, HANDS, DIAL, MOVEMENT }
+enum Category { CASE, STRAP, CASEBACK, CROWN, BEZEL, CRYSTAL, HANDS, DIAL, MOVEMENT,
+	BARREL, GEARS, BRIDGE, ESCAPEMENT, BALANCE, ROTOR, MODULE }  ## el interior, en los que se desarman del todo
 
 @export var id: StringName
 @export var display_name: String

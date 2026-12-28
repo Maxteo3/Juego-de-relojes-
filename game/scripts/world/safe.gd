@@ -121,6 +121,8 @@ func _door(s: Vector3, legs: float, color: Color) -> void:
 
 
 func get_prompt(player) -> String:
+	if player.held_watch:
+		return "E: Guardar"
 	return "" if player.held_box else "E: Abrir la caja fuerte · %d de %d" % [GameState.storage_watches().size(), GameState.safe_def()["slots"]]
 
 

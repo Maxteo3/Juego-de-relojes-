@@ -14,6 +14,8 @@ static func estimate(w: WatchInstance, reputation: float = 50.0, apparent: bool 
 	var v: float = float(w.model.mint_value) * WatchInstance.EDITION_VALUE[w.edition]
 	v *= lerpf(0.2, 1.0, pow(w.average_quality(apparent), 1.5))
 	v *= lerpf(0.6, 1.0, w.originality())
+	if w.originality() >= 1.0:  # los coleccionistas pagan de más por un raro con todo lo suyo
+		v *= 1.0 + float(Rarity.tier(w.model.id)["bonus"])
 	var mv := w.part(&"movement")
 	if mv:
 		v *= lerpf(0.8, 1.0, mv.condition.lubrication / 100.0)

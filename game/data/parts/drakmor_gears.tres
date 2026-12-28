@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_xsnxm"]
+
+[resource]
+script = ExtResource("1_xsnxm")
+id = &"drakmor_gears"
+display_name = "Tren de ruedas"
+category = 10
+base_value = 1600
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.88, 0.71, 0.38, 1)
+proto_roughness = 0.2

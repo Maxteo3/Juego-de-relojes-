@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_f3oyn"]
+
+[resource]
+script = ExtResource("1_f3oyn")
+id = &"brisal_movement"
+display_name = "Calibre de cuarzo B-2"
+category = 8
+base_value = 1100
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.74, 0.75, 0.78, 1)
+proto_roughness = 0.33

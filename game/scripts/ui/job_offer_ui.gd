@@ -34,7 +34,7 @@ func open_for(c) -> void:
 	customer = c
 	c.start_checkout()
 	var j: Dictionary = c.offer["job"]
-	var lines := ["%s te deja su %s:" % [j["client"], j["watch"].display_name()]]
+	var lines := ["%s te deja su %s (%s):" % [j["client"], j["watch"].display_name(), Rarity.name_of(j["watch"].model.id).to_lower()]]
 	for id in j["needs"]:
 		lines.append("  •  " + Jobs.need_name(id))
 	var days: int = int(j["due"]) - GameState.day

@@ -62,7 +62,7 @@ static func make_lots(seed_value: int, level: int) -> Array:
 	r.seed = seed_value
 	var out: Array = []
 	for i in lot_count(level):
-		var w := SellerFactory.used_watch(r, DEFECT_CHANCE)
+		var w := SellerFactory.used_watch(r, DEFECT_CHANCE, level)
 		w.uid = "subasta-%d-%d" % [seed_value, i]
 		# El último lote es siempre el bueno.
 		if i == lot_count(level) - 1 or r.randf() < 0.25:

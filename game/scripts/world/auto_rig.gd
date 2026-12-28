@@ -26,8 +26,8 @@ static func warm(id: String, fit: Vector3, kind: String) -> void:
 static func _data_for(id: String, fit: Vector3, kind: String) -> Dictionary:
 	var key := "%s|%s|%s" % [id, fit, kind]
 	if not _cache.has(key):
-		var src := mesh_in_root(id, fit)
-		var data := {}
+		var data := Prebaked.fetch("plant") if id == "mueble_plant" and fit.is_equal_approx(PLANT_FIT) else {}
+		var src := mesh_in_root(id, fit) if data.is_empty() else {}
 		if not src.is_empty():
 			data = _bake_plant(src)
 		_cache[key] = data
@@ -167,6 +167,7 @@ const SIDE_BINS := 16
 
 # --- Plantas ---------------------------------------------------------------------------
 
+const PLANT_FIT := Vector3(0.5, 1.3, 0.5)  ## la planta de la tienda
 const PLANT_BANDS := 20
 
 

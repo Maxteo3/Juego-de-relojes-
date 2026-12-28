@@ -11,7 +11,31 @@ const DEFECTS := {
 	PartDef.Category.CASEBACK: "Rosca del fondo dañada",
 	PartDef.Category.BEZEL: "Muelle del bisel roto",
 	PartDef.Category.STRAP: "Correa agrietada por dentro",
+	PartDef.Category.BARREL: "Muelle real partido",
+	PartDef.Category.GEARS: "Dientes gastados en la tercera rueda",
+	PartDef.Category.BRIDGE: "Rubí rajado en un puente",
+	PartDef.Category.ESCAPEMENT: "Paleta del áncora astillada",
+	PartDef.Category.BALANCE: "Eje del volante roto",
+	PartDef.Category.ROTOR: "Cojinete del rotor flojo",
+	PartDef.Category.MODULE: "Palanca del módulo torcida",
 }
+
+
+## Uno recién salido de su caja. Ya viene ajustado de fábrica, sin afinar: en el cronocomparador se
+## puede dejar mejor.
+static func brand_new(id: String) -> WatchInstance:
+	var w := WatchInstance.new(load("res://data/watches/%s.tres" % id))
+	w.uid = "nuevo-%s-%d-%d" % [id, Time.get_ticks_usec(), randi() % 100000]
+	w.factory = true
+	w.auth_checked = 3
+	w.regulated = true
+	w.rate = randf_range(4.0, 9.0) * (1.0 if randf() < 0.5 else -1.0)
+	w.beat = randf_range(0.2, 0.6)
+	for s in w.model.slots:
+		var c := PartCondition.new()
+		c.revealed = true
+		w.parts[s.slot] = PartInstance.new(s.default_part, c)
+	return w
 
 
 static func create(model: WatchModel, seed_value: int = 0, defect_chance: float = 0.7) -> WatchInstance:

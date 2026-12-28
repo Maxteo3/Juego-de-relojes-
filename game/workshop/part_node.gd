@@ -41,6 +41,14 @@ func add_cylinder_collider(radius: float, height: float, pos := Vector3.ZERO, ro
 	add_child(cs)
 
 
+func add_convex_collider(points: PackedVector3Array) -> void:
+	var cs := CollisionShape3D.new()
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	cs.shape = shape
+	add_child(cs)
+
+
 ## Anillo de colisión hecho con cajas (deja libre el centro).
 func add_ring_collider(r_in: float, r_out: float, height: float, pos := Vector3.ZERO, segments := 16) -> void:
 	var r := (r_in + r_out) / 2.0

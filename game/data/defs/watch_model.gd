@@ -12,7 +12,6 @@ enum Movement { QUARTZ, MANUAL, AUTOMATIC }
 @export var movement: Movement = Movement.AUTOMATIC
 @export var year: int = 1970
 @export var mint_value: int = 50000  ## céntimos: perfecto y 100 % original
-@export_range(0.0, 1.0) var rarity: float = 0.3
 @export var slots: Array[SlotDef] = []
 
 

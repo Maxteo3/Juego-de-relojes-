@@ -8,20 +8,51 @@ const MODELS := [
 	"res://data/watches/field_1962.tres",
 ]
 const REPLICA_CHANCE := 0.35
+const Catalog = preload("res://scripts/core/catalog.gd")
+
+static var _loaded := {}
 
 
-static func random_model(rng: RandomNumberGenerator) -> WatchModel:
-	return load(MODELS[rng.randi_range(0, MODELS.size() - 1)])
+## Los que pueden aparecer usados con este nivel: los antiguos siempre, y los de marca cuando ya se
+## puede sacar su licencia. `min_value`: nada que valga menos que eso.
+static func pool(level := 1, min_value := 0) -> Array:
+	var out := MODELS.duplicate()
+	for id in WatchDisplay.FULL_WATCHES:
+		var w := Catalog.get_watch(id)
+		if level >= int(w["license_level"]) and int(w["market"]) >= min_value:
+			out.append("res://data/watches/%s.tres" % id)
+	return out
 
 
-static func used_watch(rng: RandomNumberGenerator, defect_chance := 0.5) -> WatchInstance:
-	return WatchFactory.create(random_model(rng), rng.randi(), defect_chance)
+## Uno al azar: cuanto más raro, menos sale.
+static func random_model(rng: RandomNumberGenerator, level := 1, min_value := 0) -> WatchModel:
+	var from := pool(level, min_value)
+	var total := 0.0
+	for p: String in from:
+		total += Rarity.tier(p.get_file().get_basename())["weight"]
+	var pick := rng.randf() * total
+	for p: String in from:
+		pick -= Rarity.tier(p.get_file().get_basename())["weight"]
+		if pick < 0.0:
+			return _model(p)
+	return _model(from[-1])
+
+
+## Una ficha con sus piezas son 17 archivos: se lee una vez y se queda en memoria.
+static func _model(path: String) -> WatchModel:
+	if not _loaded.has(path):
+		_loaded[path] = load(path)
+	return _loaded[path]
+
+
+static func used_watch(rng: RandomNumberGenerator, defect_chance := 0.5, level := 1, min_value := 0) -> WatchInstance:
+	return WatchFactory.create(random_model(rng, level, min_value), rng.randi(), defect_chance)
 
 
 ## Particular que quiere vender: puede traer una réplica que hace pasar por original.
 ## Devuelve {"watch": WatchInstance, "asking": int}.
-static func create_offer(rng: RandomNumberGenerator) -> Dictionary:
-	var w := used_watch(rng, 0.5)
+static func create_offer(rng: RandomNumberGenerator, level := 1) -> Dictionary:
+	var w := used_watch(rng, 0.5, level)
 	if rng.randf() < REPLICA_CHANCE:
 		var r := rng.randf()
 		w.authenticity = WatchInstance.Auth.REPLICA_CRUDE if r < 0.45 else (

@@ -79,6 +79,7 @@ var used_case_ui
 var summary_ui
 var ui_layer: CanvasLayer
 var bench
+var carry: WatchCarry  ## el reloj que lleva el jugador en la mano
 var placement
 var shell: Node3D
 var furniture_root: Node3D
@@ -118,12 +119,13 @@ func _ready() -> void:
 	add_child(placement)
 	placement.finished.connect(_on_placement_finished)
 	_restore_world()
+	carry.sync_bench()
 	_rebuild_nav()
 	CustomerScript.warm_models()
 	StaffLook.warm()
 	TruckRig.warm()
-	WatchDisplay.warm(WatchDisplay.NEW_WATCHES.keys() + ["diver_1968", "dress_1975", "field_1962"])
-	AutoRig.warm("mueble_plant", Vector3(0.5, 1.3, 0.5), "plant")
+	WatchDisplay.warm(WatchDisplay.all_ids())
+	AutoRig.warm("mueble_plant", AutoRig.PLANT_FIT, "plant")
 	GameState.box_delivered.connect(_on_box_ordered)
 	GameState.level_up.connect(_on_level_up)
 	_sync_staff(false)
@@ -168,7 +170,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
-		if not player.frozen and player.held_box == null:
+		if not player.frozen and player.held_box == null and player.held_watch == null:
 			var f = player.looked_at
 			if f and f.is_in_group("furniture"):
 				start_move(f)
@@ -335,9 +337,17 @@ func _build_bench() -> void:
 	bench.position = BENCH_ORIGIN
 	add_child(bench)
 	bench.exit_requested.connect(_exit_bench)
+	carry = WatchCarry.new()
+	add_child(carry)
+	carry.setup(self)
 
 
 func _enter_bench() -> void:
+	if carry.watch:  # primero lo apoya y después se abre
+		player.frozen = true
+		hud.set_prompt("")
+		carry.put_on_bench(_enter_bench)
+		return
 	if bench_changed and bench.watch:
 		bench.set_watch(bench.watch)
 	bench_changed = false
@@ -349,6 +359,7 @@ func _enter_bench() -> void:
 
 func _exit_bench() -> void:
 	bench.set_active(false)
+	carry.sync_bench()
 	ui_layer.visible = true
 	player.camera.make_current()
 	player.frozen = false
@@ -429,6 +440,7 @@ func start_move(f) -> void:
 
 func _on_placement_finished() -> void:
 	hud.set_mode("")
+	carry.sync_bench()
 
 
 ## ¿Cabe un mueble aquí? Dentro del local, fuera de zonas reservadas, sin tocar otros muebles
@@ -622,6 +634,8 @@ func _restore_world() -> void:
 						placed = c.place(w, int(parts[2]))
 			if not placed:
 				w.location = "storage"
+		elif w.location == "hand":  # se guardó la partida con el reloj en la mano
+			w.location = "storage"
 	_unblock_doors()
 	var saved: Array = GameState.boxes.duplicate()
 	saved.sort_custom(func(a, b): return float(a.get("y", 0.0)) < float(b.get("y", 0.0)))  # las de abajo, primero
@@ -980,7 +994,7 @@ func _open_checkout(customer) -> void:
 
 ## Examina tus relojes usados.
 func _open_station() -> void:
-	var mine: Array = GameState.storage_watches()
+	var mine: Array = [carry.watch] if carry.watch else GameState.storage_watches()
 	if mine.is_empty():
 		hud.toast("No tienes relojes usados que examinar. Cuando alguien venga a venderte uno, llévalo al puesto desde el mostrador.", 5.0)
 		return
@@ -995,6 +1009,9 @@ func _examine_for_seller(w: WatchInstance) -> void:
 
 
 func _open_safe() -> void:
+	var w := carry.put_in_safe()
+	if w:
+		safe_view.selected = GameState.storage_watches().find(w)
 	_open_panel()
 	safe_view.open_for(back_rooms.safe)
 
@@ -1068,7 +1085,7 @@ func spawn_customer(role := "") -> Node3D:
 	if role == "seller":
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
-		offer = SellerFactory.create_offer(rng)
+		offer = SellerFactory.create_offer(rng, GameState.level())
 	elif role == "job":
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()

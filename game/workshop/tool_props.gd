@@ -37,6 +37,7 @@ static func _mesh(id: String) -> ArrayMesh:
 			"crystal_press": _press(k)
 			"hand_levers": _levers(k)
 			"loupe": _loupe(k)
+			"screwdriver": _driver(k)
 			"cleaner": _cleaner(k)
 			"polisher": _polisher(k)
 			"oiler": _oiler(k)
@@ -134,6 +135,18 @@ static func _levers(k: ShapeKit) -> void:
 			Vector2(0.0010, -0.0135), Vector2(0.0008, -0.0100), Vector2(-0.0008, -0.0100), Vector2(-0.0010, -0.0135), Vector2(-0.0034, -0.0125), Vector2(-0.0036, -0.006)]),
 			0.0009, Vector3(0, y - 0.0016, -0.0385), STEEL.lightened(0.15), Vector3(-0.16, 0, 0))
 	k.xf = Transform3D.IDENTITY
+
+
+## Destornillador de relojero: cuerpo moleteado fino, anillo de color, cabeza giratoria y punta.
+static func _driver(k: ShapeKit) -> void:
+	var y := 0.0052
+	k.turn("metal", [[0.0, 0.0], [0.0050, 0.0], [0.0050, 0.0030], [0.0026, 0.0044], [0.0, 0.0044]], Vector3(0, y, 0.054), Vector3.FORWARD, STEEL, 20)
+	k.turn("metal", [[0.0, 0.0], [0.0034, 0.0], [0.0036, 0.004], [0.0036, 0.052], [0.0024, 0.060], [0.0014, 0.064], [0.0, 0.064]], Vector3(0, y, 0.050), Vector3.FORWARD, BRASS, 20)
+	for i in 3:
+		k.knurl("metal", 0.0039, 0.011, Vector3(0, y, 0.0385 - i * 0.0135), Vector3.FORWARD, BRASS.darkened(0.12), 24)
+	k.turn("pintura", [[0.0037, 0.0], [0.0041, 0.0006], [0.0041, 0.0034], [0.0037, 0.0040]], Vector3(0, y, 0.0475), Vector3.FORWARD, RED, 20)
+	k.turn("metal", [[0.0, 0.0], [0.0011, 0.0], [0.0011, 0.022], [0.0, 0.022]], Vector3(0, y, -0.013), Vector3.FORWARD, STEEL, 12)
+	k.rbox("metal", Vector3(0.0019, 0.0006, 0.006), Vector3(0, y, -0.037), STEEL.lightened(0.2), 0.0002)
 
 
 ## Lupa de ojo: copa hueca de baquelita, anillo de latón y lente abombada.

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_s4gfm"]
+
+[resource]
+script = ExtResource("1_s4gfm")
+id = &"atria_crown"
+display_name = "Corona"
+category = 3
+base_value = 200
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.74, 0.75, 0.77, 1)
+proto_roughness = 0.2

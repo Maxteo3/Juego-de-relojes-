@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_p4yrn"]
+
+[resource]
+script = ExtResource("1_p4yrn")
+id = &"telmaro_bridge"
+display_name = "Puentes"
+category = 11
+base_value = 200
+tool_required = &"screwdriver"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+proto_roughness = 0.24

@@ -87,6 +87,7 @@ func _row(w: WatchInstance) -> HBoxContainer:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
 	Kit.label(info, w.display_name(), 17)
+	Kit.label(info, Rarity.name_of(w.model.id), 13, Rarity.color_of(w.model.id))
 	var state := "Funciona" if w.is_running() else ("Incompleto" if not w.is_complete() else "No funciona")
 	Kit.label(info, "%s · Autenticidad: %s · Vale aprox. %s" % [state, Authenticity.status_text(w),
 		Pricing.format_money(Valuation.estimate(w))], 13, Color(1, 1, 1, 0.7))

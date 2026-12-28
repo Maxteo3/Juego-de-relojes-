@@ -11,6 +11,7 @@ signal change_watch_pressed
 signal auth_pressed
 signal rate_pressed
 signal deliver_pressed
+signal demo_pressed
 
 var _tool_buttons: Dictionary = {}
 var _part_panel: PanelContainer
@@ -23,6 +24,7 @@ var auth_button: Button
 var change_button: Button
 var rate_button: Button
 var deliver_button: Button
+var demo_button: Button
 var _job: Label
 
 
@@ -39,7 +41,7 @@ func _ready() -> void:
 	tools_panel.add_child(tv)
 	var i := 1
 	for t in WorkTools.ALL:
-		var b := _small_button(tv, "%d  %s" % [i, t["name"]])
+		var b := _small_button(tv, "%d  %s" % [i % 10, t["name"]])
 		b.tooltip_text = t["hint"]
 		b.toggle_mode = true
 		var id: String = t["id"]
@@ -53,6 +55,9 @@ func _ready() -> void:
 	auth_button.pressed.connect(_on_auth_pressed)
 	rate_button = _small_button(tv, "T  Ajustar marcha")
 	rate_button.pressed.connect(func(): rate_pressed.emit())
+	demo_button = _small_button(tv, "G  Probar función")
+	demo_button.pressed.connect(func(): demo_pressed.emit())
+	demo_button.visible = false
 	deliver_button = _small_button(tv, "Entregar encargo")
 	deliver_button.modulate = Color(0.6, 1, 0.7)
 	deliver_button.pressed.connect(func(): deliver_pressed.emit())
@@ -143,11 +148,12 @@ func set_job(job: Dictionary, left: Array) -> void:
 
 func set_summary(w: WatchInstance, _exploded: bool, _flipped: bool) -> void:
 	auth_button.disabled = w == null
+	demo_button.visible = w != null and Workbench.function_of(w) != ""
 	if w == null:
 		_summary.text = "Banco vacío"
 		return
 	var total := w.model.slots.size()
-	var parts := [w.model.full_name(), "%d/%d piezas" % [w.parts.size(), total],
+	var parts := [w.model.full_name(), Rarity.name_of(w.model.id), "%d/%d piezas" % [w.parts.size(), total],
 		"Funciona" if w.is_running() else "No anda", "Original %d %%" % roundi(w.originality() * 100)]
 	var auth := Authenticity.status_text(w)
 	if w.auth_checked > 0:

@@ -17,6 +17,7 @@ var _detail: VBoxContainer
 var _preview
 var _chips: HBoxContainer
 var _footer: VBoxContainer
+var _to_fill: Array = []  ## [vista, artículo] sin dibujar todavía
 
 
 func _ready() -> void:
@@ -63,6 +64,16 @@ func _ready() -> void:
 
 	for item in _items():
 		_make_card(item)
+
+
+## Las imágenes se montan al ver la tienda por primera vez, una por fotograma: hacerlas todas al
+## abrir el juego tardaba segundos.
+func _process(_delta: float) -> void:
+	if _to_fill.is_empty():
+		set_process(false)
+	elif is_visible_in_tree():
+		var e: Array = _to_fill.pop_front()
+		_fill_preview(e[0], e[1])
 
 
 func _make_card(item: Dictionary) -> void:
@@ -164,7 +175,7 @@ func _card_picture(parent: Node, item: Dictionary) -> void:
 	var p := Preview.new()
 	p.setup(Vector2(146, 100))
 	parent.add_child(p)
-	_fill_preview(p, item)
+	_to_fill.append([p, item])
 
 
 func _card_info(_item: Dictionary) -> Array:

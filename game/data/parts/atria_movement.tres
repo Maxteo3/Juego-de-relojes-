@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_xm0b0"]
+
+[resource]
+script = ExtResource("1_xm0b0")
+id = &"atria_auto_movement"
+display_name = "Calibre automático AT-50"
+category = 8
+base_value = 2000
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.76, 0.77, 0.8, 1)
+proto_roughness = 0.33

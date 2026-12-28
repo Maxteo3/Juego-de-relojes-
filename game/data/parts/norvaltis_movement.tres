@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_1dl41"]
+
+[resource]
+script = ExtResource("1_1dl41")
+id = &"norvaltis_movement"
+display_name = "Platina del calibre NV-24"
+category = 8
+base_value = 900
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.5456, 0.5632, 0.5984, 1)
+proto_roughness = 0.35

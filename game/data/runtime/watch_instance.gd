@@ -26,7 +26,7 @@ var auth_checked: int = 0
 var auth_detected := false
 ## Lo diste por original en el puesto de autenticidad (puedes haberte equivocado).
 var auth_passed := false
-## "storage", "bench", "case:<uid>:<hueco>" o "sold".
+## "storage", "bench", "hand" (lo lleva el jugador), "case:<uid>:<hueco>" o "sold".
 var location := "storage"
 ## Precio de venta que pone el jugador (céntimos).
 var list_price := 0
@@ -36,6 +36,8 @@ var beat := 0.0
 ## Ya se ajustó en el cronocomparador, y precisión conseguida (0..1).
 var regulated := false
 var precision := 0.0
+## Salió nuevo de tu vitrina (no es de segunda mano).
+var factory := false
 var edition := 0  ## índice en EDITIONS
 
 
@@ -118,6 +120,11 @@ func is_running() -> bool:
 			if p.def.category == PartDef.Category.MOVEMENT and p.condition.lubrication < DRY_LIMIT:
 				return false
 	return true
+
+
+## ¿Se puede seguir vendiendo como nuevo? Montado entero, andando y con todo lo suyo impecable.
+func is_new() -> bool:
+	return factory and is_complete() and is_running() and originality() >= 1.0 and average_quality() > 0.97
 
 
 func originality() -> float:

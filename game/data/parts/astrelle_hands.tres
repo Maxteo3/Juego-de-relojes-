@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_kr374"]
+
+[resource]
+script = ExtResource("1_kr374")
+id = &"astrelle_hands"
+display_name = "Juego de agujas"
+category = 6
+base_value = 5000
+tool_required = &"hand_levers"
+proto_color = Color(0.92, 0.7, 0.58, 1)
+proto_metallic = 0.6
+proto_roughness = 0.25

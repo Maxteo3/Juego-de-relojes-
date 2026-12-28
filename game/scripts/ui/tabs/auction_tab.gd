@@ -88,6 +88,7 @@ func _lot_card(a: Dictionary, i: int, left: int) -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 	Kit.label(v, "Lote %d · %s" % [i + 1, w.display_name()], 17)
+	Kit.label(v, Rarity.name_of(w.model.id), 13, Rarity.color_of(w.model.id))
 	Kit.label(v, "%s · parece valer %s" % ["Anda" if w.is_running() else "No anda", Pricing.format_money(Valuation.estimate(w))], 14, Color(1, 1, 1, 0.75))
 	var seen: bool = a["seen"].has(i)
 	if seen:
@@ -135,6 +136,7 @@ func _build_live(w: WatchInstance, i: int, a: Dictionary) -> void:
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(mid)
 	Kit.label(mid, "Lote %d de %d · %s" % [i + 1, a["lots"].size(), w.display_name()], 17)
+	Kit.label(mid, Rarity.name_of(w.model.id), 13, Rarity.color_of(w.model.id))
 	var info := "Parece valer %s" % Pricing.format_money(Valuation.estimate(w))
 	Kit.label(mid, info, 14, Color(1, 1, 1, 0.75))
 	if a["seen"].has(i):

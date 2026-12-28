@@ -218,6 +218,8 @@ func vanish() -> void:
 func get_prompt(player) -> String:
 	if player.held_box:
 		return _rack().get_prompt(player) if shelf >= 0 else ""
+	if player.held_watch:
+		return ""
 	return "E: Coger · %s x%d" % [Catalog.watch_name(watch_id), count]
 
 

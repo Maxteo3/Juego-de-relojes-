@@ -102,9 +102,23 @@ func to_save() -> Dictionary:
 func get_prompt(player) -> String:
 	if player.held_box:
 		return ""
-	if def.get("kind") == "workbench":
-		return "E: Restaurar · M: Mover"
+	var bench: bool = def.get("kind") == "workbench"
+	if player.held_watch:
+		return "E: Abrir el reloj · Clic: Apoyar" if bench else ""
+	if bench:
+		return ("Clic: Agarrar · " if player.carry and player.carry.can_take_bench() else "") + "E: Restaurar · M: Mover"
 	return "M: Mover"
+
+
+## Clic con las manos libres o con un reloj: solo hace algo en el banco (las vitrinas lo cambian).
+func take_watch(player) -> void:
+	if def.get("kind") == "workbench":
+		player.carry.take_from_bench()
+
+
+func place_watch(player) -> void:
+	if def.get("kind") == "workbench":
+		player.carry.put_on_bench()
 
 
 func interact(_player) -> void:

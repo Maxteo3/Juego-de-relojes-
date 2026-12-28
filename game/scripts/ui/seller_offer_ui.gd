@@ -111,8 +111,8 @@ func watch() -> WatchInstance:
 func _refresh() -> void:
 	var w := watch()
 	var asking: int = customer.offer["asking"]
-	_info.text = "%s\nEstado aparente: %s · %s\nValor estimado%s: %s\nPide: %s" % [
-		w.display_name(), _grade(w), "funciona" if w.is_running() else "no funciona", "" if w.auth_detected else " si es original",
+	_info.text = "%s · %s\nEstado aparente: %s · %s\nValor estimado%s: %s\nPide: %s" % [
+		w.display_name(), Rarity.name_of(w.model.id), _grade(w), "funciona" if w.is_running() else "no funciona", "" if w.auth_detected else " si es original",
 		Pricing.format_money(Valuation.estimate(w)), Pricing.format_money(asking)]
 	_check_btn.text = "Mirarlo con la lupa"
 	var station := GameState.has_auth_station()

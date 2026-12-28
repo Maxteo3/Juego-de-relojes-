@@ -12,6 +12,8 @@ $destino = Join-Path $raiz "game\assets\models"
 $godot = Join-Path $raiz "Godot_v4.8-stable_win64.exe"
 New-Item -ItemType Directory -Force $destino | Out-Null
 
+# Piezas sueltas de los relojes: son chicas, alcanzan 10.000 triángulos y texturas de 512 (biseles, 1024).
+$piezas = '^reloj_(rotor|bisel|volante|barrilete|jaula)'
 $modelos = Get-ChildItem $origen -Filter *.glb
 if ($modelos.Count -eq 0) { Write-Host "No hay modelos en $origen"; exit }
 foreach ($m in $modelos) {
@@ -19,7 +21,7 @@ foreach ($m in $modelos) {
 	if ((Test-Path $salida) -and (Get-Item $salida).LastWriteTime -gt $m.LastWriteTime) {
 		Write-Host "Sin cambios: $($m.Name)"; continue
 	}
-	& node (Join-Path $PSScriptRoot "convertir_modelo.js") $m.FullName $salida $Triangulos
+	& node (Join-Path $PSScriptRoot "convertir_modelo.js") $m.FullName $salida $(if ($m.Name -match $piezas) { 10000 } else { $Triangulos })
 	if ($LASTEXITCODE -ne 0) { Write-Host "No se pudo convertir $($m.Name)"; continue }
 }
 
@@ -29,7 +31,8 @@ Write-Host "Importando en Godot..."
 $cambiadas = 0
 foreach ($imp in Get-ChildItem $destino -Include *.webp.import, *.png.import, *.jpg.import -Recurse) {
 	$t = Get-Content $imp.FullName -Raw
-	$n = $t -replace "compress/mode=\d+", "compress/mode=2" -replace "process/size_limit=\d+", "process/size_limit=2048" -replace "detect_3d/compress_to=\d+", "detect_3d/compress_to=0"
+	$tam = if ($imp.Name -match '^reloj_bisel') { 1024 } elseif ($imp.Name -match $piezas) { 512 } else { 2048 }
+	$n = $t -replace "compress/mode=\d+", "compress/mode=2" -replace "process/size_limit=0(?=\r?\n)", "process/size_limit=$tam" -replace "detect_3d/compress_to=\d+", "detect_3d/compress_to=0"
 	if ($n -ne $t) { [IO.File]::WriteAllText($imp.FullName, $n); $cambiadas++ }
 }
 if ($cambiadas -gt 0) { & $godot --headless --path (Join-Path $raiz "game") --import 2>&1 | Out-Null }

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_rfiea"]
+
+[resource]
+script = ExtResource("1_rfiea")
+id = &"drakmor_strap"
+display_name = "Correa"
+category = 1
+base_value = 900
+proto_color = Color(0.07, 0.07, 0.08, 1)
+proto_metallic = 0.0
+proto_roughness = 0.65

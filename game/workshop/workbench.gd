@@ -11,11 +11,14 @@ const Jobs = preload("res://scripts/core/jobs.gd")
 const MODEL_PATH := "res://data/watches/diver_1968.tres"
 const RIG_POS := Vector3(0, 0.792, 0)
 const TRAY_POS := Vector3(0.13, 0.7745, -0.06)
+## Bandeja chica, detrás de la otra: las piezas de dentro del movimiento.
+const INNER_POS := Vector3(0.1175, 0.7745, -0.175)
 const STRAP_SPOT := Vector3(-0.17, 0.7745, 0.02)
 const TOOL_MAT_POS := Vector3(-0.2, 0.772, 0.21)
-const TOOL_ORDER := ["caseback_wrench", "bezel_knife", "crystal_press", "hand_levers", "loupe"]
+const TOOL_ORDER := ["caseback_wrench", "bezel_knife", "crystal_press", "hand_levers", "screwdriver", "loupe"]
 ## Máquinas de restauración y dónde están en la mesa.
 const MACHINES := {"cleaner": Vector3(-0.2, 0.772, -0.2), "polisher": Vector3(0.33, 0.772, 0.17), "oiler": Vector3(0.15, 0.772, 0.19)}
+const SAMPLE := "muestra-"
 ## Vistas con V: [nombre, objetivo (local), yaw, pitch, distancia]
 const VIEWS: Array = [
 	["Libre", Vector3(0, 0.792, 0), 0.3, -0.85, 0.16],
@@ -45,6 +48,7 @@ var view_index := 0
 var _ui_layer: CanvasLayer
 var _hover_point := Vector3.ZERO
 var _rig_tween: Tween
+var _rotor_speed := 0.0  # rad/s
 var _held: Node3D
 var _held_t := 0.0
 var _use_t := 1.0  ## gesto de usar la herramienta (0 empieza, 1 terminado)
@@ -55,6 +59,7 @@ var _menu_watches: Array = []
 var _parts_menu: PopupMenu
 var _parts_slot: StringName = &""
 var timegrapher: Timegrapher
+var _demo_tween: Tween
 
 
 func _ready() -> void:
@@ -89,6 +94,7 @@ func _ready() -> void:
 	_parts_menu.id_pressed.connect(_on_parts_pick)
 	hud.rate_pressed.connect(open_timegrapher)
 	hud.deliver_pressed.connect(deliver_job)
+	hud.demo_pressed.connect(show_function)
 	timegrapher = Timegrapher.new()
 	timegrapher.sfx = sfx
 	_ui_layer.add_child(timegrapher)
@@ -118,13 +124,17 @@ func set_active(on: bool) -> void:
 		_menu.hide()
 		_parts_menu.hide()
 		timegrapher.close()
+		if _demo_tween:
+			_demo_tween.kill()
+		WatchHands.demo = 0.0
 
 
 ## Entrar desde la tienda: si el reloj del banco ya no está disponible, trae el primero del almacén.
 func open_bench() -> void:
 	var available := GameState.bench_watches()
-	if watch == null or not available.has(watch):
-		set_watch(available[0] if not available.is_empty() else null)
+	if watch == null or not (available.has(watch) or watch.uid.begins_with(SAMPLE)):
+		var left := available.filter(func(w): return w.location == "bench")  # el que dejaste apoyado
+		set_watch(left[0] if not left.is_empty() else (available[0] if not available.is_empty() else null))
 	set_active(true)
 	if watch == null:
 		hud.toast("No tienes relojes usados. Compra un lote en el ordenador o a un vendedor.", true, 5.0)
@@ -140,7 +150,10 @@ func set_watch(w: WatchInstance) -> void:
 	watch = w
 	exploded = false
 	flipped = false
+	_rotor_speed = 0.0
+	WatchHands.rotor = 0.0
 	rig.rotation = Vector3.ZERO
+	rig.position = RIG_POS
 	if w:
 		if not standalone:
 			w.location = "bench"
@@ -152,6 +165,7 @@ func set_watch(w: WatchInstance) -> void:
 			else:
 				tray.add_child(n)
 				n.position = _tray_pos(s.slot)
+				n.rotation = _tray_rot(s.slot)
 			nodes[s.slot] = n
 	_refresh()
 
@@ -169,6 +183,9 @@ func select_tool(id: String) -> void:
 func show_watch_menu() -> void:
 	_menu.clear()
 	_menu_watches = GameState.bench_watches()
+	for id in WatchDisplay.FULL_WATCHES:
+		if not standalone and GameState.has_license(id):
+			_menu_watches.append(_sample(id))
 	if _menu_watches.is_empty():
 		hud.toast("No tienes más relojes en el almacén", true)
 		return
@@ -176,9 +193,27 @@ func show_watch_menu() -> void:
 		var w: WatchInstance = _menu_watches[i]
 		var tag := "  (en el banco)" if w == watch else ""
 		var job := GameState.job_of(w)
+		if w.uid.begins_with(SAMPLE):
+			_menu.add_item("%s · muestra de la marca, para desarmar%s" % [w.display_name(), tag], i)
+			continue
 		_menu.add_item("%s · %s%s" % [w.display_name(), Authenticity.status_text(w) if job.is_empty() else "Encargo de " + str(job["client"]), tag], i)
 	_menu.position = Vector2i(get_viewport().get_mouse_position()) + Vector2i(10, 10)
 	_menu.popup()
+
+
+## Con cada licencia viene una muestra para desarmar y aprender: no se vende ni se guarda.
+func _sample(id: String) -> WatchInstance:
+	if watch and watch.uid == SAMPLE + id:
+		return watch
+	var w := WatchInstance.new(load("res://data/watches/%s.tres" % id))
+	w.uid = SAMPLE + id
+	w.regulated = true
+	w.precision = 1.0
+	for s in w.model.slots:
+		var c := PartCondition.new()
+		c.revealed = true
+		w.parts[s.slot] = PartInstance.new(s.default_part, c)
+	return w
 
 
 func _on_menu_pick(i: int) -> void:
@@ -278,7 +313,7 @@ func try_remove(slot: StringName) -> bool:
 	watch.remove(slot)
 	var n: PartNode = nodes[slot]
 	n.reparent(tray, true)
-	n.move_to(_tray_pos(slot))
+	n.move_to(_tray_pos(slot), _tray_rot(slot))
 	sfx.play_sfx("remove")
 	_refresh()
 	return true
@@ -372,9 +407,12 @@ func _rebuild_part(slot: StringName, from_machine: String) -> void:
 	nodes[slot] = n
 	if from_machine != "" and parent == tray and MACHINES.has(from_machine):
 		n.position = tray.to_local(to_global(MACHINES[from_machine] + Vector3(0, 0.13, 0)))
-		n.move_to(home, Vector3.ZERO, 0.6)
+		n.rotation = _tray_rot(slot)
+		n.move_to(home, _tray_rot(slot), 0.6)
 	else:
 		n.position = home
+		if parent == tray:
+			n.rotation = _tray_rot(slot)
 
 
 func inspect(slot: StringName) -> void:
@@ -399,7 +437,17 @@ func toggle_exploded() -> void:
 	exploded = not exploded
 	for slot in watch.parts:
 		nodes[slot].move_to(_home_pos(slot), Vector3.ZERO, 0.5)
+	if _rig_tween:
+		_rig_tween.kill()
+		rig.rotation.z = PI if flipped else 0.0
+	_rig_tween = create_tween()
+	_rig_tween.tween_property(rig, "position", _rig_home(), 0.5).set_trans(Tween.TRANS_SINE)
 	_refresh()
+
+
+## Con el reloj separado en capas hace falta más altura para que no se meta en la mesa.
+func _rig_home() -> Vector3:
+	return RIG_POS + Vector3(0, 0.034 if exploded and watch and watch.model.slots.size() > 9 else 0.0, 0)
 
 
 func flip() -> void:
@@ -413,8 +461,14 @@ func flip() -> void:
 	_rig_tween.tween_property(rig, "rotation:z", PI if flipped else 0.0, 0.55) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_rig_tween.tween_method(func(t: float) -> void:
-		rig.position = RIG_POS + Vector3(0, 0.035 * sin(PI * t), 0), 0.0, 1.0, 0.55)
+		rig.position = _rig_home() + Vector3(0, 0.035 * sin(PI * t), 0), 0.0, 1.0, 0.55)
+	_rig_tween.tween_callback(_throw_rotor).set_delay(0.36)  # cuando el fondo ya queda a la vista
 	_refresh()
+
+
+## El tirón de la muñeca al dar vuelta el reloj.
+func _throw_rotor() -> void:
+	_rotor_speed = 17.0 if flipped else -17.0
 
 
 func next_view() -> void:
@@ -444,6 +498,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
 				select_tool(WorkTools.ALL[event.keycode - KEY_1]["id"])
+			KEY_0:
+				select_tool(WorkTools.ALL[9]["id"])
+			KEY_G:
+				show_function()
 			KEY_X:
 				toggle_exploded()
 			KEY_R:
@@ -479,6 +537,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
+	_swing_rotor(delta)
 	_run_hands()
 	_move_held(delta)
 	if timegrapher.visible:
@@ -520,15 +579,33 @@ func _run_machine(id: String) -> void:
 	tw.tween_callback(func() -> void: m.position = base)
 
 
+## El rotor es una pesa que gira libre: al dar vuelta el reloj sale lanzado, se va frenando y termina
+## balanceándose hasta quedar con el contrapeso hacia abajo. Gira aunque el reloj no ande.
+func _swing_rotor(delta: float) -> void:
+	if watch == null or not watch.is_installed(&"rotor") or not nodes.has(&"rotor"):
+		return
+	# Hacia dónde tira el peso, visto desde el reloj (el soporte está un pelín inclinado).
+	var pull := (Vector3.DOWN + Vector3.BACK * 0.16) * rig.global_basis.orthonormalized()
+	var left := minf(delta, 0.1)
+	while left > 0.0:
+		var dt := minf(left, 0.016)
+		left -= dt
+		var to := -WatchHands.rotor
+		_rotor_speed -= (pull.x * cos(to) - pull.z * sin(to)) * 70.0 * dt
+		_rotor_speed = move_toward(_rotor_speed * exp(-0.75 * dt), 0.0, 0.5 * dt)
+		WatchHands.rotor = wrapf(WatchHands.rotor + _rotor_speed * dt, -PI, PI)
+	for h in nodes[&"rotor"].get_meta("agujas", []):
+		(h[0] as Node3D).rotation.y = h[2] - WatchHands.rotor
+
+
 ## Si el reloj funciona, las agujas montadas marcan la hora y el segundero barre.
 func _run_hands() -> void:
 	if watch == null or not watch.is_running():
 		return
-	var a := WatchHands.now()
 	for n in nodes.values():
 		if n.has_meta("agujas") and watch.is_installed(n.slot):
 			for h in n.get_meta("agujas"):
-				(h[0] as Node3D).rotation.y = -(a[h[1]] - h[2])
+				(h[0] as Node3D).rotation.y = -(WatchHands.angle(h[1]) - h[2])
 
 
 func _physics_process(_delta: float) -> void:
@@ -626,12 +703,61 @@ func _tray_pos(slot: StringName) -> Vector3:
 	if slot == &"strap":
 		return STRAP_SPOT - TRAY_POS + Vector3(0, 0.004, 0)
 	var i := 0
+	var inner := _is_inner(slot)
 	for s in watch.model.slots:
 		if s.slot == slot:
 			break
-		if s.removable and s.slot != &"strap":
+		if s.removable and s.slot != &"strap" and _is_inner(s.slot) == inner:
 			i += 1
+	if inner:
+		return INNER_POS - TRAY_POS + Vector3((i % 4) * 0.045, 0.0012, (i / 4) * 0.042)
 	return Vector3((i % 3) * 0.055, 0.004, (i / 3) * 0.05)
+
+
+## ¿Es una pieza de dentro del movimiento? (la platina no: va con las grandes)
+func _is_inner(slot: StringName) -> bool:
+	return watch.part(slot).def.category >= PartDef.Category.BARREL
+
+
+## Las piezas de dentro se dejan en la bandeja con la cara buena hacia arriba.
+func _tray_rot(slot: StringName) -> Vector3:
+	return Vector3(0, 0, PI) if _is_inner(slot) and slot != &"module" else Vector3.ZERO
+
+
+## La función especial del reloj ("" si no tiene o si no se prueba).
+static func function_of(w: WatchInstance) -> String:
+	var look: Dictionary = PartBuilder.LOOKS[PartBuilder.style_of(w.model.slots[0].default_part)]
+	return look["extras"][-1] if look.has("extras") else ""
+
+
+## Hace andar la función: las agujas dan vueltas, o la sonería toca la hora.
+func show_function() -> void:
+	if watch == null or _demo_tween and _demo_tween.is_running():
+		return
+	var id := function_of(watch)
+	if id == "":
+		hud.toast("Este reloj solo da la hora", true)
+		return
+	if not watch.is_running():
+		hud.toast("Primero tiene que andar", true)
+		sfx.play_sfx("error")
+		return
+	var text: Array = Complications.NAMES[id]
+	hud.toast("%s. %s" % text, false, 6.0)
+	_demo_tween = create_tween()
+	if id != "repeater":
+		if flipped != (id == "open"):
+			flip()
+		_demo_tween.tween_method(func(t: float) -> void: WatchHands.demo = t, 0.0, 1.0, 4.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_demo_tween.tween_callback(func() -> void: WatchHands.demo = 0.0)
+		return
+	var now := Time.get_time_dict_from_system()
+	var rings := Complications.chime(now["hour"], now["minute"])
+	for e in [[rings.x, "gong_low", 0.55], [rings.y, "gong_both", 0.75], [rings.z, "gong_high", 0.4]]:
+		for i in int(e[0]):
+			_demo_tween.tween_callback(sfx.play_sfx.bind(e[1]))
+			_demo_tween.tween_interval(e[2])
+		_demo_tween.tween_interval(0.35)
 
 
 ## Herramientas físicas sobre una alfombrilla, delante del reloj.
@@ -639,7 +765,7 @@ func _build_tools() -> void:
 	for i in TOOL_ORDER.size():
 		var id: String = TOOL_ORDER[i]
 		var p := ToolProps.build_prop(id)
-		p.position = TOOL_MAT_POS + Vector3(-0.14 + i * 0.07, 0.0, 0)
+		p.position = TOOL_MAT_POS + Vector3(-0.15 + i * 0.06, 0.0, 0)
 		add_child(p)
 		tool_props[id] = p
 	for id in MACHINES:
@@ -670,6 +796,9 @@ func _build_room() -> void:
 		var env := Environment.new()
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color(0.07, 0.06, 0.05)
+		env.sky = Sky.new()
+		env.sky.sky_material = ProceduralSkyMaterial.new()
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(1.0, 0.9, 0.8)
 		env.ambient_light_energy = 0.35
@@ -677,7 +806,7 @@ func _build_room() -> void:
 		var we := WorldEnvironment.new()
 		we.environment = env
 		add_child(we)
-	add_child(BenchProps.build(TRAY_POS, STRAP_SPOT, TOOL_MAT_POS, Vector3(0.2, 1.12, -0.14), RIG_POS))
+	add_child(BenchProps.build(TRAY_POS, INNER_POS, STRAP_SPOT, TOOL_MAT_POS, Vector3(0.2, 1.12, -0.14), RIG_POS))
 	# La lámpara queda de lado para que su reflejo no tape la esfera.
 	var lamp := SpotLight3D.new()
 	lamp.position = Vector3(0.2, 1.12, -0.14)
