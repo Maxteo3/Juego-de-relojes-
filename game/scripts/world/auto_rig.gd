@@ -551,6 +551,7 @@ static func _bake_person(src: Dictionary) -> Dictionary:
 		mat = mat.duplicate()
 		(mat as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	arrays[Mesh.ARRAY_TEX_UV2] = PersonLook.rest_uv2(arrays[Mesh.ARRAY_VERTEX], h, not has_coat, src["center"] / h)
+	arrays[Mesh.ARRAY_CUSTOM0] = _rest_custom(arrays[Mesh.ARRAY_VERTEX], ids, ws, h)
 	var mesh := _skinned_mesh(arrays, mat, ids, ws)
 	var hand_r: Array = joints[1]
 	return {"mesh": mesh, "skin": _skin(bones), "bones": bones, "height": h, "center": src["center"] / h, "feet": feet,
@@ -1142,12 +1143,30 @@ static func _skin(bones: Array) -> Skin:
 	return skin
 
 
+## Por vértice, para los uniformes: x y z en reposo (en alturas del cuerpo) y cuánto es del brazo.
+static func _rest_custom(v: PackedVector3Array, ids: PackedInt32Array, ws: PackedFloat32Array, h: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(v.size() * 3)
+	for i in v.size():
+		var arm := 0.0
+		for c in 4:
+			if ids[i * 4 + c] in [B_ARM_L, B_FORE_L, B_ARM_R, B_FORE_R]:
+				arm += ws[i * 4 + c]
+		out[i * 3] = v[i].x / h
+		out[i * 3 + 1] = v[i].z / h
+		out[i * 3 + 2] = arm
+	return out
+
+
 ## Malla con huesos y pesos; con niveles de detalle para que de lejos pese menos (GPU modesta).
 static func _skinned_mesh(arrays: Array, mat: Material, ids: PackedInt32Array, ws: PackedFloat32Array) -> ArrayMesh:
 	arrays[Mesh.ARRAY_BONES] = ids
 	arrays[Mesh.ARRAY_WEIGHTS] = ws
+	var flags := 0
+	if arrays[Mesh.ARRAY_CUSTOM0] != null:
+		flags = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, mat)
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, mat, "", flags)
 	im.generate_lods(25.0, 60.0, [])
 	return im.get_mesh()
 

@@ -1,5 +1,5 @@
 extends "res://scripts/ui/panel_base.gd"
-## Ordenador de la tienda: pestañas de pedidos, licencias, muebles y ampliación.
+## Ordenador de la tienda: pestañas de pedidos, licencias, empleados, muebles, ampliación y remodelación.
 
 const Pricing = preload("res://scripts/core/pricing.gd")
 const OrdersTab = preload("res://scripts/ui/tabs/orders_tab.gd")
@@ -8,6 +8,8 @@ const FurnitureTab = preload("res://scripts/ui/tabs/furniture_tab.gd")
 const JobsTab = preload("res://scripts/ui/tabs/jobs_tab.gd")
 const LevelsTab = preload("res://scripts/ui/tabs/levels_tab.gd")
 const ExpansionTab = preload("res://scripts/ui/tabs/expansion_tab.gd")
+const StaffTab = preload("res://scripts/ui/tabs/staff_tab.gd")
+const RemodelTab = preload("res://scripts/ui/tabs/remodel_tab.gd")
 
 signal message(text: String)
 signal buy_furniture(id: String)
@@ -20,6 +22,8 @@ var furniture
 var expansion
 var jobs
 var levels
+var staff
+var remodel
 var _header: Label
 
 
@@ -33,18 +37,26 @@ func _ready() -> void:
 	orders = _add_tab(OrdersTab.new(), "Mayorista")
 	jobs = _add_tab(JobsTab.new(), "Encargos")
 	licenses = _add_tab(LicensesTab.new(), "Licencias")
+	staff = _add_tab(StaffTab.new(), "Empleados")
 	furniture = _add_tab(FurnitureTab.new(), "Muebles y equipo")
 	expansion = _add_tab(ExpansionTab.new(), "Ampliación")
+	remodel = _add_tab(RemodelTab.new(), "Remodelar")
 	levels = _add_tab(LevelsTab.new(), "Niveles")
 	tabs.tab_changed.connect(func(_i): refresh_all())
 	furniture.buy_furniture.connect(func(id): buy_furniture.emit(id))
+	orders.open_license.connect(func(id):
+		tabs.current_tab = licenses.get_index()
+		licenses.go(id, "licencia"))
+	licenses.go_to_orders.connect(func(id):
+		tabs.current_tab = orders.get_index()
+		orders.show_item(id))
 	expansion.expansion_bought.connect(func(): expansion_bought.emit())
 	GameState.money_changed.connect(_on_state_changed.unbind(1))
 	GameState.xp_changed.connect(_on_state_changed.unbind(2))
 
 
 func _add_tab(tab: Control, title: String) -> Control:
-	if tab is ScrollContainer or tab is ExpansionTab or tab is OrdersTab or tab is FurnitureTab:
+	if tab is ScrollContainer or tab is ExpansionTab or tab is OrdersTab or tab is FurnitureTab or tab is LicensesTab or tab is StaffTab or tab is RemodelTab:
 		tab.name = title
 		tabs.add_child(tab)
 	else:  # las listas largas se desplazan
@@ -70,5 +82,5 @@ func open_panel() -> void:
 
 func refresh_all() -> void:
 	_header.text = "Dinero: %s   ·   Nivel %d   ·   %d XP" % [Pricing.format_money(GameState.money), GameState.level(), GameState.xp]
-	for t in [orders, jobs, licenses, furniture, expansion, levels]:
+	for t in [orders, jobs, licenses, furniture, expansion, levels, staff, remodel]:
 		t.refresh()

@@ -13,6 +13,7 @@ var capacity := 4
 var tolerance := 0.0  ## los clientes aceptan este % más de precio
 var watch_id := ""
 var count := 0
+var on_price: Callable = Callable()  ## abre la ventana del precio
 
 
 func _build_visual() -> void:
@@ -82,12 +83,12 @@ func add_one(id: String, from := Vector3.INF) -> bool:
 
 
 ## `to`: la mano que se lo lleva (null: desaparece sin más).
-func take_one(to: Node3D = null) -> String:
+func take_one(to: Node3D = null, wait := 0.45) -> String:
 	if count <= 0:
 		return ""
 	var id := watch_id
 	count -= 1
-	_fly_out(count, to)
+	_fly_out(count, to, wait)
 	if count == 0:
 		watch_id = ""
 	refresh()
@@ -132,5 +133,11 @@ func get_prompt(player) -> String:
 		return "Llena" if count >= capacity else "Tiene otro modelo"
 	if count == 0:
 		return "M: Mover"
-	return "M: Mover · %s · %s · %d/%d" % [Catalog.watch_name(watch_id),
-		Pricing.format_money(GameState.get_price(watch_id)), count, capacity]
+	var p := GameState.get_price(watch_id)
+	return "E: Precio · M: Mover · %s · %s (%s) · %d/%d" % [Catalog.watch_name(watch_id), Pricing.format_money(p),
+		Pricing.versus(p, int(Catalog.get_watch(watch_id)["market"])), count, capacity]
+
+
+func interact(player) -> void:
+	if count > 0 and player.held_box == null and on_price.is_valid():
+		on_price.call(self)

@@ -20,13 +20,17 @@ const TruckScript = preload("res://scripts/world/delivery_truck.gd")
 const PlacementScript = preload("res://scripts/world/placement.gd")
 const HudScript = preload("res://scripts/ui/hud.gd")
 const ComputerUIScript = preload("res://scripts/ui/computer_ui.gd")
-const CheckoutUIScript = preload("res://scripts/ui/checkout_ui.gd")
 const CashCheckout = preload("res://scripts/world/cash_checkout.gd")
+const CardCheckout = preload("res://scripts/world/card_checkout.gd")
+const AuthView = preload("res://scripts/world/auth_view.gd")
+const AuthStation = preload("res://scripts/world/auth_station.gd")
+const PriceUIScript = preload("res://scripts/ui/price_ui.gd")
 const JobUIScript = preload("res://scripts/ui/job_offer_ui.gd")
 const Unlocks = preload("res://scripts/core/unlocks.gd")
 const SellerUIScript = preload("res://scripts/ui/seller_offer_ui.gd")
 const UsedCaseUIScript = preload("res://scripts/ui/used_case_ui.gd")
 const SummaryScript = preload("res://scripts/ui/day_summary.gd")
+const EmployeeScript = preload("res://scripts/world/employee.gd")
 const WorkbenchScene = preload("res://workshop/workbench.tscn")
 const BENCH_ORIGIN := Vector3(200, 0, 0)  # el banco se monta lejos de la tienda
 
@@ -60,8 +64,10 @@ var open_sign
 var player
 var hud
 var computer_ui
-var checkout_ui  ## cobro con tarjeta
 var cash         ## cobro en efectivo, sobre el mostrador
+var card         ## cobro con tarjeta, en el posnet
+var price_ui     ## precio, desde la vitrina
+var auth         ## examen en el puesto de autenticidad
 const CARD_CHANCE := 0.4
 var seller_ui
 var job_ui
@@ -74,6 +80,9 @@ var shell: Node3D
 var furniture_root: Node3D
 var truck = null
 var pending_deliveries: Array = []
+var employees := {}         ## id -> empleado en la tienda
+var bench_changed := false  ## un empleado ha tocado el reloj del banco: hay que volver a dibujarlo
+var nav_version := 0        ## cambia con cada mueble que se mueve
 var phase := Phase.PREP
 var clock := float(OPEN_MINUTE)
 var _spawn_timer := 2.0
@@ -86,7 +95,7 @@ func _ready() -> void:
 	GameState.load_game()
 	_build_environment()
 	Hood.build(self)
-	shell = ShellScript.build(self, GameState.expansion)
+	shell = ShellScript.build(self, GameState.expansion, GameState.design, GameState.store_name)
 	_build_fixtures()
 	furniture_root = Node3D.new()
 	furniture_root.name = "Furniture"
@@ -112,6 +121,9 @@ func _ready() -> void:
 	AutoRig.warm("mueble_plant", Vector3(0.5, 1.3, 0.5), "plant")
 	GameState.box_delivered.connect(_on_box_ordered)
 	GameState.level_up.connect(_on_level_up)
+	_sync_staff(false)
+	GameState.staff_changed.connect(_sync_staff)
+	GameState.design_changed.connect(_rebuild_shell)
 	hud.set_clock(OPEN_MINUTE)
 	_update_status()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -160,7 +172,9 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if _any_panel_open():
+		if auth.active:  # vuelve con el vendedor, si había uno esperando
+			auth.close_panel()
+		elif _any_panel_open():
 			for p in _panels():
 				p.close_panel()
 		elif not player.frozen:
@@ -169,14 +183,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _panels() -> Array:
-	return [computer_ui, checkout_ui, cash, seller_ui, used_case_ui, summary_ui]
+	return [computer_ui, cash, card, auth, seller_ui, used_case_ui, price_ui, summary_ui]
 
 
 func _any_panel_open() -> bool:
-	if cash.active:
+	if cash.active or card.active or auth.active:
 		return true
 	for p in _panels():
-		if p != cash and p.visible:
+		if p not in [cash, card, auth] and p.visible:
 			return true
 	return false
 
@@ -274,21 +288,29 @@ func _build_ui() -> void:
 	computer_ui.message.connect(hud.toast)
 	computer_ui.buy_furniture.connect(_on_buy_furniture)
 	computer_ui.expansion_bought.connect(_on_expansion_bought)
-	checkout_ui = CheckoutUIScript.new()
-	ui_layer.add_child(checkout_ui)
 	cash = CashCheckout.new()
 	cash.store = self
 	add_child(cash)
+	card = CardCheckout.new()
+	card.store = self
+	add_child(card)
+	card.place_terminal()
+	auth = AuthView.new()
+	auth.store = self
+	add_child(auth)
 	seller_ui = SellerUIScript.new()
 	ui_layer.add_child(seller_ui)
+	seller_ui.to_station.connect(_examine_for_seller)
 	job_ui = JobUIScript.new()
 	ui_layer.add_child(job_ui)
+	price_ui = PriceUIScript.new()
+	ui_layer.add_child(price_ui)
 	used_case_ui = UsedCaseUIScript.new()
 	ui_layer.add_child(used_case_ui)
 	summary_ui = SummaryScript.new()
 	ui_layer.add_child(summary_ui)
 	summary_ui.next_day_pressed.connect(_start_next_day)
-	for p in [computer_ui, checkout_ui, cash, seller_ui, job_ui, used_case_ui]:
+	for p in [computer_ui, cash, card, auth, seller_ui, job_ui, used_case_ui, price_ui]:
 		p.closed.connect(_on_panel_closed)
 	player.prompt_changed.connect(hud.set_prompt)
 
@@ -301,6 +323,9 @@ func _build_bench() -> void:
 
 
 func _enter_bench() -> void:
+	if bench_changed and bench.watch:
+		bench.set_watch(bench.watch)
+	bench_changed = false
 	player.frozen = true
 	hud.set_prompt("")
 	ui_layer.visible = false
@@ -344,6 +369,8 @@ func spawn_furniture(entry: Dictionary):
 			f = CaseScript.new()
 		"used_case":
 			f = UsedCaseScript.new()
+		"auth":
+			f = AuthStation.new()
 		_:
 			f = FurnitureScript.new()
 	f.position = Vector3(float(entry["x"]), 0, float(entry["z"]))
@@ -352,12 +379,15 @@ func spawn_furniture(entry: Dictionary):
 	f.set_rot_steps(int(entry.get("rot", 0)))
 	match def["kind"]:
 		"case":
+			f.on_price = _open_price
 			if entry.has("stock_id"):
 				f.set_stock(str(entry["stock_id"]), int(entry["stock_count"]))
 		"used_case":
 			f.on_open = _open_used_case
 		"workbench":
 			f.on_use = _enter_bench
+		"auth":
+			f.on_use = _open_station
 	return f
 
 
@@ -399,6 +429,10 @@ func can_place(def: Dictionary, pos: Vector3, rot: int, ignore_uid := -1) -> boo
 	for r in RESERVED:
 		if r.intersects(fp):
 			return false
+	for b in _loose_boxes():  # no se tapa una caja con un mueble
+		var at: Vector3 = b.resting()
+		if fp.grow(0.2).has_point(Vector2(at.x, at.z)):
+			return false
 	var pp: Vector3 = player.global_position
 	if Rect2(pp.x - 0.35, pp.z - 0.35, 0.7, 0.7).intersects(fp):
 		return false
@@ -438,14 +472,20 @@ func finish_placement(def: Dictionary, pos: Vector3, rot: int, moving) -> bool:
 
 
 func _on_expansion_bought() -> void:
-	shell.queue_free()
-	shell = ShellScript.build(self, GameState.expansion)
+	_rebuild_shell()
 	_rebuild_nav()
+
+
+## Vuelve a montar el local: por una ampliación, una remodelación o un nombre nuevo.
+func _rebuild_shell() -> void:
+	shell.queue_free()
+	shell = ShellScript.build(self, GameState.expansion, GameState.design, GameState.store_name)
 
 
 # ---------- Navegación de los clientes (rejilla A*) ----------
 
 func _rebuild_nav() -> void:
+	nav_version += 1
 	var inside := ShellScript.interior(GameState.expansion)
 	_nav_origin = Vector2(-6.0, inside.position.y - 0.1)
 	_nav = AStarGrid2D.new()
@@ -590,26 +630,91 @@ func _make_box(id: String, qty: int):
 	var b = BoxScript.new()
 	add_child(b)
 	b.setup(id, qty)
-	b.position = _free_box_spot()
+	b.position = _free_box_spot(b)
 	return b
 
 
-func _free_box_spot() -> Vector3:
+## Hueco libre en la zona de entrega. Cuenta también las cajas que aún van por el aire, para que
+## cada una caiga al costado de la anterior.
+func _free_box_spot(ignore = null) -> Vector3:
 	var r: Rect2 = Hood.DELIVERY_RECT
-	var taken: Array = []
+	var best := Vector3.INF
+	for n in 15:
+		var p := Vector3(r.position.x + 0.35 + (n % 5) * 0.65, 0, r.position.y + 0.3 + (n / 5) * 0.5)
+		p.y = rest_height(p, 0.0, ignore)
+		if p.y < best.y:  # el montón más bajo
+			best = p
+	return best if best.is_finite() else Vector3(r.get_center().x, BoxScript.SIZE.y / 2.0, r.end.y + 0.4)
+
+
+## Altura a la que queda una caja puesta en `p` con el giro `turn`: en el suelo o encima de otra.
+## INF si se apoyaría a medias (se caería).
+func rest_height(p: Vector3, turn := 0.0, ignore = null) -> float:
+	var under = null
+	for b in _loose_boxes():
+		if b != ignore and BoxScript.overlap(p, turn, b.resting(), b.rotation.y) \
+				and (under == null or b.resting().y > under.resting().y):
+			under = b
+	if under == null:
+		return BoxScript.SIZE.y / 2.0
+	var c: Vector3 = (p - under.resting()).rotated(Vector3.UP, -under.rotation.y)
+	if absf(c.x) > BoxScript.SIZE.x / 2.0 - 0.04 or absf(c.z) > BoxScript.SIZE.z / 2.0 - 0.04:
+		return INF
+	return under.resting().y + BoxScript.SIZE.y
+
+
+## Las cajas que están en el suelo (o cayendo), no las que lleva alguien.
+func _loose_boxes() -> Array:
+	return get_tree().get_nodes_in_group("boxes").filter(func(b): return b.get_parent() == self and not b.is_queued_for_deletion())
+
+
+## Dónde puede soltar el jugador su caja: delante si cabe y, si hay una pared o un mueble, más cerca
+## o a un lado. Devuelve {"pos", "turn"}, o {} si no hay sitio.
+func drop_spot(turn: float, box) -> Dictionary:
+	var me: Vector3 = player.global_position
+	for a: float in [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 115.0, -115.0, 150.0, -150.0, 180.0]:
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, turn + deg_to_rad(a))
+		for t: float in [turn, snappedf(turn, PI / 2.0)]:  # torcida como el jugador, o recta con la pared
+			for d: float in [0.9, 0.75, 0.65, 0.57]:
+				var p := me + dir * d
+				p.y = rest_height(p, t, box)
+				if p.y < 1.1 and BoxScript.gap(p, t, me) > 0.32 and _box_clear(p, t, me):
+					return {"pos": p, "turn": t}
+	return {}
+
+
+## ¿Está libre de paredes y muebles el sitio `p`, y también el camino desde el jugador?
+func _box_clear(p: Vector3, turn: float, from: Vector3) -> bool:
+	var skip: Array[RID] = [player.get_rid()]
 	for b in get_tree().get_nodes_in_group("boxes"):
-		if b.get_parent() == self and not b.is_queued_for_deletion():
-			taken.append(b.position)
-	for n in 45:
-		var p := Vector3(r.position.x + 0.35 + (n % 5) * 0.65, 0.2 + (n / 15) * 0.42, r.position.y + 0.3 + ((n / 5) % 3) * 0.5)
-		var free := true
-		for t in taken:
-			if t.distance_to(p) < 0.25:
-				free = false
-				break
-		if free:
-			return p
-	return Vector3(r.get_center().x, 1.5, r.get_center().y)
+		skip.append(b.get_rid())
+	var space := get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(from.x, p.y, from.z), p)
+	ray.exclude = skip
+	if not space.intersect_ray(ray).is_empty():
+		return false
+	var q := PhysicsShapeQueryParameters3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = BoxScript.SIZE + Vector3(0.02, -0.08, 0.02)
+	q.shape = shape
+	q.transform = Transform3D(Basis(Vector3.UP, turn), p)
+	q.exclude = skip
+	return space.intersect_shape(q, 1).is_empty()
+
+
+## Al quitar una caja, las que tenía encima caen hasta su sitio.
+func settle_boxes() -> void:
+	var all := _loose_boxes()
+	all.sort_custom(func(a, b): return a.resting().y < b.resting().y)
+	for i in all.size():
+		var at: Vector3 = all[i].resting()
+		var y: float = BoxScript.SIZE.y / 2.0
+		for j in i:
+			var low: Vector3 = all[j].resting()
+			if low.y < at.y - 0.05 and BoxScript.overlap(at, all[i].rotation.y, low, all[j].rotation.y):
+				y = maxf(y, low.y + BoxScript.SIZE.y)
+		if at.y - y > 0.02:
+			all[i].fall_to(all[i].position, Vector3(at.x, y, at.z))
 
 
 ## Devuelve a una vitrina un reloj que un cliente no llegó a pagar.
@@ -634,6 +739,67 @@ func return_used(w: WatchInstance) -> void:
 			return
 
 
+# ---------- Empleados ----------
+
+## Pone en la tienda a los contratados y despide a los que ya no están. `arrive`: los nuevos llegan
+## andando por la calle; si no (al cargar la partida), ya están en su puesto.
+func _sync_staff(arrive := true) -> void:
+	for id in employees.keys():
+		if GameState.role_of(id) == "":
+			employees[id].leave()
+			employees.erase(id)
+	for s in GameState.staff:
+		if employees.has(s["id"]):
+			employees[s["id"]].set_role(s["role"])
+			continue
+		var e = EmployeeScript.new()
+		add_child(e)
+		e.setup(self, s["id"], s["role"])
+		e.position = Vector3(-14.0, 0, Hood.WALK_Z) if arrive else EmployeeScript.IDLE[s["role"]]
+		employees[s["id"]] = e
+
+
+## El cajero, si está en su puesto (null si no hay).
+func cashier():
+	var id := GameState.staff_in("cajero")
+	return employees.get(id) if id != "" else null
+
+
+## El banco de relojero de la tienda (null si no hay o se está moviendo).
+func workbench():
+	for f in furniture_nodes():
+		if f.def["kind"] == "workbench" and f.visible:
+			return f
+	return null
+
+
+## El puesto de autenticidad de la tienda (null si no hay o se está moviendo).
+func auth_station():
+	for f in furniture_nodes():
+		if f.def["kind"] == "auth" and f.visible:
+			return f
+	return null
+
+
+## Apunta la venta de lo que lleva `c`, cobrada por ti o por el cajero, y lo despide.
+func complete_sale(c) -> void:
+	var w: WatchInstance = c.carrying_used
+	var units := maxi(c.carrying_count, 1)
+	for i in units:
+		GameState.record_sale(c.carrying_id, c.price / units)
+	if w and Authenticity.complaint_roll(w, c.price, randf()):
+		GameState.complaints.append({"name": w.display_name(), "price": c.price})
+	c.finish_checkout()
+
+
+## Un empleado deja la caja que llevaba en la zona de entrega.
+func put_down_box(b) -> void:
+	b.reparent(self, true)
+	b.rotation = Vector3.ZERO
+	b.set_held(false)
+	b.fall_to(b.position, _free_box_spot(b), 0.3, 0.4)
+
+
 # ---------- Ventanas ----------
 
 func _open_panel() -> void:
@@ -643,7 +809,10 @@ func _open_panel() -> void:
 
 
 func _on_panel_closed() -> void:
-	if not checkout_ui.visible and not cash.active and not seller_ui.visible and not job_ui.visible:
+	var st = auth_station()
+	if st:
+		st.sync_tools()  # por si se compró equipo
+	if not cash.active and not card.active and not seller_ui.visible and not job_ui.visible:
 		register.set_drawer(false)
 	if not _any_panel_open() and not bench.active:
 		player.frozen = false
@@ -663,9 +832,30 @@ func _open_checkout(customer) -> void:
 	elif customer.is_seller():
 		seller_ui.open_for(customer)
 	elif randf() < CARD_CHANCE:
-		checkout_ui.open_for(customer)
+		card.open_for(customer)
 	else:
 		cash.open_for(customer)
+
+
+## Examina tus relojes usados.
+func _open_station() -> void:
+	var mine: Array = GameState.storage_watches()
+	if mine.is_empty():
+		hud.toast("No tienes relojes usados que examinar. Cuando alguien venga a venderte uno, llévalo al puesto desde el mostrador.", 5.0)
+		return
+	_open_panel()
+	bench_changed = true
+	auth.open_for(auth_station(), mine)
+
+
+## El vendedor espera en el mostrador mientras miras su reloj.
+func _examine_for_seller(w: WatchInstance) -> void:
+	auth.open_for(auth_station(), [w], seller_ui.resume)
+
+
+func _open_price(c) -> void:
+	_open_panel()
+	price_ui.open_for(c)
 
 
 func _open_used_case(c) -> void:
@@ -756,7 +946,7 @@ func _show_summary() -> void:
 
 func _start_next_day() -> void:
 	GameState.next_day()
-	var msgs: Array = GameState.process_complaints() + GameState.process_jobs()
+	var msgs: Array = GameState.process_complaints() + GameState.process_jobs() + GameState.pay_wages()
 	_collect_state()
 	GameState.save_game()
 	phase = Phase.PREP

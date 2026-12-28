@@ -47,7 +47,10 @@ func _ready() -> void:
 		_flat(k, Rect2(-0.200 + i * 0.049, -0.160, 0.030, 0.125 * bars[i]), 2.0, Color(0.30, 0.62, 0.88).lerp(Color(0.86, 0.66, 0.30), bars[i]))
 	var mi := k.build(self)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_label("TIC TAC STORE", Vector3(-w / 2 + 0.012, h / 2 - 0.017, 0.002), HORIZONTAL_ALIGNMENT_LEFT)
+	var title := _label("", Vector3(-w / 2 + 0.012, h / 2 - 0.017, 0.002), HORIZONTAL_ALIGNMENT_LEFT)
+	var rename := func() -> void: title.text = GameState.store_name.to_upper()
+	rename.call()
+	GameState.design_changed.connect(rename)
 	_clock = _label("09:00", Vector3(w / 2 - 0.012, h / 2 - 0.017, 0.002), HORIZONTAL_ALIGNMENT_RIGHT)
 	var ck := ShapeKit.new()
 	ck.quad("luz", [Vector3.ZERO, Vector3(0, -0.017, 0), Vector3(0.004, -0.013, 0), Vector3(0.012, -0.012, 0)], Vector3.BACK, Color.WHITE)

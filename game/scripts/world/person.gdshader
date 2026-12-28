@@ -21,6 +21,14 @@ uniform float top_detail = 0.7; // cuánto se notan los pliegues y el tejido
 uniform float beard = 0.0;
 uniform float hat_line = 2.0; // con gorro, el pelo de aquí para arriba no se dibuja
 uniform vec4 means = vec4(0.01, 0.08, 0.04, 0.1); // brillo medio de abrigo, pantalón, pelo, resto
+// Uniforme de los empleados: media imagen es el delantero y la otra media la espalda.
+uniform sampler2D uniform_tex : source_color, filter_linear_mipmap_anisotropic;
+uniform float uniform_on = 0.0;
+varying vec3 rest_at; // x y z en reposo (en alturas del cuerpo) y cuánto es del brazo
+
+void vertex() {
+	rest_at = CUSTOM0.xyz;
+}
 
 vec3 dye(vec3 base, vec4 color, float l, float mean, float detail) {
 	return mix(base, color.rgb * min(pow(max(l, 0.004) / mean, detail), 1.45), color.a);
@@ -53,7 +61,20 @@ void fragment() {
 	vec3 c = o * rest + dye(a, t, l, means.x, top_detail) * z.r + dye(a, pants, l, means.y, 0.8) * z.g
 		+ dye(a, hair, l, means.z, 0.75) * z.b + s * z.a;
 	ALBEDO = c / max(rest + z.r + z.g + z.b + z.a, 0.001);
+	float worn = 0.0;
+	if (uniform_on > 0.0) {
+		float side = rest_at.y > 0.0 ? rest_at.x : -rest_at.x;
+		vec2 at = vec2((side + 0.15) / 0.3, (0.9 - h) / 0.6);
+		vec2 dx = dFdx(vec2(rest_at.x / 0.6, at.y));
+		vec2 dy = dFdy(vec2(rest_at.x / 0.6, at.y));
+		vec4 u = textureGrad(uniform_tex, vec2(clamp(at.x, 0.002, 0.998) * 0.5 + (rest_at.y > 0.0 ? 0.0 : 0.5), at.y), dx, dy);
+		worn = u.a * (1.0 - smoothstep(0.35, 0.6, rest_at.z)) * (1.0 - clamp(z.a + z.b, 0.0, 1.0));
+		worn *= step(abs(at.x - 0.5), 0.5) * step(0.0, at.y) * step(at.y, 1.0);
+		// Los pliegues de la ropa de debajo se notan también en la tela de encima.
+		float under = l / max(means.x * z.r + means.y * z.g + means.w * rest, 0.02);
+		ALBEDO = mix(ALBEDO, u.rgb * clamp(pow(max(under, 0.05), 0.3), 0.72, 1.15), worn);
+	}
 	vec3 orm = texture(orm_tex, UV).rgb;
-	ROUGHNESS = orm.g;
-	METALLIC = orm.b * rest;
+	ROUGHNESS = mix(orm.g, 0.72, worn);
+	METALLIC = orm.b * rest * (1.0 - worn);
 }

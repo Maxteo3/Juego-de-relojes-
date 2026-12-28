@@ -81,7 +81,7 @@ func _build_header() -> void:
 
 func _process(delta: float) -> void:
 	var near := false
-	var who: Array = get_tree().get_nodes_in_group("customers")
+	var who: Array = get_tree().get_nodes_in_group("customers") + get_tree().get_nodes_in_group("staff")
 	if player:
 		who.append(player)
 	for n in who:

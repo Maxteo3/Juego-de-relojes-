@@ -6,6 +6,7 @@ extends RefCounted
 const SHADER := preload("res://scripts/world/person.gdshader")
 const DIR := "res://assets/models/"
 const REMEMBER := 6
+const UNIFORMS := "res://assets/textures/uniformes/uniforme_%s.png"
 
 ## Medidas de cada modelo, en alturas del cuerpo (x a la derecha, z al frente), y el color medio de
 ## sus zonas (lo imprime tools/crear_mascaras_personas.py, aquí pasado a sRGB).
@@ -106,6 +107,8 @@ static func create(look: Dictionary, fit: Vector3) -> PersonRig:
 	if base and ResourceLoader.exists(zones):
 		mi.material_override = _material(look, base, load(zones))
 	rig.scale = Vector3(look["girth"], look["height"], look["girth"])
+	if look.has("head"):
+		rig.skel.set_bone_pose_scale(AutoRig.B_HEAD, look["head"])
 	for e in look["extras"]:
 		_wear(rig, look["body"], e[0], e[1])
 	return rig
@@ -132,6 +135,10 @@ static func _material(l: Dictionary, base: BaseMaterial3D, zones: Texture2D) -> 
 	m.set_shader_parameter("beard", l["beard"])
 	var s: Color = l["skin"]
 	var from: Vector3 = b["skin"]
+	var uni := UNIFORMS % str(l.get("uniform", ""))
+	if l.has("uniform") and ResourceLoader.exists(uni):
+		m.set_shader_parameter("uniform_tex", load(uni))
+		m.set_shader_parameter("uniform_on", 1.0)
 	m.set_shader_parameter("skin", Vector3(s.r / from.x, s.g / from.y, s.b / from.z))
 	return m
 

@@ -26,6 +26,16 @@ const MATS := {
 	"corteza": ["corteza", 0.9, 0.95, 0.0],
 	"pasto": ["pasto", 2.5, 1.0, 0.0],
 	"hojas": ["hojas", 1.0, 0.9, 0.0],
+	"cuero": ["", 0.45, 0.55, 0.0],
+	"papel_rayas": ["decorado/papel_rayas", 0.64, 0.9, 0.0],
+	"papel_engranajes": ["decorado/papel_engranajes", 1.1, 0.9, 0.0],
+	"papel_abanicos": ["decorado/papel_abanicos", 1.7, 0.7, 0.0],
+	"paneles": ["decorado/paneles", 1.6, 0.5, 0.0],
+	"damero": ["decorado/damero", 1.2, 0.22, 0.0],
+	"espiga": ["decorado/espiga", 0.8, 0.45, 0.0],
+	"marmol": ["decorado/marmol", 1.8, 0.15, 0.0],
+	"cemento": ["decorado/cemento", 3.0, 0.4, 0.0],
+	"alfombra": ["decorado/alfombra", 1.2, 1.0, 0.0],
 }
 
 static var _mats := {}
@@ -58,6 +68,10 @@ static func material(id: String) -> StandardMaterial3D:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"transparente":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		"cuero":  # el mismo del sofá
+			m.albedo_texture = load("res://assets/models/mueble_sofa_cuero_albedo.webp")
+			m.normal_enabled = true
+			m.normal_texture = load("res://assets/models/mueble_sofa_cuero_normal.webp")
 		"luz":
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mats[id] = m

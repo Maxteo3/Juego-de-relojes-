@@ -192,14 +192,12 @@ func _buyer_part() -> void:
 	await _burst("cajero_ve_cliente_esperando", 6, 0.25, 6, 360)
 	if is_instance_valid(c) and main.register.front_ready() == c:
 		main._open_checkout(c)
-		main.checkout_ui.visible = false  # la ventana tapa la vista; la venta sigue abierta
 		if main.cash.active:
 			main.cash.receive()
 		await _burst("cajero_ve_cliente_pagando", 8, 0.12, 4, 270)
 		_follow_point(Vector3(2.4, 1.9, 3.4), Vector3(4.2, 1.0, 1.3), 4.0)
 		await _burst("cliente_pagando_de_lado", 8, 0.12, 4, 270)
-		main.checkout_ui.visible = not main.cash.active
-		_pay(main.cash if main.cash.active else main.checkout_ui)
+		_pay(main.cash if main.cash.active else main.card)
 	await create_timer(0.3).timeout
 	if is_instance_valid(c):
 		_follow_vantage(c)
@@ -272,7 +270,7 @@ func _box_drop_part() -> void:
 # ---------- El bot cobra ----------
 
 func _auto_serve() -> void:
-	if _serving or main.checkout_ui.visible or main.cash.active or main.seller_ui.visible:
+	if _serving or main.card.active or main.cash.active or main.seller_ui.visible:
 		return
 	var c = main.register.front_ready()
 	if c == null:
@@ -291,16 +289,17 @@ func _serve_one(c) -> void:
 				main.seller_ui.check()
 				main.seller_ui.buy()
 			else:
-				_pay(main.cash if main.cash.active else main.checkout_ui)
+				_pay(main.cash if main.cash.active else main.card)
 	_serving = false
 
 
 func _pay(ui) -> void:
-	if ui == main.checkout_ui:
-		if not ui.visible:
+	if ui == main.card:
+		if not ui.active:
 			return
-		ui._card_input.text = Pricing.format_money(ui.total)
-		ui._confirm_card()
+		ui.typed = ui.total
+		ui.confirm()
+		ui.finish()
 	elif ui.active:
 		ui.receive()
 		ui._add(Pricing.change_due(ui.paid, ui.total))

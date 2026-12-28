@@ -19,6 +19,7 @@ var _bob := 0.0     ## metros andados (fase del vaivén)
 var _bob_amt := 0.0
 var _lag := Vector2.ZERO  ## lo que se retrasa la caja al girar la vista
 var _pick_tw: Tween
+var _hold_z := HOLD.z  ## la caja en brazos se acerca al cuerpo si hay una pared delante
 const EYE := Vector3(0, 1.6, 0)
 const HOLD := Vector3(0.35, -0.4, -0.75)
 
@@ -75,7 +76,19 @@ func _physics_process(delta: float) -> void:
 	velocity.x = dir.x * SPEED
 	velocity.z = dir.z * SPEED
 	move_and_slide()
+	_keep_box_off_walls(delta)
 	_update_look()
+
+
+func _keep_box_off_walls(delta: float) -> void:
+	var z := HOLD.z
+	if held_box:
+		var q := PhysicsRayQueryParameters3D.create(camera.global_position, camera.to_global(Vector3(HOLD.x, HOLD.y, HOLD.z - 0.35)))
+		q.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit:
+			z = clampf(camera.to_local(hit["position"]).z + 0.3, HOLD.z, -0.42)
+	_hold_z = lerpf(_hold_z, z, 1.0 - exp(-delta * 14.0))
 
 
 ## Vaivén suave al andar, y la caja que se lleva en brazos lo sigue con un poco de retraso.
@@ -86,7 +99,7 @@ func _process(delta: float) -> void:
 	_lag = _lag.lerp(Vector2.ZERO, 1.0 - exp(-delta * 7.0))
 	var ph := _bob * TAU / 1.7  # un ciclo (dos pasos) cada 1,7 m
 	camera.position = EYE + Vector3(0.010 * sin(ph), 0.016 * cos(2.0 * ph) * 1.0, 0) * _bob_amt
-	hold_point.position = HOLD + Vector3(0.018 * sin(ph - 0.5), 0.022 * cos(2.0 * ph - 0.7), 0) * _bob_amt \
+	hold_point.position = Vector3(HOLD.x, HOLD.y, _hold_z) + Vector3(0.018 * sin(ph - 0.5), 0.022 * cos(2.0 * ph - 0.7), 0) * _bob_amt \
 		+ Vector3(-_lag.x, _lag.y, 0)
 	hold_point.rotation = Vector3(-_lag.y * 0.8, -_lag.x * 1.5, 0.03 * sin(ph - 0.5) * _bob_amt)
 
@@ -125,15 +138,17 @@ func drop_box() -> void:
 	if held_box == null:
 		return
 	var box := held_box
+	var at: Dictionary = get_parent().drop_spot(rotation.y, box)
+	if at.is_empty():
+		get_parent().hud.toast("Aquí no hay sitio para soltar la caja.")
+		return
 	held_box = null
 	if _pick_tw:
 		_pick_tw.kill()
 	box.reparent(get_parent(), false)
-	var forward := -global_transform.basis.z
-	var spot := Vector3(global_position.x + forward.x * 0.9, 0.2, global_position.z + forward.z * 0.9)
-	box.rotation = Vector3(0, rotation.y, 0)
+	box.rotation = Vector3(0, at["turn"], 0)
 	box.set_held(false)
-	box.fall_to(spot + Vector3(0, 0.45, 0), spot, 0.0, 0.2)
+	box.fall_to(at["pos"] + Vector3(0, 0.45, 0), at["pos"], 0.0, 0.2)
 
 
 ## La caja vacía se destruye sola; el jugador deja de llevarla.

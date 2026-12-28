@@ -21,6 +21,8 @@ var authenticity: int = Auth.ORIGINAL
 ## Mejor herramienta usada para comprobarla (0 = nunca, 1 lupa, 2 kit, 3 analizador).
 var auth_checked: int = 0
 var auth_detected := false
+## Lo diste por original en el puesto de autenticidad (puedes haberte equivocado).
+var auth_passed := false
 ## "storage", "bench", "case:<uid>:<hueco>" o "sold".
 var location := "storage"
 ## Precio de venta que pone el jugador (céntimos).

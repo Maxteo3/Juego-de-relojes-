@@ -8,26 +8,65 @@ Simulador de relojería en primera persona, hecho con Godot 4.8.
   `.\Godot_v4.8-stable_win64.exe --path game`
 
 ## Cómo se juega un día
-1. Ve al **ORDENADOR** (a la derecha) y pulsa E. Tiene seis pantallas:
+1. Ve al **ORDENADOR** (a la derecha) y pulsa E. Tiene ocho pantallas:
    - **Pedidos y precios:** pide cajas de las marcas con licencia, ajusta precios y compra lotes de relojes usados.
    - **Encargos:** los relojes que te dejaron para arreglar, con su plazo.
-   - **Licencias:** cada marca de reloj necesita su licencia. Las marcas caras piden más nivel.
-   - **Muebles y equipo:** vitrinas, banco de relojero, decoración y herramientas de autenticidad.
+   - **Licencias:** un navegador. Cada marca tiene su propia página web y ahí se paga su licencia con el
+     dinero de la tienda. Las marcas caras piden más nivel. En la barra puedes escribir el nombre de la marca.
+   - **Muebles y equipo:** vitrinas, banco de relojero, puesto de autenticidad, decoración y herramientas.
      Todo se desbloquea por nivel y los muebles se compran **tantas veces como quieras**.
    - **Ampliación:** amplía el local 5 m hacia el fondo (pide nivel).
+   - **Empleados:** contrata gente (ver más abajo).
+   - **Remodelar:** paredes, pisos, luz, fachada, letrero y nombre de la tienda.
    - **Niveles:** qué trae cada nivel y cuánto falta.
 2. Un **camión** trae las cajas por la calle y las deja en la **zona amarilla de la acera**, fuera de la tienda.
 3. Coge una caja con E, mira una vitrina y haz clic para colocar cada reloj (un solo modelo por vitrina).
 4. Pulsa E en el **cartel rojo** de la puerta para abrir la tienda.
 5. Los clientes llegan por la acera, miran las vitrinas y hacen cola en la **CAJA**. Pulsa E:
-   - Si pagan en efectivo, haz clic en su dinero para cogerlo y prepara el cambio exacto en el cajón. Si pagan con tarjeta, teclea el importe.
+   - Si pagan en efectivo, haz clic en su dinero para cogerlo y prepara el cambio exacto en el cajón. Si pagan con tarjeta,
+     escribe el importe en el **posnet** (con el ratón o el teclado; las dos últimas cifras son los céntimos) y pulsa OK.
 6. A las 21:00 la tienda cierra. Verás el resumen del día y la partida se guarda.
 
-Controles: WASD, ratón, E usar, clic colocar, **M mover mueble**, G soltar caja, Esc menú o ratón.
+Controles: WASD, ratón, E usar, clic colocar, **M mover mueble**, G soltar caja (busca sitio si hay una pared o un mueble delante), Esc menú o ratón.
 
 En pantalla no hay lista de controles: al apuntar a algo que se puede usar, el punto de mira se abre
 en un aro y debajo aparece, en chiquito, la tecla y lo que hace. En el banco, una ficha junto al
 cursor muestra solo lo que hay que arreglar en esa pieza.
+
+## Precios
+Pulsa E sobre una vitrina con relojes (o entra en Mayorista) y sube o baja el precio respecto al **mercado**.
+La ventana te dice qué opinarán los clientes, cuántos comprarán y cuánto ganarías.
+- **Barato:** compran casi todos y se llevan varios (hasta 4), pero ganas poco con cada reloj.
+- **A precio de mercado:** compran casi todos y alguno se lleva dos.
+- **Caro:** se van muchos. Con un 50 % más ya no compra casi nadie.
+
+De los relojes de lujo se llevan menos de una vez. El resumen del día dice cuántos se fueron por el precio.
+Las tablas están en `game/scripts/core/pricing.gd` (`APPEAL` y `MORE`).
+
+## Empleados
+En el ordenador, pantalla **Empleados** (la web TicTalento), contratas gente. Cada persona tiene de 1 a 5
+estrellas en cada puesto, y puedes ponerla en cualquiera de los tres:
+- **Cajero:** cobra la cola. Con pocas estrellas tarda y a veces da vuelto de más. Si alguien trae un reloj
+  para vender o arreglar, te avisa: eso lo decides tú.
+- **Repositor:** lleva las cajas de la calle a las vitrinas. Con más estrellas va más rápido.
+- **Reparador:** arregla en el banco los encargos y tus relojes usados (los materiales los pagas tú). Con 1
+  estrella limpia y pule, con 2 lubrica, con 3 cambia piezas y con 4 ajusta la marcha y pone originales.
+
+Hay sitio para 1 empleado al empezar, 2 en el nivel 3 y 3 en el nivel 5, uno por puesto. (Las plazas son `SEATS`.) El primer día se
+paga al contratar y los demás, cada mañana; quien no cobra se va. Los mejores piden una tienda de más nivel.
+La gente, los sueldos y las reglas están en `game/scripts/core/staff.gd`; los uniformes los dibuja
+`game/tools/crear_uniformes.gd` (con ventana).
+
+## Cajas de reparto
+Cada caja va impresa como la web de su marca (colores, letras, lema y reloj). Los dibujos están en
+`game/assets/textures/cajas` y los crea `game/tools/crear_cajas.gd` (con ventana) a partir de `brand_sites.gd`.
+
+## Remodelar
+En el ordenador, pantalla **Remodelar**, eliges paredes, pisos, luz, fachada y letrero. Al pulsar un estilo lo
+ves en la maqueta antes de pagar. Cada uno pide un nivel y se paga una vez: después lo cambias gratis. El color
+de las letras y el **nombre de la tienda** (hasta 22 letras) son gratis; el nombre sale en el letrero, el
+ordenador, el posnet, los tickets y las licencias. Los estilos y precios están en `game/scripts/core/decor.gd`, los
+letreros en `store_sign.gd` y las texturas las dibuja `game/tools/crear_decorado.gd`.
 
 ## Niveles
 Vender, comprar a particulares, descubrir réplicas y encontrar defectos da **experiencia (XP)**.
@@ -40,7 +79,7 @@ llega más gente y con menos paciencia. La lista completa está en el ordenador,
 |---|---|
 | 1 | Vitrina pequeña (4 relojes), licencias de Kronel y Vantor |
 | 2 | Banco de relojero, planta, **llegan encargos** |
-| 3 | Vitrina de ocasión, licencia de Brisal, **llegan vendedores** |
+| 3 | Vitrina de ocasión, **puesto de autenticidad**, licencia de Brisal, **llegan vendedores** |
 | 4 | Cronocomparador, banco para clientes, licencia de Lumea |
 | 5 | Vitrina mediana (8), ampliación 1, encargos con 2 pedidos |
 | 6 | Kit de autenticidad, licencia de Atria |
@@ -88,9 +127,24 @@ Para mover uno que ya tienes, míralo y pulsa **M** (es gratis). Delante de cada
 
 ## Vendedores y réplicas
 Desde el nivel 3, a veces entra alguien a **venderte un reloj**. En el mostrador puedes:
-- **Comprobar la autenticidad** con tu mejor herramienta: la lupa solo pilla réplicas burdas,
-  el kit también las buenas y el analizador hasta las casi perfectas.
+- **Mirarlo con la lupa:** solo pilla las réplicas burdas.
+- **Llevarlo al puesto de autenticidad**, si lo tienes: el vendedor espera mientras le haces pruebas.
 - **Contraofertar** (3 intentos), **comprar** o **rechazar**.
+
+### Puesto de autenticidad
+Se compra en el nivel 3 (Muebles y equipo, Taller). Cada prueba enseña una medida al lado de la **ficha del
+original**: el juego no te dice si está bien, lo comparas tú. Un original siempre cuadra con su ficha.
+
+| Prueba | Hace falta | Delata |
+|---|---|---|
+| Lupa, escuchar | el puesto | copias burdas |
+| Balanza | el puesto | burdas y buenas |
+| N.º de serie, luz negra | Kit de autenticidad (nivel 6) | burdas y buenas |
+| Calibre | Analizador de calibre (nivel 14) | todas |
+
+Luego das tu veredicto. Si aciertas que es copia, ganas experiencia y el vendedor baja el precio. Si acusas a un
+original, el vendedor se ofende y se va. Si das por buena una copia, nadie te avisa. Pulsando E en el puesto
+examinas los relojes usados que tienes guardados. Las fichas están en `game/data/runtime/auth_tests.gd`.
 
 Pon los relojes usados en una **vitrina de ocasión** (E sobre ella) con el precio que quieras.
 Si vendes una réplica como si fuera original, el cliente puede volver al día siguiente a
@@ -106,7 +160,7 @@ Cómpralo en el ordenador (nivel 2), colócalo y pulsa E sobre él. También pue
 - **Lupa (6):** inspecciona una pieza y descubre **defectos ocultos**.
 - **WASD:** moverte por la mesa · **V:** cambiar de vista (libre, cenital, frontal, lateral, bandeja, herramientas)
 - **Clic derecho + arrastrar:** girar · **Rueda:** zoom · **Doble clic:** enfocar · **F:** centrar
-- **C:** elegir otro reloj de tu almacén · **Comprobar autenticidad:** botón del panel izquierdo
+- **C:** elegir otro reloj de tu almacén · **Autenticidad:** botón del panel izquierdo (solo la lupa)
 
 ### Restaurar piezas
 Sobre la mesa hay tres máquinas. Haz clic en una (o pulsa 7, 8 o 9) y luego en una pieza **desmontada**.
@@ -128,6 +182,9 @@ Hay tres modelos usados: Nautel Abyss 300 (buceo), Vellmont Classique (vestir) y
 
 Los datos están en `game/data/` (piezas y modelos `.tres`, que se editan en el inspector de Godot).
 Muebles, equipo y ampliaciones están en `game/scripts/core/furniture_catalog.gd`, y las marcas en `catalog.gd`.
+Las webs de las marcas (colores, textos, dirección) están en `game/scripts/core/brand_sites.gd`.
+Los modelos del equipo (cronocomparador, maletín, microscopio...) se dibujan en `game/scripts/world/equipment_models.gd`
+y el posnet en `card_terminal.gd`.
 
 ## Modelos 3D realistas
 
@@ -149,6 +206,7 @@ Si falta un modelo, el juego usa el de siempre. Necesita Node (ya instalado).
 | `reloj_kronel_basic.glb`, `reloj_vantor_sport.glb`, `reloj_lumea_rose.glb`, `reloj_atria_chrono.glb`, `reloj_solenne_classic.glb`, `reloj_mareva_tourbillon.glb` | Relojes nuevos de las vitrinas | opcional (el juego ya los dibuja) |
 | `mueble_case_small.glb`, `mueble_case_used.glb`, `mueble_case_medium.glb`, `mueble_case_wall.glb`, `mueble_case_island.glb` | Vitrinas | ✔ hecho |
 | `mueble_workbench.glb`, `mueble_plant.glb`, `mueble_customer_bench.glb` | Banco de relojero, planta, banco de clientes | ✔ hecho |
+| `mueble_sofa.glb`, `mueble_floor_lamp.glb`, `mueble_floor_clock.glb` | Sofá, lámpara y reloj de pie | ✔ hecho (con `game/tools/crear_muebles.gd`) |
 | `herramienta_caseback_wrench.glb`, `herramienta_bezel_knife.glb`, `herramienta_crystal_press.glb`, `herramienta_hand_levers.glb`, `herramienta_loupe.glb` | Herramientas del banco | falta |
 | `herramienta_cleaner.glb`, `herramienta_polisher.glb`, `herramienta_oiler.glb` | Limpiador, pulidora, aceitera | falta |
 | `camion.glb`, `caja_pedido.glb` | Camión de reparto y caja de pedido | ✔ hecho |
@@ -158,6 +216,11 @@ Si falta un modelo, el juego usa el de siempre. Necesita Node (ya instalado).
 
 Los muebles se estiran para llenar justo su hueco; las vitrinas dejan arriba la urna de vidrio
 (alturas de los estantes en `display_case.gd`). Cada modelo, como lo entrega la IA, mira a +Z.
+
+El sofá, la lámpara y el reloj de pie los modela `game/tools/crear_muebles.gd`, y los billetes los dibuja
+`game/tools/crear_billetes.gd` y las monedas `game/tools/crear_monedas.gd` (con ventana; después hay que importar el proyecto). El reloj de pie
+lleva sueltos `Pendulo`, `AgujaHoras` y `AgujaMinutos` para que se muevan.
+`tests/cash_shots.gd -- <carpeta>` (con ventana) fotografía el cobro en efectivo.
 
 Consejos para generarlos: un objeto por modelo, sin suelo ni fondo, de pie y mirando al frente.
 Los relojes, tumbados con la esfera hacia arriba y la correa estirada.
@@ -242,6 +305,13 @@ Para ver láminas de todo: `tests/object_studio.gd -- herramientas`, `-- interio
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/test_watch.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/restore_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/smoke_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/web_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/card_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/price_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --fixed-fps 30 --path game -s res://tests/staff_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/auth_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/box_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/remodel_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/door_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --fixed-fps 30 --path game -s res://tests/crowd_test.gd
 .\Godot_v4.8-stable_win64.exe --path game -s res://tests/bench_test.gd

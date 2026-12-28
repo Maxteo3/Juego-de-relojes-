@@ -50,7 +50,13 @@ func refresh() -> void:
 		spin.value = w.list_price / 100.0
 		spin.suffix = "€"
 		spin.custom_minimum_size = Vector2(110, 0)
-		spin.value_changed.connect(_on_price.bind(w))
+		var opinion := Kit.label(row, "", 13)
+		opinion.custom_minimum_size = Vector2(190, 0)
+		opinion.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		spin.value_changed.connect(func(v: float):
+			_on_price(v, w)
+			_show_opinion(opinion, w))
+		_show_opinion(opinion, w)
 		row.add_child(spin)
 		Kit.button(row, "Retirar", _withdraw.bind(i))
 	if case_node.displayed().is_empty():
@@ -85,6 +91,13 @@ func _row(w: WatchInstance) -> HBoxContainer:
 	Kit.label(info, "%s · Autenticidad: %s · Vale aprox. %s" % [state, Authenticity.status_text(w),
 		Pricing.format_money(Valuation.estimate(w))], 13, Color(1, 1, 1, 0.7))
 	return row
+
+
+## Los usados son únicos: aquí nunca se llevan varios.
+func _show_opinion(l: Label, w: WatchInstance) -> void:
+	var o := Pricing.opinion(w.list_price, int(Valuation.estimate(w, 50.0, true) * (1.0 + GameState.comfort())))
+	l.text = String(o[0]).replace(" Se llevan varios", "")
+	l.modulate = o[1]
 
 
 func _on_price(v: float, w: WatchInstance) -> void:

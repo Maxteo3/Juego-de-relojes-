@@ -76,7 +76,7 @@ func _make_card(item: Dictionary) -> void:
 	_card_picture(v, item)
 	var picture: Control = v.get_child(0)
 	var name_l := Kit.label(v, item["name"], 15)
-	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_l.custom_minimum_size = Vector2(146, 0)
 	var line := Kit.label(v, "", 13)
 	panel.gui_input.connect(func(e: InputEvent):
@@ -101,6 +101,15 @@ func select(id: String) -> void:
 	selected = id
 	_fill_preview(_preview, cards[id]["item"])
 	refresh()
+
+
+## Elige un artículo desde fuera, quitando los filtros que podrían esconderlo.
+func show_item(id: String) -> void:
+	category = "Todo"
+	only_available = false
+	(_chips.get_child(0) as BaseButton).set_pressed_no_signal(true)
+	(_chips.get_child(-1) as BaseButton).set_pressed_no_signal(false)
+	select(id)
 
 
 func refresh() -> void:

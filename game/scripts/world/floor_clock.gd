@@ -1,5 +1,7 @@
 extends Node3D
 ## Reloj de pie: marca la hora real y el péndulo se balancea. El frente mira a +Z.
+## Usa el modelo mueble_floor_clock.glb (con sus partes móviles sueltas); si falta, uno hecho
+## con código.
 
 const MeshKit = preload("res://scripts/world/mesh_kit.gd")
 const WOOD := Color(0.4, 0.23, 0.13)
@@ -11,6 +13,25 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	if not _use_model():
+		_build()
+
+
+func _use_model() -> bool:
+	var m := ModelLibrary.instance("mueble_floor_clock", Vector3(0.55, 2.1, 0.4), true)
+	if m == null:
+		return false
+	var parts := ["Pendulo", "AgujaHoras", "AgujaMinutos"].map(func(n): return m.find_child(n, true, false))
+	if parts.has(null):  # un modelo de una sola pieza no podría dar la hora
+		m.free()
+		return false
+	add_child(m)
+	_pendulum = parts[0]
+	_hands = [parts[1], parts[2]]
+	return true
+
+
+func _build() -> void:
 	var k := ShapeKit.new()
 	var dark := WOOD.darkened(0.25)
 	k.rbox("madera", Vector3(0.55, 0.12, 0.4), Vector3(0, 0.06, 0), dark, 0.008)

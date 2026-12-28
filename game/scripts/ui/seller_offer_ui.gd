@@ -5,6 +5,9 @@ extends "res://scripts/ui/panel_base.gd"
 const Pricing = preload("res://scripts/core/pricing.gd")
 const MAX_COUNTERS := 3
 
+## Llevar el reloj al puesto de autenticidad (la ventana se esconde y vuelve con resume()).
+signal to_station(w: WatchInstance)
+
 var customer = null
 var _info: Label
 var _auth: Label
@@ -12,19 +15,27 @@ var _reply: Label
 var _offer_spin: SpinBox
 var _buy_btn: Button
 var _check_btn: Button
+var _station_btn: Button
 var _counter_btn: Button
 var _checked_now := false
 
 
 func _ready() -> void:
-	build("Un cliente quiere venderte un reloj", Vector2(640, 470))
+	build("Un cliente quiere venderte un reloj", Vector2(660, 470))
 	_info = label(body, "", 18)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_auth = label(body, "", 16)
 	_auth.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_check_btn = Button.new()
 	_check_btn.pressed.connect(check)
-	body.add_child(_check_btn)
+	var look := HBoxContainer.new()
+	look.add_theme_constant_override("separation", 10)
+	body.add_child(look)
+	look.add_child(_check_btn)
+	_station_btn = Button.new()
+	_station_btn.text = "Llevarlo al puesto de autenticidad"
+	_station_btn.pressed.connect(examine)
+	look.add_child(_station_btn)
 	body.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -80,11 +91,13 @@ func watch() -> WatchInstance:
 func _refresh() -> void:
 	var w := watch()
 	var asking: int = customer.offer["asking"]
-	_info.text = "%s\nEstado aparente: %s · %s\nValor estimado si es original: %s\nPide: %s" % [
-		w.display_name(), _grade(w), "funciona" if w.is_running() else "no funciona",
+	_info.text = "%s\nEstado aparente: %s · %s\nValor estimado%s: %s\nPide: %s" % [
+		w.display_name(), _grade(w), "funciona" if w.is_running() else "no funciona", "" if w.auth_detected else " si es original",
 		Pricing.format_money(Valuation.estimate(w)), Pricing.format_money(asking)]
-	var lvl := GameState.auth_level()
-	_check_btn.text = "Comprobar autenticidad (%s)" % Authenticity.TOOL_NAMES[lvl]
+	_check_btn.text = "Mirarlo con la lupa"
+	var station := GameState.has_auth_station()
+	_station_btn.disabled = not station or w.auth_detected
+	_station_btn.tooltip_text = "" if station else "Compra el puesto de autenticidad (nivel 3) en el ordenador, Muebles y equipo."
 	_check_btn.disabled = _checked_now
 	_auth.text = "Autenticidad: " + Authenticity.status_text(w)
 	_auth.modulate = Color(1, 0.5, 0.4) if w.auth_detected else Color(1, 1, 1, 0.85)
@@ -110,17 +123,43 @@ func check() -> void:
 	if customer == null:
 		return
 	var w := watch()
-	var r := Authenticity.check(w, GameState.auth_level())
+	var r := Authenticity.check(w, 1)
 	_checked_now = true
 	if r["detected"]:
 		if r["new"]:
 			GameState.add_xp(GameState.XP_DETECT_REPLICA)
-		var real := Valuation.estimate(w, 50.0, false)
-		customer.offer["asking"] = max(500, int(round(real * 0.9 / 500.0)) * 500)
-		_reply.text = "%s\n\"Eh... bueno, igual no es original. Se lo dejo en %s.\"" % [r["text"], Pricing.format_money(customer.offer["asking"])]
+		_caught(r["text"])
 	else:
 		_reply.text = r["text"]
 	_refresh()
+
+
+## Descubierta la copia, el vendedor baja el precio a lo que vale.
+func _caught(text: String) -> void:
+	var real := Valuation.estimate(watch(), 50.0, false)
+	customer.offer["asking"] = max(500, int(round(real * 0.9 / 500.0)) * 500)
+	_reply.text = "%s\n\"Eh... bueno, igual no es original. Se lo dejo en %s.\"" % [text, Pricing.format_money(customer.offer["asking"])]
+
+
+func examine() -> void:
+	if customer and GameState.has_auth_station():
+		visible = false
+		to_station.emit(watch())
+
+
+## Vuelve del puesto con el veredicto: "original", "copia", "error" (era original) o "" (sin decidir).
+func resume(result: String, text: String) -> void:
+	if customer == null or not is_instance_valid(customer):
+		return
+	if result == "error":
+		_finish(false, "\"¿Una copia? ¡Es original! Me lo llevo a otra tienda.\"")
+		return
+	if result == "copia":
+		_caught(text)
+	elif result == "original":
+		_reply.text = "Según tus pruebas, es original. Tú decides."
+	_refresh()
+	open_panel()
 
 
 func _on_counter_pressed() -> void:

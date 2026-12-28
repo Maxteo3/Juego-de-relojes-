@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 ## 0..1 según lo rápido que pase alguien a menos de 1,2 m.
 func _near_speed(delta: float) -> float:
 	var best := 0.0
-	var who: Array = get_tree().get_nodes_in_group("customers")
+	var who: Array = get_tree().get_nodes_in_group("customers") + get_tree().get_nodes_in_group("staff")
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		who.append(cam)

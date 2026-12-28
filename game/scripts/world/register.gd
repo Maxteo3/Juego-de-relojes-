@@ -7,6 +7,7 @@ var queue_points: Array = []  # Vector3 globales, el primero es el que paga
 var queue: Array = []
 var on_checkout: Callable = func(_customer): pass
 var drawer: Node3D  ## cajón del dinero (null sin modelo realista)
+var top := 1.0      ## altura del tablero
 var drawer_open := false
 var _drawer_closed_z := 0.0
 var _drawer_slide := 0.0
@@ -28,7 +29,7 @@ func add_drawer(model: Node3D, id: String, fit: Vector3) -> void:
 		cells[k] = maxf(float(cells.get(k, 0.0)), p.y)
 	var heights: Array = cells.values()
 	heights.sort()
-	var top: float = heights[heights.size() / 2]
+	top = heights[heights.size() / 2]
 	var box := AABB()
 	var first := true
 	for p in v:

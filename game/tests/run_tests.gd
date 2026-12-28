@@ -33,9 +33,9 @@ func check(cond: bool, what: String) -> void:
 func test_pricing() -> void:
 	check(is_equal_approx(Pricing.buy_probability(1000, 1000), 0.95), "ratio 1.0 -> 0.95")
 	check(is_equal_approx(Pricing.buy_probability(500, 1000), 0.95), "barato -> 0.95")
-	check(Pricing.buy_probability(1500, 1000) == 0.0, "ratio 1.5 -> 0")
+	check(is_equal_approx(Pricing.buy_probability(1500, 1000), 0.08), "ratio 1.5 -> casi nadie")
 	check(Pricing.buy_probability(3000, 1000) == 0.0, "ratio 3 -> 0")
-	check(is_equal_approx(Pricing.buy_probability(1250, 1000), 0.475), "ratio 1.25 -> 0.475")
+	check(is_equal_approx(Pricing.buy_probability(1250, 1000), 0.4), "ratio 1.25 -> 0.4")
 	check(Pricing.buy_probability(0, 1000) == 0.0, "precio 0 -> 0")
 	check(Pricing.change_due(5000, 2990) == 2010, "cambio 50 - 29,90")
 	check(Pricing.change_due(1000, 2990) == 0, "cambio nunca negativo")

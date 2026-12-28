@@ -68,11 +68,12 @@ func _process(_delta: float) -> bool:
 				check(c.carrying_id == "kronel_basic", "el cliente camina, coge un reloj y hace cola")
 				money_before = gs.money
 				xp_before = gs.xp
+				var bought: int = c.carrying_count
 				main._open_checkout(c)
-				check((main.checkout_ui.visible or main.cash.active) and main.player.frozen, "se abre la caja registradora")
-				_pay(main.cash if main.cash.active else main.checkout_ui)
-				check(gs.money == money_before + 2900, "cobra el precio")
-				check(gs.xp == xp_before + gs.sale_xp(2900), "la venta da experiencia")
+				check((main.card.active or main.cash.active) and main.player.frozen, "se abre la caja registradora")
+				_pay(main.cash if main.cash.active else main.card)
+				check(gs.money == money_before + 2900 * bought, "cobra el precio de los %d que lleva" % bought)
+				check(gs.xp == xp_before + bought * gs.sale_xp(2900), "la venta da experiencia")
 				gs.xp = 320  # nivel 3: aparecen vendedores
 				gs.money += 10000000
 				main.spawn_customer("seller")
@@ -102,7 +103,7 @@ func _process(_delta: float) -> bool:
 				check(used_case.displayed().is_empty(), "la vitrina de ocasión queda vacía")
 				money_before = gs.money
 				main._open_checkout(c)
-				_pay(main.cash if main.cash.active else main.checkout_ui)
+				_pay(main.cash if main.cash.active else main.card)
 				check(gs.money == money_before + lot_watch.list_price, "cobra el reloj usado")
 				check(not gs.used_inventory.has(lot_watch), "sale del inventario")
 				_step_expansion()
@@ -227,13 +228,14 @@ func _step_expansion() -> void:
 
 
 func _pay(ui) -> void:
-	if ui == main.checkout_ui:
-		ui._card_input.text = Pricing.format_money(ui.total + 1)
-		ui._confirm_card()
-		check(ui.visible, "importe de tarjeta incorrecto no cobra")
-		ui._card_input.text = Pricing.format_money(ui.total)
-		ui._confirm_card()
-		check(not ui.visible and not main.player.frozen, "venta cerrada")
+	if ui == main.card:
+		ui.typed = ui.total + 1
+		ui.confirm()
+		check(ui.stage == "importe", "importe de tarjeta incorrecto no cobra")
+		ui.typed = ui.total
+		ui.confirm()
+		ui.finish()  # sin esperar la animación
+		check(not ui.active and not main.player.frozen, "venta cerrada")
 	else:
 		ui.receive()
 		var due := Pricing.change_due(ui.paid, ui.total)

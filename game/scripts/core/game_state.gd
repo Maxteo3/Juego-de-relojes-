@@ -9,10 +9,14 @@ signal box_delivered(watch_id: String, qty: int)
 signal xp_changed(xp: int, level: int)
 signal level_up(level: int)
 signal inventory_changed
+signal staff_changed
+signal design_changed  ## remodelación o nombre de la tienda
 
 const Catalog = preload("res://scripts/core/catalog.gd")
 const Furn = preload("res://scripts/core/furniture_catalog.gd")
 const Jobs = preload("res://scripts/core/jobs.gd")
+const Staff = preload("res://scripts/core/staff.gd")
+const Decor = preload("res://scripts/core/decor.gd")
 const START_MONEY := 60000
 const SAVE_PATH := "user://partida.json"
 const SAVE_VERSION := 3
@@ -31,6 +35,7 @@ const XP_BUY_FROM_SELLER := 15
 const XP_DETECT_REPLICA := 20
 const XP_FIND_DEFECT := 5
 const XP_COMPLAINT := -25
+const XP_FALSE_ALARM := -10  ## acusar de copia a un original
 
 var money: int = START_MONEY
 var day: int = 1
@@ -51,6 +56,12 @@ var complaints: Array = []
 var next_uid: int = 3
 ## Encargos aceptados (ver jobs.gd). Sus relojes no son tuyos: no están en `used_inventory`.
 var jobs: Array = []
+## Contratados (ver staff.gd): [{"id": String, "role": String}], uno por puesto.
+var staff: Array = []
+## Aspecto de la tienda (ver decor.gd), estilos pagados ("tipo:id") y nombre del cartel.
+var design: Dictionary = {}
+var styles: Array = []
+var store_name := Decor.DEFAULT_NAME
 
 
 func _init() -> void:
@@ -72,12 +83,16 @@ func reset() -> void:
 	used_inventory = []
 	complaints = []
 	jobs = []
+	staff = []
+	design = Decor.DEFAULT.duplicate()
+	styles = []
+	store_name = Decor.DEFAULT_NAME
 	next_uid = 3
 	reset_day_stats()
 
 
 func reset_day_stats() -> void:
-	day_stats = {"sales": 0, "revenue": 0, "spent": 0, "lost": 0, "xp": 0, "jobs": 0}
+	day_stats = {"sales": 0, "revenue": 0, "spent": 0, "lost": 0, "lost_price": 0, "xp": 0, "jobs": 0}
 
 
 # ---------- Nivel ----------
@@ -133,8 +148,11 @@ func record_sale(_id: String, cents: int) -> void:
 	add_xp(sale_xp(cents))
 
 
-func record_lost() -> void:
+## `by_price`: se fue porque le pareció caro.
+func record_lost(by_price := false) -> void:
 	day_stats["lost"] += 1
+	if by_price:
+		day_stats["lost_price"] += 1
 
 
 func profit_today() -> int:
@@ -215,6 +233,10 @@ func has_workbench() -> bool:
 	return furniture_count("workbench") > 0
 
 
+func has_auth_station() -> bool:
+	return furniture_count("auth_station") > 0
+
+
 func furniture_error(type: String) -> String:
 	var def := Furn.get_def(type)
 	if def.is_empty():
@@ -264,7 +286,7 @@ func buy_equipment(id: String) -> bool:
 	return true
 
 
-## Mejor herramienta de autenticidad: 1 lupa, 2 kit, 3 analizador.
+## Hasta qué pruebas del puesto de autenticidad llega tu equipo: 1 las básicas, 2 kit, 3 analizador.
 func auth_level() -> int:
 	if has_equipment("calibre_analyzer"):
 		return 3
@@ -442,6 +464,148 @@ func next_day() -> void:
 	reset_day_stats()
 
 
+# ---------- Empleados ----------
+
+func role_of(id: String) -> String:
+	for s in staff:
+		if s["id"] == id:
+			return s["role"]
+	return ""
+
+
+## Quién ocupa el puesto ("" si está libre).
+func staff_in(role: String) -> String:
+	for s in staff:
+		if s["role"] == role:
+			return s["id"]
+	return ""
+
+
+func payroll() -> int:
+	var total := 0
+	for s in staff:
+		total += Staff.wage(s["id"])
+	return total
+
+
+func hire_error(id: String, role: String) -> String:
+	var p := Staff.person(id)
+	if p.is_empty() or not Staff.ROLES.has(role):
+		return "No existe"
+	if role_of(id) != "":
+		return "Ya trabaja aquí"
+	if level() < int(p["level"]):
+		return "Requiere nivel %d" % int(p["level"])
+	if staff.size() >= Staff.max_staff(level()):
+		return "Equipo completo para tu nivel"
+	if staff_in(role) != "":
+		return "Puesto ocupado"
+	if money < Staff.wage(id):
+		return "Dinero insuficiente"
+	return ""
+
+
+## Contrata y paga el primer día.
+func hire(id: String, role: String) -> bool:
+	if hire_error(id, role) != "":
+		return false
+	spend(Staff.wage(id))
+	staff.append({"id": id, "role": role})
+	staff_changed.emit()
+	return true
+
+
+## Cambia de puesto; si estaba ocupado, los dos se lo intercambian.
+func assign(id: String, role: String) -> bool:
+	var old := role_of(id)
+	if old == "" or old == role or not Staff.ROLES.has(role):
+		return false
+	for s in staff:
+		if s["role"] == role:
+			s["role"] = old
+		elif s["id"] == id:
+			s["role"] = role
+	staff_changed.emit()
+	return true
+
+
+func fire(id: String) -> bool:
+	if role_of(id) == "":
+		return false
+	staff = staff.filter(func(s): return s["id"] != id)
+	staff_changed.emit()
+	return true
+
+
+## Sueldos del día que empieza. Quien no cobra, se va. Devuelve los avisos.
+func pay_wages() -> Array:
+	var out: Array = []
+	var paid := 0
+	for s in staff.duplicate():
+		var w := Staff.wage(s["id"])
+		if spend(w):
+			paid += w
+		else:
+			out.append("%s se fue: no pudiste pagarle el día." % Staff.person(s["id"])["name"])
+			fire(s["id"])
+	if paid > 0:
+		out.append("Sueldos de hoy: %d,%02d €." % [paid / 100, paid % 100])
+	return out
+
+
+## Dinero perdido (vuelto mal dado); cuenta como gasto y nunca deja la caja en negativo.
+func lose_money(cents: int) -> void:
+	spend(mini(cents, money))
+
+
+# ---------- Remodelación ----------
+
+func has_style(kind: String, id: String) -> bool:
+	var s := Decor.style(kind, id)
+	return not s.is_empty() and (int(s["cost"]) == 0 or styles.has(kind + ":" + id))
+
+
+func style_error(kind: String, id: String) -> String:
+	var s := Decor.style(kind, id)
+	if s.is_empty():
+		return "Estilo desconocido"
+	if has_style(kind, id):
+		return ""
+	if level() < int(s["level"]):
+		return "Requiere nivel %d" % int(s["level"])
+	if money < int(s["cost"]):
+		return "Dinero insuficiente"
+	return ""
+
+
+## Pone un estilo en la tienda; la primera vez lo paga.
+func apply_style(kind: String, id: String) -> bool:
+	if style_error(kind, id) != "":
+		return false
+	if not has_style(kind, id):
+		spend(int(Decor.style(kind, id)["cost"]))
+		styles.append(kind + ":" + id)
+	design[kind] = id
+	design_changed.emit()
+	return true
+
+
+func set_sign_color(id: String) -> void:
+	if Decor.SIGN_COLORS.has(id):
+		design["sign_color"] = id
+		design_changed.emit()
+
+
+## Cambia el nombre de la tienda. Devuelve false si no queda nada escrito.
+func set_store_name(text: String) -> bool:
+	var n := Decor.clean_name(text)
+	if n == "":
+		return false
+	store_name = n
+	design_changed.emit()
+	return true
+
+
 # ---------- Guardado ----------
 
 func to_dict() -> Dictionary:
@@ -451,7 +615,8 @@ func to_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "money": money, "day": day, "xp": xp, "prices": prices,
 		"licenses": licenses, "equipment": equipment, "furniture": furniture,
 		"expansion": expansion, "boxes": boxes, "used": used, "complaints": complaints,
-		"next_uid": next_uid, "jobs": jobs.map(func(j): return Jobs.to_dict(j))}
+		"next_uid": next_uid, "jobs": jobs.map(func(j): return Jobs.to_dict(j)), "staff": staff,
+		"design": design, "styles": styles, "store_name": store_name}
 
 
 func save_game(path: String = SAVE_PATH) -> bool:
@@ -490,6 +655,9 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				var j := Jobs.from_dict(d)
 				if not j.is_empty():
 					jobs.append(j)
+		staff = _clean_staff(data.get("staff", []))
+		staff = staff.slice(0, Staff.max_staff(level()))
+		_load_design(data)
 		licenses = _clean_ids(data.get("licenses", []), func(id): return not Catalog.get_watch(id).is_empty())
 		if not licenses.has("kronel_basic"):
 			licenses.append("kronel_basic")
@@ -513,6 +681,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	money_changed.emit(money)
 	prices_changed.emit()
 	xp_changed.emit(xp, level())
+	staff_changed.emit()
+	design_changed.emit()
 	return true
 
 
@@ -548,6 +718,36 @@ static func _clean_ids(raw, valid: Callable) -> Array:
 			if valid.call(id) and not out.has(id):
 				out.append(id)
 	return out
+
+
+## Solo gente que existe, un puesto válido cada uno y sin repetir.
+static func _clean_staff(raw) -> Array:
+	var out: Array = []
+	if typeof(raw) != TYPE_ARRAY:
+		return out
+	for e in raw:
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		var id := str(e.get("id", ""))
+		var role := str(e.get("role", ""))
+		if not Staff.person(id).is_empty() and Staff.ROLES.has(role) \
+				and not out.any(func(s): return s["id"] == id or s["role"] == role):
+			out.append({"id": id, "role": role})
+	return out
+
+
+func _load_design(data: Dictionary) -> void:
+	styles = _clean_ids(data.get("styles", []), func(id): return not Decor.style(id.get_slice(":", 0), id.get_slice(":", 1)).is_empty())
+	var d = data.get("design", {})
+	if typeof(d) == TYPE_DICTIONARY:
+		for kind in Decor.KINDS:
+			if has_style(kind, str(d.get(kind, ""))):
+				design[kind] = str(d[kind])
+		if Decor.SIGN_COLORS.has(str(d.get("sign_color", ""))):
+			design["sign_color"] = str(d["sign_color"])
+	var n := Decor.clean_name(str(data.get("store_name", "")))
+	if n != "":
+		store_name = n
 
 
 static func _clean_boxes(raw) -> Array:

@@ -190,8 +190,7 @@ func _on_menu_pick(i: int) -> void:
 func check_authenticity() -> void:
 	if watch == null:
 		return
-	var lvl := GameState.auth_level()
-	var r := Authenticity.check(watch, lvl)
+	var r := Authenticity.check(watch, 1)  # aquí solo hay lupa: las demás pruebas, en el puesto de autenticidad
 	if r["detected"]:
 		sfx.play_sfx("reveal")
 		if r["new"]:

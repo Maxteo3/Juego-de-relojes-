@@ -8,7 +8,8 @@ extends Node3D
 ## Mira a +Z (el que la usa la gira) y no necesita que nadie le diga si camina.
 
 ## REACH: alarga la mano hacia la vitrina. THINK: mira con la mano en la barbilla.
-enum Pose { NORMAL, BROWSE, HOLD, PAY, REACH, THINK }
+## CARRY: lleva una caja con los dos brazos.
+enum Pose { NORMAL, BROWSE, HOLD, PAY, REACH, THINK, CARRY }
 ## Gestos sueltos que se suman a la postura: asentir, negar (con los hombros) y saludar.
 enum Gesture { NONE, NOD, NO, WAVE }
 
@@ -37,7 +38,7 @@ var _last_yaw := 0.0
 var _t := 0.0
 var _seed := 0.0
 var _swing := 1.0  ## cada persona balancea los brazos un poco distinto
-var _blend := {Pose.BROWSE: 0.0, Pose.HOLD: 0.0, Pose.PAY: 0.0, Pose.REACH: 0.0, Pose.THINK: 0.0}
+var _blend := {Pose.BROWSE: 0.0, Pose.HOLD: 0.0, Pose.PAY: 0.0, Pose.REACH: 0.0, Pose.THINK: 0.0, Pose.CARRY: 0.0}
 var _look := Vector3.ZERO  ## giro, inclinación y cuánto manda (0..1), ya suavizados
 var _tap := 0.0
 var _gest := Gesture.NONE
@@ -149,6 +150,7 @@ func _animate() -> void:
 	var pay := _ease(_blend[Pose.PAY])
 	var reach_p := _ease(_blend[Pose.REACH])
 	var think := _ease(_blend[Pose.THINK])
+	var carry := _ease(_blend[Pose.CARRY])
 	browse = maxf(browse, think * 0.55)
 	var tap := _ease(_tap) * idle
 	# Gesto: entra y sale suave.
@@ -231,7 +233,7 @@ func _animate() -> void:
 	for k in 2:
 		var side := 1.0 if k == 0 else -1.0
 		var step := AutoRig.ARM_STEP * k
-		var busy := minf(1.0, hold + pay + reach_p + think) if k == 1 else g_wave
+		var busy := minf(1.0, hold + pay + reach_p + think + carry) if k == 1 else maxf(g_wave, carry)
 		var free := 1.0 - busy
 		var back := side * cos(_phase - 0.05 * TAU) * amp * _swing  # +1: brazo atrás
 		var elbow := side * cos(_phase - 0.10 * TAU) * amp * _swing
@@ -245,11 +247,14 @@ func _animate() -> void:
 		else:
 			arm = arm * free - deg_to_rad(38.0) * g_wave
 			fore = fore * free - deg_to_rad(112.0) * g_wave
+		arm -= deg_to_rad(26.0) * carry
+		fore -= deg_to_rad(62.0) * carry
 		var twist := 0.0  # hacia dentro o hacia fuera
 		if k == 1:
 			twist = deg_to_rad(58.0) * think + deg_to_rad(6.0) * reach_p
 		else:
 			twist = deg_to_rad(38.0) * g_wave
+		twist -= side * deg_to_rad(6.0) * carry
 		var shrug := deg_to_rad(7.0) * g_no
 		_rot(AutoRig.B_CLAV_L + step, 0, deg_to_rad(5.0) * cos(_phase - 0.05 * TAU) * amp * free,
 			side * (deg_to_rad(0.8) * puff + shrug))

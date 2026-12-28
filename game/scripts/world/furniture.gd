@@ -34,6 +34,8 @@ func setup(p_def: Dictionary, p_uid: int) -> void:
 ## Los huecos de los relojes se mantienen, y también las piezas marcadas con la meta
 ## "keep" (el vidrio y los cojines de las vitrinas).
 func _apply_model() -> void:
+	if type_id == "floor_clock":  # pone su modelo él mismo, para mover las agujas y el péndulo
+		return
 	# La planta no se estira (se deformarían las hojas) y lleva esqueleto: se mece despacio.
 	var m: Node3D = AutoRig.plant("mueble_plant", _model_fit()) if type_id == "plant" else null
 	if m == null:

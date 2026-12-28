@@ -14,6 +14,8 @@ const SPEED := 1.4
 ## cuando quedan TAKE_HAND segundos.
 const TAKE_TIME := 1.25
 const TAKE_HAND := 0.47
+const TAKE_REACH := 0.45  ## cuándo sale el primero de la vitrina
+const TAKE_EACH := 0.24   ## lo que tarda en coger cada uno de más
 ## Giro máximo (rad/s): media vuelta en algo más de medio segundo, como una persona.
 const TURN_SPEED := 5.5
 ## Distancia a la que se esquiva a otra persona (m) y cuánto se espera como mucho si está
@@ -33,8 +35,9 @@ var store  # main.gd
 var path: Array = []
 var target_case = null
 var carrying_id := ""  ## reloj nuevo (catálogo)
+var carrying_count := 0  ## cuántos de ese modelo se lleva
 var carrying_used: WatchInstance = null  ## reloj de segunda mano
-var price := 0
+var price := 0  ## total a pagar
 var offer: Dictionary = {}  ## vendedor: {"watch": WatchInstance, "asking": int, "counters": int}
 var tries := 0
 var visited: Array = []
@@ -53,6 +56,8 @@ var _queue_left := true  ## false: se ha despedido pero aún no ha dejado su sit
 var _spot := Vector3.INF  ## sitio elegido delante de la vitrina
 var _thinks := randf() < 0.5  ## de los que miran con la mano en la barbilla
 var _yield := 0.0  ## cuánto lleva esperando a que se aparte alguien
+var _wallet := randf_range(0.92, 1.08)  ## los hay más tacaños y más generosos
+var _found_expensive := false
 
 
 func setup(p_store, p_role := "buyer", p_offer := {}) -> void:
@@ -122,7 +127,8 @@ func is_waiting_to_pay() -> bool:
 func carrying_name() -> String:
 	if carrying_used:
 		return carrying_used.display_name()
-	return Catalog.watch_name(carrying_id)
+	var n := Catalog.watch_name(carrying_id)
+	return "%d × %s" % [carrying_count, n] if carrying_count > 1 else n
 
 
 func say(text: String) -> void:
@@ -147,7 +153,7 @@ func _process(delta: float) -> void:
 				if carrying_used:
 					_hold_watch(carrying_used.case_color(), carrying_used.model_key())
 				else:
-					_hold_watch(Catalog.watch_color(carrying_id), carrying_id)
+					_hold_watch(Catalog.watch_color(carrying_id), carrying_id, carrying_count)
 			if _timer <= 0.0:
 				_go_pay()
 		State.IN_QUEUE, State.TO_QUEUE:
@@ -234,7 +240,7 @@ func _arrived() -> void:
 func _avoidance(dir: Vector3, left: float) -> Array:
 	var side := Vector3.ZERO
 	var slow := 1.0
-	for c in get_tree().get_nodes_in_group("customers"):
+	for c in _others():
 		if c == self:
 			continue
 		var o: Vector3 = c.position - position
@@ -277,8 +283,9 @@ func _choose_case() -> void:
 		elif c.count > 0:
 			options.append(c)
 	if options.is_empty():
-		say("No hay nada…")
-		GameState.record_lost()
+		if tries == 0:  # si ya ha opinado de un precio, se va con esa cara
+			say("No hay nada…")
+		GameState.record_lost(_found_expensive)
 		_leave()
 		return
 	# Mejor una vitrina donde no haya nadie.
@@ -288,6 +295,11 @@ func _choose_case() -> void:
 	state = State.TO_CASE
 	_spot = _free_spot(target_case)
 	path = store.nav_path(position, _spot)
+
+
+## Los demás clientes y los empleados.
+func _others() -> Array:
+	return get_tree().get_nodes_in_group("customers") + get_tree().get_nodes_in_group("staff")
 
 
 func _crowd_at(case_node) -> int:
@@ -316,7 +328,7 @@ func _free_spot(case_node) -> Vector3:
 
 ## Al andar, nadie se mete dentro de otro: se resbala por su lado.
 func _keep_apart(delta: float) -> void:
-	for c in get_tree().get_nodes_in_group("customers"):
+	for c in _others():
 		if c == self:
 			continue
 		var o: Vector3 = position - c.position
@@ -337,14 +349,16 @@ func _decide() -> void:
 		_choose_case()
 		return
 	var id: String = target_case.watch_id
-	var market: float = int(Catalog.get_watch(id)["market"]) * (1.0 + float(target_case.tolerance) + GameState.comfort())
+	var market: float = int(Catalog.get_watch(id)["market"]) * (1.0 + float(target_case.tolerance) + GameState.comfort()) * _wallet
 	var p := GameState.get_price(id)
 	if randf() < Pricing.buy_probability(p, int(market)):
-		carrying_id = target_case.take_one(_hand())
-		price = p
-		_take()
+		carrying_count = Pricing.units_wanted(p, int(market), target_case.count)
+		for i in carrying_count:
+			carrying_id = target_case.take_one(_hand(), TAKE_REACH + TAKE_EACH * i)
+		price = p * carrying_count
+		_take(p / market)
 	else:
-		_too_expensive()
+		_refuse(p / market)
 
 
 func _decide_used() -> void:
@@ -353,26 +367,31 @@ func _decide_used() -> void:
 		_choose_case()
 		return
 	var w: WatchInstance = opts.pick_random()
-	var market := int(Valuation.estimate(w, 50.0, true) * (1.0 + GameState.comfort()))
+	var market := int(Valuation.estimate(w, 50.0, true) * (1.0 + GameState.comfort()) * _wallet)
 	if randf() < Pricing.buy_probability(w.list_price, market):
 		target_case.take(w, _hand())
 		GameState.remove_used_watch(w)
 		carrying_used = w
 		price = w.list_price
-		_take()
+		_take(float(w.list_price) / maxf(market, 1.0))
 	else:
-		_too_expensive()
+		_refuse(float(w.list_price) / maxf(market, 1.0))
 
 
 func _hand() -> Node3D:
 	return _rig.hand if _rig else self
 
 
-## Alarga la mano y coge el reloj; después va a pagar.
-func _take() -> void:
-	say("¡Me lo llevo!")
+## Alarga la mano y coge el reloj (o varios); después va a pagar. `ratio`: precio / lo que cree que vale.
+func _take(ratio: float) -> void:
+	var what := "¡Me llevo %d!" % carrying_count if carrying_count > 1 else "¡Me lo llevo!"
+	if ratio <= 0.8:
+		what = "¡Qué ganga!\n" + what
+	elif ratio > 1.1:
+		what = "Es caro, pero…\n" + what
+	say(what)
 	state = State.TAKE
-	_timer = TAKE_TIME
+	_timer = TAKE_TIME + TAKE_EACH * maxi(carrying_count - 1, 0)
 
 
 ## A dónde mira ahora: al cajero mientras espera o paga; al pasar cerca, un vistazo al jugador.
@@ -383,6 +402,9 @@ func _look_at_what() -> Vector3:
 	var d := eyes.distance_to(global_position + Vector3(0, 1.55, 0))
 	match state:
 		State.IN_QUEUE, State.PAYING:
+			var seller = store.cashier()
+			if seller and seller.position.z < 5.0:
+				return seller.global_position + Vector3(0, 1.55, 0)
 			return eyes if d < 5.0 else store.register.global_position + Vector3(0, 1.2, 0)
 		State.BROWSE, State.TAKE:
 			return Vector3.INF
@@ -394,20 +416,25 @@ func _go_pay() -> void:
 	store.register.join_queue(self)
 
 
-func _too_expensive() -> void:
+## No lo compra y dice por qué. Si le parece un robo se va sin mirar nada más.
+func _refuse(ratio: float) -> void:
 	tries += 1
-	say("¡Qué caro!")
+	if ratio <= 1.03:
+		say("No me convence…")
+	else:
+		_found_expensive = true
+		say("Un poco caro…" if ratio <= 1.2 else ("¡Qué caro!" if ratio <= 1.5 else "¡Es un robo!"))
 	if _rig:
 		_rig.gesture(PersonRig.Gesture.NO, 1.2)
 		_pause = 0.95
-	if tries >= MAX_TRIES:
-		GameState.record_lost()
+	if tries >= MAX_TRIES or ratio > 1.5:
+		GameState.record_lost(_found_expensive)
 		_leave()
 	else:
 		_choose_case()
 
 
-func _hold_watch(color: Color, model_id := "") -> void:
+func _hold_watch(color: Color, model_id := "", count := 1) -> void:
 	if _held:
 		_held.queue_free()
 	if _rig:
@@ -416,6 +443,11 @@ func _hold_watch(color: Color, model_id := "") -> void:
 		_held.position = Vector3(0, 0, 0.035)
 		_held.rotation.x = PI / 2
 		_held.scale = Vector3.ONE * 1.3
+		# Los demás, en fila sobre los dedos y la muñeca.
+		for i in range(1, count):
+			var other := Geo.watch_model(_held, color, model_id)
+			other.position = Vector3(0.036 * (1 if i % 2 else -1) * ((i + 1) / 2), 0.004 * i, 0.0)
+			other.rotation.z = -0.18 * (1 if i % 2 else -1) * ((i + 1) / 2)
 		return
 	_held = Geo.watch_model(self, color, model_id)
 	# Con el modelo realista fijo, el reloj va junto a la mano derecha (brazos caídos).
@@ -506,7 +538,8 @@ func _give_up() -> void:
 	say("¡Me voy!")
 	store.register.leave_queue(self)
 	if carrying_id != "":
-		store.return_watch(carrying_id)
+		for i in carrying_count:
+			store.return_watch(carrying_id)
 		carrying_id = ""
 	if carrying_used:
 		store.return_used(carrying_used)

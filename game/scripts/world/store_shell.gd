@@ -5,6 +5,8 @@ extends RefCounted
 const Geo = preload("res://scripts/world/geo.gd")
 const MeshKit = preload("res://scripts/world/mesh_kit.gd")
 const Parts = preload("res://scripts/world/building_parts.gd")
+const Decor = preload("res://scripts/core/decor.gd")
+const StoreSign = preload("res://scripts/world/store_sign.gd")
 const DEPTH_PER_EXPANSION := 5.0
 const HOLE_Y := Vector2(0.7, 2.4)  ## alto de los escaparates
 
@@ -19,7 +21,8 @@ static func interior(expansion: int) -> Rect2:
 	return Rect2(-5.9, bz, 11.8, 4.9 - bz)
 
 
-static func build(parent: Node3D, expansion: int) -> Node3D:
+## `design`: estilos elegidos (ver core/decor.gd); lo que falte queda como de fábrica.
+static func build(parent: Node, expansion: int, design := {}, store_name := Decor.DEFAULT_NAME) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Shell"
 	parent.add_child(root)
@@ -37,8 +40,10 @@ static func build(parent: Node3D, expansion: int) -> Node3D:
 		Geo.box_shape(body, w[0])
 		if w[1].y < 3.2:
 			body.add_to_group("navmesh")
-	_interior(root, bz)
-	_facade(root, bz)
+	_interior(root, bz, Decor.chosen(design, "wall"), Decor.chosen(design, "floor"))
+	_facade(root, bz, Decor.chosen(design, "front"))
+	StoreSign.build(root, Decor.chosen(design, "sign")["id"], Decor.sign_color(design), store_name)
+	var light := Decor.chosen(design, "light")
 	# Luces cada 4 m de fondo, cada una con su plafón
 	var lamps := MeshKit.new()
 	var z := 2.5
@@ -47,31 +52,32 @@ static func build(parent: Node3D, expansion: int) -> Node3D:
 			var l := OmniLight3D.new()
 			l.position = Vector3(x, 2.8, z)
 			l.omni_range = 6.5
-			l.light_energy = 1.1
-			l.light_color = Color(1, 0.95, 0.85)
+			l.light_energy = light["energy"]
+			l.light_color = light["color"]
 			root.add_child(l)
 			lamps.lathe("metal", [[0.24, -0.09], [0.27, -0.08], [0.27, 0.0]], Vector3(x, 3.2, z), Vector3.UP, Color(0.75, 0.62, 0.38), 24)
-			lamps.lathe("luz", [[0.0, -0.13], [0.14, -0.12], [0.245, -0.085]], Vector3(x, 3.2, z), Vector3.UP, Color(1.0, 0.97, 0.88), 24)
+			lamps.lathe("luz", [[0.0, -0.13], [0.14, -0.12], [0.245, -0.085]], Vector3(x, 3.2, z), Vector3.UP, (light["color"] as Color).lightened(0.4), 24)
 		z -= 4.5
 	lamps.build(root).name = "Plafones"
 	return root
 
 
-static func _interior(root: Node3D, bz: float) -> void:
+static func _interior(root: Node3D, bz: float, wall_style: Dictionary, floor_style: Dictionary) -> void:
 	var k := MeshKit.new()
-	var wall := Color(0.95, 0.91, 0.83)
+	var wall: Color = wall_style["color"]
+	var mat: String = wall_style["mat"]
 	var wood := Color(0.62, 0.42, 0.27)
 	var b := bz + 0.1
 	var top := 3.2
-	k.quad("tablas", [Vector3(-6, 0.006, b), Vector3(6, 0.006, b), Vector3(6, 0.006, 5.1), Vector3(-6, 0.006, 5.1)], Vector3.UP, Color(0.78, 0.55, 0.36))
+	k.quad(floor_style["mat"], [Vector3(-6, 0.006, b), Vector3(6, 0.006, b), Vector3(6, 0.006, 5.1), Vector3(-6, 0.006, 5.1)], Vector3.UP, floor_style["color"])
 	k.quad("liso", [Vector3(-6, top, b), Vector3(6, top, b), Vector3(6, top, 5), Vector3(-6, top, 5)], Vector3.DOWN, Color(0.98, 0.97, 0.95))
-	k.quad("revoque", [Vector3(-5.9, 0, b), Vector3(5.9, 0, b), Vector3(5.9, top, b), Vector3(-5.9, top, b)], Vector3.BACK, wall)
+	k.quad(mat, [Vector3(-5.9, 0, b), Vector3(5.9, 0, b), Vector3(5.9, top, b), Vector3(-5.9, top, b)], Vector3.BACK, wall)
 	for s in [-1.0, 1.0]:
-		k.quad("revoque", [Vector3(s * 5.9, 0, b), Vector3(s * 5.9, 0, 4.9), Vector3(s * 5.9, top, 4.9), Vector3(s * 5.9, top, b)], Vector3(-s, 0, 0), wall)
+		k.quad(mat, [Vector3(s * 5.9, 0, b), Vector3(s * 5.9, 0, 4.9), Vector3(s * 5.9, top, 4.9), Vector3(s * 5.9, top, b)], Vector3(-s, 0, 0), wall)
 		# Fachada vista desde dentro, con el hueco del escaparate
 		var x := Vector2(1.0, 5.9) if s > 0.0 else Vector2(-5.9, -1.0)
-		Parts.wall_with_hole(k, "revoque", x, Vector2(0, top), _hole_x(s), HOLE_Y, 4.9, Vector3.FORWARD, wall)
-	k.quad("revoque", [Vector3(-1, 2.4, 4.9), Vector3(1, 2.4, 4.9), Vector3(1, top, 4.9), Vector3(-1, top, 4.9)], Vector3.FORWARD, wall)
+		Parts.wall_with_hole(k, mat, x, Vector2(0, top), _hole_x(s), HOLE_Y, 4.9, Vector3.FORWARD, wall)
+	k.quad(mat, [Vector3(-1, 2.4, 4.9), Vector3(1, 2.4, 4.9), Vector3(1, top, 4.9), Vector3(-1, top, 4.9)], Vector3.FORWARD, wall)
 	# Zócalo de madera y moldura del techo
 	var depth := 4.9 - b
 	var cz := (4.9 + b) / 2.0
@@ -85,11 +91,11 @@ static func _interior(root: Node3D, bz: float) -> void:
 	k.build(root).name = "Interior"
 
 
-static func _facade(root: Node3D, bz: float) -> void:
+static func _facade(root: Node3D, bz: float, style: Dictionary) -> void:
 	var k := MeshKit.new()
-	var navy := Color(0.2, 0.27, 0.38)
+	var navy: Color = style["color"]
 	var gold := Color(0.85, 0.68, 0.36)
-	var cream := Color(0.95, 0.92, 0.85)
+	var cream: Color = style["trim"]
 	var brick := Color(0.7, 0.5, 0.42)
 	# Laterales y fondo de ladrillo (se ven desde los callejones)
 	for s in [-1.0, 1.0]:
@@ -122,12 +128,8 @@ static func _facade(root: Node3D, bz: float) -> void:
 	k.box("metal", Vector3(6.4, 0.04, 0.06), Vector3(0, 3.42, 5.12), gold)
 	k.box("liso", Vector3(12.5, 0.14, 0.4), Vector3(0, 4.22, 5.02), cream)
 	k.box("liso", Vector3(12.36, 0.1, 0.3), Vector3(0, 4.12, 5.02), cream.darkened(0.08))
-	Parts.awning(k, Vector3(0, 3.3, 5.12), 12.3, 1.15, 0.42, Color(0.16, 0.3, 0.5), cream)
+	Parts.awning(k, Vector3(0, 3.3, 5.12), 12.3, 1.15, 0.42, style["awning"], cream)
 	k.build(root).name = "Fachada"
-	var sign_l := Geo.label(root, "TIC TAC STORE", Vector3(0, 3.7, 5.12), 96)
-	sign_l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	sign_l.modulate = Color(1.0, 0.88, 0.6)
-	sign_l.outline_size = 0
 
 
 static func _hole_x(side: float) -> Vector2:

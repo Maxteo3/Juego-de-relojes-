@@ -2,6 +2,9 @@ extends "res://scripts/ui/tabs/shop_view.gd"
 ## Tienda mayorista: cajas de relojes nuevos (con licencia) y lotes de usados.
 
 const Catalog = preload("res://scripts/core/catalog.gd")
+const PriceEditor = preload("res://scripts/ui/price_editor.gd")
+
+signal open_license(id: String)
 
 var boxes := 1
 var _lot_btn: Button
@@ -52,28 +55,14 @@ func _fill_detail(box: VBoxContainer, item: Dictionary) -> void:
 	var w: Dictionary = item["data"]
 	var has := GameState.has_license(id)
 	_text(box, w["name"], 20, Catalog.watch_color(id).lightened(0.3))
-	_text(box, "Gama %s · caja de %d · mercado %s" % [w["tier"], int(w["box"]), Pricing.format_money(int(w["market"]))], 13, Color(1, 1, 1, 0.7))
+	_text(box, "Gama %s · caja de %d" % [w["tier"], int(w["box"])], 13, Color(1, 1, 1, 0.7))
 	if not has:
-		_text(box, "Necesitas la licencia (nivel %d). Cómprala en la pestaña Licencias." % int(w["license_level"]), 14, Color(1, 0.6, 0.5))
+		_text(box, "Necesitas la licencia (nivel %d). Se paga en la web de la marca." % int(w["license_level"]), 14, Color(1, 0.6, 0.5))
+		Kit.button(box, "Ir a la web de la marca", func(): open_license.emit(id)).custom_minimum_size = Vector2(0, 38)
 		return
-	var price_row := HBoxContainer.new()
-	box.add_child(price_row)
-	Kit.label(price_row, "Tu precio (€)", 14)
-	var spin := SpinBox.new()
-	spin.min_value = 0.01
-	spin.max_value = 99999
-	spin.step = 0.01
-	spin.value = GameState.get_price(id) / 100.0
-	price_row.add_child(spin)
-	var margin := _text(box, "", 14)
-	var show_margin := func():
-		var m := GameState.get_price(id) - int(w["cost"])
-		margin.text = "Margen por reloj: %s" % Pricing.format_money(m)
-		margin.modulate = Color(0.5, 1, 0.5) if m > 0 else Color(1, 0.5, 0.5)
-	show_margin.call()
-	spin.value_changed.connect(func(v: float):
-		GameState.set_price(id, roundi(v * 100.0))
-		show_margin.call())
+	var editor := PriceEditor.new()
+	box.add_child(editor)
+	editor.setup(id)
 	var qty := HBoxContainer.new()
 	box.add_child(qty)
 	Kit.label(qty, "Cajas", 14)

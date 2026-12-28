@@ -3,11 +3,14 @@ extends RefCounted
 
 const Catalog = preload("res://scripts/core/catalog.gd")
 const Furn = preload("res://scripts/core/furniture_catalog.gd")
+const Staff = preload("res://scripts/core/staff.gd")
+const Decor = preload("res://scripts/core/decor.gd")
 
 const NEWS := {
+	1: ["1 plaza de empleado"],
 	2: ["Encargos: clientes que te dejan su reloj para arreglar"],
-	3: ["Vendedores que traen relojes usados"],
-	5: ["Encargos con 2 pedidos a la vez"],
+	3: ["Vendedores que traen relojes usados", "2 plazas de empleado"],
+	5: ["Encargos con 2 pedidos a la vez", "3 plazas de empleado"],
 	8: ["Hasta 3 encargos a la vez"],
 	10: ["Encargos con 3 pedidos a la vez"],
 	15: ["Hasta 4 encargos a la vez"],
@@ -23,4 +26,15 @@ static func for_level(n: int) -> Array:
 	for d in Furn.FURNITURE + Furn.EQUIPMENT + Furn.EXPANSIONS:
 		if int(d["level"]) == n:
 			out.append(String(d["name"]))
+	for p in Staff.PEOPLE:
+		if int(p["level"]) == n and n > 1:
+			var best := Staff.best_role(p["id"])
+			out.append("Candidato: %s (%s, %d de 5 estrellas)" % [p["name"], String(Staff.ROLES[best]["name"]).to_lower(), Staff.stars(p["id"], best)])
+	var looks: Array = []
+	for kind in Decor.STYLES:
+		for s in Decor.STYLES[kind]:
+			if int(s["level"]) == n and int(s["cost"]) > 0:
+				looks.append(s["name"])
+	if not looks.is_empty():
+		out.append("Remodelar: " + ", ".join(looks))
 	return out

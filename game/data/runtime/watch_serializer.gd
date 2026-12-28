@@ -9,7 +9,7 @@ const PART_DIR := "res://data/parts/"
 
 static func to_dict(w: WatchInstance) -> Dictionary:
 	return {"uid": w.uid, "model": w.model.resource_path, "auth": w.authenticity,
-		"auth_checked": w.auth_checked, "auth_detected": w.auth_detected,
+		"auth_checked": w.auth_checked, "auth_detected": w.auth_detected, "auth_passed": w.auth_passed,
 		"location": w.location, "price": w.list_price,
 		"rate": w.rate, "beat": w.beat, "regulated": w.regulated, "precision": w.precision,
 		"parts": _parts_to_dict(w.parts), "loose": _parts_to_dict(w.loose)}
@@ -41,6 +41,7 @@ static func from_dict(d) -> WatchInstance:
 	w.authenticity = clampi(_int(d.get("auth"), 0), 0, 3)
 	w.auth_checked = clampi(_int(d.get("auth_checked"), 0), 0, 3)
 	w.auth_detected = d.get("auth_detected", false) == true
+	w.auth_passed = d.get("auth_passed", false) == true
 	w.location = str(d.get("location", "storage"))
 	w.list_price = max(0, _int(d.get("price"), 0))
 	if d.has("rate"):

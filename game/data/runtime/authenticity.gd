@@ -28,6 +28,8 @@ static func check(w: WatchInstance, tool_level: int) -> Dictionary:
 static func status_text(w: WatchInstance) -> String:
 	if w.auth_detected:
 		return WatchInstance.AUTH_NAMES[w.authenticity]
+	if w.auth_passed:
+		return "Original según tus pruebas"
 	if w.auth_checked >= 3:
 		return "Original (confirmado)"
 	if w.auth_checked > 0:
