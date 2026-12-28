@@ -1,0 +1,47 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cljyxbihnknc"
+path.s3tc="res://.godot/imported/persona_mujer_01_metallic_roughness.webp-d061c43e720ac5b0e8b70d1c4dfb3171.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "90b75bb9616ee1bd9a39d5c58e7cca5b"
+}
+
+[deps]
+
+source_file="res://assets/models/persona_mujer_01_metallic_roughness.webp"
+dest_files=["res://.godot/imported/persona_mujer_01_metallic_roughness.webp-d061c43e720ac5b0e8b70d1c4dfb3171.s3tc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/high_quality_mode=0
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
+roughness/mode=0
+roughness/src_normal=""
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=2048
+detect_3d/compress_to=0

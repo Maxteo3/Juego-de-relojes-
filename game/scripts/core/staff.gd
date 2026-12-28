@@ -126,12 +126,12 @@ static func max_staff(level: int) -> int:
 	return SEATS.filter(func(l): return level >= l).size()
 
 
-## Aspecto completo (para PersonLook.create) con el uniforme de `role`.
+## Aspecto completo (para StaffLook.create) con el uniforme de `role`.
 static func look(id: String, role: String) -> Dictionary:
 	var l: Dictionary = person(id)["look"].duplicate(true)
 	var c: Dictionary = CLOTHES[role]
 	var coat: bool = l["body"] == "persona_vendedor"
-	l["skin"] = PersonLook.SKINS[int(l["skin"])]
+	l["skin"] = StaffLook.SKINS[int(l["skin"])]
 	l["top"] = c["coat"] if coat else c["top"]
 	l["pants"] = c["pants"]
 	l["shoes"] = c["shoes"]

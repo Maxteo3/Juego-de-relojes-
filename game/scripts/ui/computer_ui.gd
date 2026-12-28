@@ -6,6 +6,7 @@ const OrdersTab = preload("res://scripts/ui/tabs/orders_tab.gd")
 const LicensesTab = preload("res://scripts/ui/tabs/licenses_tab.gd")
 const FurnitureTab = preload("res://scripts/ui/tabs/furniture_tab.gd")
 const JobsTab = preload("res://scripts/ui/tabs/jobs_tab.gd")
+const AuctionTab = preload("res://scripts/ui/tabs/auction_tab.gd")
 const LevelsTab = preload("res://scripts/ui/tabs/levels_tab.gd")
 const ExpansionTab = preload("res://scripts/ui/tabs/expansion_tab.gd")
 const StaffTab = preload("res://scripts/ui/tabs/staff_tab.gd")
@@ -24,6 +25,7 @@ var jobs
 var levels
 var staff
 var remodel
+var auction
 var _header: Label
 
 
@@ -36,6 +38,7 @@ func _ready() -> void:
 	body.add_child(tabs)
 	orders = _add_tab(OrdersTab.new(), "Mayorista")
 	jobs = _add_tab(JobsTab.new(), "Encargos")
+	auction = _add_tab(AuctionTab.new(), "Subastas")
 	licenses = _add_tab(LicensesTab.new(), "Licencias")
 	staff = _add_tab(StaffTab.new(), "Empleados")
 	furniture = _add_tab(FurnitureTab.new(), "Muebles y equipo")
@@ -82,5 +85,5 @@ func open_panel() -> void:
 
 func refresh_all() -> void:
 	_header.text = "Dinero: %s   ·   Nivel %d   ·   %d XP" % [Pricing.format_money(GameState.money), GameState.level(), GameState.xp]
-	for t in [orders, jobs, licenses, furniture, expansion, levels, staff, remodel]:
+	for t in [orders, jobs, auction, licenses, furniture, expansion, levels, staff, remodel]:
 		t.refresh()

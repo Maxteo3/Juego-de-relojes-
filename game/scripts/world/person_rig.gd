@@ -46,20 +46,20 @@ var _gest_t := 0.0
 var _gest_len := 1.0
 var _rest: Array[Vector3] = []  ## posición de cada hueso en reposo (en el esqueleto)
 var _feet: Array = []
-## Centro del modelo original en X y Z (en alturas del cuerpo).
-var center := Vector2.ZERO
 var _height := 1.8
+var _tuck := [0.0, 0.0]  ## cuánto se recoge cada brazo (en el modelo vienen abiertos)
 
 
-func setup(data: Dictionary) -> void:
+func setup(data: PersonData) -> void:
 	name = "Persona"
 	skel = AutoRig.build_skeleton(data)
 	add_child(skel)
-	for b in data["bones"]:
+	for b in data.bones:
 		_rest.append(b["pos"])
-	_feet = data["feet"]
-	center = data["center"]
-	_height = data["height"]
+	_feet = data.feet
+	_height = data.height
+	for k in 2:
+		_tuck[k] = 0.75 * maxf(0.0, data.splay[k] - deg_to_rad(9.0))
 	_seed = randf() * 100.0
 	_phase = randf() * TAU
 	_swing = randf_range(0.85, 1.15)
@@ -68,7 +68,7 @@ func setup(data: Dictionary) -> void:
 	skel.add_child(att)
 	hand = Node3D.new()
 	hand.name = "Mano"
-	hand.position = data["hand_r"]
+	hand.position = data.hand_r
 	att.add_child(hand)
 
 
@@ -258,11 +258,15 @@ func _animate() -> void:
 		var shrug := deg_to_rad(7.0) * g_no
 		_rot(AutoRig.B_CLAV_L + step, 0, deg_to_rad(5.0) * cos(_phase - 0.05 * TAU) * amp * free,
 			side * (deg_to_rad(0.8) * puff + shrug))
-		_rot(AutoRig.B_ARM_L + step, arm, twist, side * (deg_to_rad(3.5) * amp * free + shrug) - chest_roll * 0.6)
+		_rot(AutoRig.B_ARM_L + step, arm, twist, side * (deg_to_rad(3.5) * amp * free + shrug - _tuck[k]) - chest_roll * 0.6)
 		_rot(AutoRig.B_FORE_L + step, fore, 0, deg_to_rad(20.0) * sin(_gest_t * 12.0) * g_wave if k == 0 else 0.0)
+	if skel.get_bone_count() > AutoRig.B_COAT:
+		_coat(thigh_x, hip_roll)
 
-	# --- Faldón del abrigo: el muslo que avanza empuja la parte de delante y el que se queda
-	# atrás, la de detrás; el otro lado cuelga y lo sigue solo un poco.
+
+## Faldón del abrigo (solo algunos empleados): el muslo que avanza empuja la parte de delante y el
+## que se queda atrás, la de detrás; el otro lado cuelga y lo sigue solo un poco.
+func _coat(thigh_x: Array, hip_roll: float) -> void:
 	for q in 4:
 		var mine: float = thigh_x[q % 2]
 		var other: float = thigh_x[1 - q % 2]

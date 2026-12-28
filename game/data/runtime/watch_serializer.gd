@@ -11,7 +11,7 @@ static func to_dict(w: WatchInstance) -> Dictionary:
 	return {"uid": w.uid, "model": w.model.resource_path, "auth": w.authenticity,
 		"auth_checked": w.auth_checked, "auth_detected": w.auth_detected, "auth_passed": w.auth_passed,
 		"location": w.location, "price": w.list_price,
-		"rate": w.rate, "beat": w.beat, "regulated": w.regulated, "precision": w.precision,
+		"rate": w.rate, "beat": w.beat, "edition": w.edition, "regulated": w.regulated, "precision": w.precision,
 		"parts": _parts_to_dict(w.parts), "loose": _parts_to_dict(w.loose)}
 
 
@@ -43,6 +43,7 @@ static func from_dict(d) -> WatchInstance:
 	w.auth_detected = d.get("auth_detected", false) == true
 	w.auth_passed = d.get("auth_passed", false) == true
 	w.location = str(d.get("location", "storage"))
+	w.edition = clampi(_int(d.get("edition"), 0), 0, WatchInstance.EDITIONS.size() - 1)
 	w.list_price = max(0, _int(d.get("price"), 0))
 	if d.has("rate"):
 		w.rate = clampf(_float(d.get("rate"), 0.0), -300.0, 300.0)

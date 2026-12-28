@@ -10,7 +10,6 @@ const Pricing = preload("res://scripts/core/pricing.gd")
 const SPEED := 1.4
 const TURN_SPEED := 5.5
 const THINK := 0.6  ## cada cuánto busca qué hacer (s)
-const PERSON_FIT := Vector3(0.6, 1.8, 0.5)
 const CARRY_AT := Vector3(0, 1.17, -0.44)
 ## Dónde espera cada uno si no tiene nada que hacer.
 const IDLE := {"cajero": Vector3(5.45, 0, 1.2), "repositor": Vector3(-1.9, 0, 3.9), "reparador": Vector3(3.4, 0, 4.0)}
@@ -62,7 +61,7 @@ func set_role(p_role: String) -> void:
 	_tag.text = "%s · %s" % [first_name(), Staff.ROLES[role]["name"]]
 	if _rig:
 		_rig.queue_free()
-	_rig = PersonLook.create(Staff.look(id, role), PERSON_FIT)
+	_rig = StaffLook.create(Staff.look(id, role))
 	if _rig:
 		_rig.rotation.y = PI  # el modelo mira a +Z y aquí se camina hacia -Z
 		add_child(_rig)

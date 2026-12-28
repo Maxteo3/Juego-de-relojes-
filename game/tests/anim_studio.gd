@@ -35,9 +35,9 @@ func _run() -> void:
 	out_dir = ProjectSettings.globalize_path("res://").path_join("../fotos_modelos/animacion").simplify_path()
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_build_studio()
-	for id in ["persona_cliente", "persona_vendedor"]:
+	for id in ["persona_mujer_01", "persona_hombre_01"]:
 		var t0 := Time.get_ticks_msec()
-		AutoRig.warm(id, FIT, "person")
+		PersonLook.data(id)
 		print("%s: esqueleto en %d ms" % [id, Time.get_ticks_msec() - t0])
 		# Mapa de huesos, de frente y de lado.
 		await _shot([_bone_map(id)], id + "_huesos_frente", Vector3(0, 0.95, 0), 0.0, 0.05, 3.2)
@@ -127,7 +127,7 @@ func truck_finished() -> void:
 
 ## Persona con la postura y el momento del paso fijos (sin moverse por la escena).
 func _rig(id: String, pose: int, walk: float, phase: float) -> PersonRig:
-	var r := AutoRig.person(id, FIT)
+	var r := PersonLook.create(id)
 	r.frozen = true
 	r.pose = pose
 	r._walk = walk
@@ -141,7 +141,7 @@ func _rig(id: String, pose: int, walk: float, phase: float) -> PersonRig:
 
 ## Copia de la malla coloreada según el hueso que más mueve cada vértice.
 func _bone_map(id: String) -> MeshInstance3D:
-	var r := AutoRig.person(id, FIT)
+	var r := PersonLook.create(id)
 	var src: ArrayMesh = (r.skel.get_node("Malla") as MeshInstance3D).mesh
 	var a: Array = src.surface_get_arrays(0)
 	var ids: PackedInt32Array = a[Mesh.ARRAY_BONES]

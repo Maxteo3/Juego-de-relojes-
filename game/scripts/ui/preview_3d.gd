@@ -123,7 +123,7 @@ func show_person(look: Dictionary, bust := false) -> PersonRig:
 	for c in _pivot.get_children():
 		_pivot.remove_child(c)
 		c.queue_free()
-	var rig := PersonLook.create(look, Vector3(0.6, 1.8, 0.5))
+	var rig := StaffLook.create(look)
 	if rig == null:
 		return null
 	_pivot.add_child(rig)

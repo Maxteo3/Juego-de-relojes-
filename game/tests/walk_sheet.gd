@@ -49,8 +49,8 @@ func _run() -> void:
 	vp.add_child(cam)
 	var dir := ProjectSettings.globalize_path("res://").path_join("../fotos_modelos/andar").simplify_path()
 	DirAccess.make_dir_recursive_absolute(dir)
-	for id in ["persona_cliente", "persona_vendedor"]:
-		var r := AutoRig.person(id, FIT)
+	for id in ["persona_mujer_01", "persona_hombre_01"]:
+		var r := PersonLook.create(id)
 		vp.add_child(r)
 		r.set_process(false)
 		r._seed = 1.0

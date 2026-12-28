@@ -116,6 +116,7 @@ func _ready() -> void:
 	_restore_world()
 	_rebuild_nav()
 	CustomerScript.warm_models()
+	StaffLook.warm()
 	TruckRig.warm()
 	WatchDisplay.warm(WatchDisplay.NEW_WATCHES.keys() + ["diver_1968", "dress_1975", "field_1962"])
 	AutoRig.warm("mueble_plant", Vector3(0.5, 1.3, 0.5), "plant")
@@ -183,7 +184,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _panels() -> Array:
-	return [computer_ui, cash, card, auth, seller_ui, used_case_ui, price_ui, summary_ui]
+	return [computer_ui, cash, card, auth, seller_ui, job_ui, used_case_ui, price_ui, summary_ui]
 
 
 func _any_panel_open() -> bool:
@@ -947,6 +948,8 @@ func _show_summary() -> void:
 func _start_next_day() -> void:
 	GameState.next_day()
 	var msgs: Array = GameState.process_complaints() + GameState.process_jobs() + GameState.pay_wages()
+	if GameState.auction_error() == "":
+		msgs.append("Hoy hay subasta: entra desde el ordenador.")
 	_collect_state()
 	GameState.save_game()
 	phase = Phase.PREP
