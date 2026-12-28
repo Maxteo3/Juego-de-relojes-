@@ -3,12 +3,14 @@ extends "res://scripts/ui/panel_base.gd"
 ## Ojo: puede ser una réplica. Sin buenas herramientas no siempre se nota.
 
 const Pricing = preload("res://scripts/core/pricing.gd")
+const Preview = preload("res://scripts/ui/preview_3d.gd")
 const MAX_COUNTERS := 3
 
 ## Llevar el reloj al puesto de autenticidad (la ventana se esconde y vuelve con resume()).
 signal to_station(w: WatchInstance)
 
 var customer = null
+var preview  ## el reloj que ofrece, en 3D
 var _info: Label
 var _auth: Label
 var _reply: Label
@@ -21,10 +23,27 @@ var _checked_now := false
 
 
 func _ready() -> void:
-	build("Un cliente quiere venderte un reloj", Vector2(660, 470))
-	_info = label(body, "", 18)
+	build("Un cliente quiere venderte un reloj", Vector2(780, 520))
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 18)
+	body.add_child(top)
+	var frame := PanelContainer.new()
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.17, 0.19, 0.24)
+	back.set_corner_radius_all(8)
+	frame.add_theme_stylebox_override("panel", back)
+	top.add_child(frame)
+	preview = Preview.new()
+	preview.spin = true
+	preview.setup(Vector2(270, 230))
+	frame.add_child(preview)
+	var facts := VBoxContainer.new()
+	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	facts.add_theme_constant_override("separation", 10)
+	top.add_child(facts)
+	_info = label(facts, "", 18)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_auth = label(body, "", 16)
+	_auth = label(facts, "", 16)
 	_auth.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_check_btn = Button.new()
 	_check_btn.pressed.connect(check)
@@ -73,6 +92,7 @@ func open_for(c) -> void:
 	c.start_checkout()
 	var asking: int = c.offer["asking"]
 	_offer_spin.value = roundi(asking * 0.75 / 100.0)
+	preview.show_watch(watch().model_key())
 	_refresh()
 	open_panel()
 
@@ -102,7 +122,9 @@ func _refresh() -> void:
 	_auth.text = "Autenticidad: " + Authenticity.status_text(w)
 	_auth.modulate = Color(1, 0.5, 0.4) if w.auth_detected else Color(1, 1, 1, 0.85)
 	_buy_btn.text = "Comprar por %s" % Pricing.format_money(asking)
-	_buy_btn.disabled = GameState.money < asking
+	var full := GameState.safe_free() <= 0
+	_buy_btn.disabled = GameState.money < asking or full
+	_buy_btn.tooltip_text = GameState.SAFE_FULL if full else ""
 	var left := MAX_COUNTERS - int(customer.offer["counters"])
 	_counter_btn.disabled = left <= 0
 	_counter_btn.text = "Contraofertar (%d)" % left
@@ -170,6 +192,9 @@ func _on_counter_pressed() -> void:
 func counter(cents: int) -> bool:
 	if customer == null:
 		return false
+	if GameState.safe_free() <= 0:
+		_reply.text = GameState.SAFE_FULL
+		return false
 	var asking: int = customer.offer["asking"]
 	if cents >= asking:
 		return buy()
@@ -189,6 +214,9 @@ func counter(cents: int) -> bool:
 
 func buy() -> bool:
 	if customer == null:
+		return false
+	if GameState.safe_free() <= 0:
+		_reply.text = GameState.SAFE_FULL
 		return false
 	var asking: int = customer.offer["asking"]
 	if not GameState.spend(asking):

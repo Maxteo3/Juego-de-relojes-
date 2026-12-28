@@ -1,0 +1,206 @@
+extends "res://scripts/world/counter_view.gd"
+## Con la caja fuerte abierta: se ven tus relojes usados en los estantes y, a la derecha, el que elijas
+## de cerca, con sus datos, y la mejora siguiente.
+
+const Kit = preload("res://scripts/ui/ui_kit.gd")
+const Preview = preload("res://scripts/ui/preview_3d.gd")
+const PANEL_W := 460.0
+
+var selected := 0
+var safe
+var _list: Array = []
+var _panel: PanelContainer
+var _title: Label
+var _preview
+var _name: Label
+var _facts: Label
+var _nav: HBoxContainer
+var _to_case: Button
+var _next: Label
+var _upgrade: Button
+var _msg: Label
+var _marker: Node3D
+
+
+func _ready() -> void:
+	super()
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_panel = PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.1, 0.11, 0.14, 0.96)
+	style.set_corner_radius_all(10)
+	style.set_content_margin_all(16)
+	_panel.add_theme_stylebox_override("panel", style)
+	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_panel.offset_left = -PANEL_W - 16
+	_panel.offset_right = -16
+	_panel.offset_top = 16
+	_panel.offset_bottom = -16
+	_panel.visible = false
+	layer.add_child(_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	_panel.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	_title = Kit.label(head, "", 19)
+	_title.clip_text = true
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Kit.button(head, "Cerrar (Esc)", close_panel)
+	_preview = Preview.new()
+	_preview.spin = true
+	_preview.setup(Vector2(PANEL_W - 32, 230))
+	v.add_child(_preview)
+	_name = _wrap(v, 19, Color.WHITE)
+	_facts = _wrap(v, 15, Color(1, 1, 1, 0.8))
+	_nav = HBoxContainer.new()
+	_nav.add_theme_constant_override("separation", 8)
+	v.add_child(_nav)
+	Kit.button(_nav, "Anterior", step.bind(-1))
+	Kit.button(_nav, "Siguiente", step.bind(1))
+	_to_case = Kit.button(_nav, "Poner en la vitrina", put_in_case)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(gap)
+	v.add_child(HSeparator.new())
+	_next = _wrap(v, 15, Color(1, 0.9, 0.65))
+	_upgrade = Kit.button(v, "", upgrade)
+	_upgrade.custom_minimum_size.y = 40
+	_msg = _wrap(v, 14, Color(0.6, 1, 0.7))
+	var k := ShapeKit.new()  # marco dorado del elegido
+	k.rod("luz", [Vector3(-0.055, 0.004, 0.06), Vector3(0.055, 0.004, 0.06)], 0.0035, Color(1.0, 0.8, 0.3), 8)
+	_marker = Node3D.new()
+	add_child(_marker)
+	k.build(_marker)
+	_marker.visible = false
+
+
+func _wrap(parent: Node, px: int, color: Color) -> Label:
+	var l := Kit.label(parent, "", px, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+func open_for(p_safe) -> void:
+	safe = p_safe
+	active = true
+	stage = "estantes"
+	_cam.global_transform = store.player.camera.global_transform
+	_cam.fov = store.player.camera.fov
+	_cam.make_current()
+	store.hud._cross.visible = false
+	_msg.text = ""
+	_panel.visible = true
+	_reload()
+	safe.swing(true)
+
+
+## Vuelve a llenar los estantes (al abrir, al sacar un reloj o al mejorarla).
+func _reload() -> void:
+	_list = GameState.storage_watches()
+	safe.fill(_list)
+	for c in _clicks:
+		c["node"].queue_free()
+	_clicks.clear()
+	for i in safe.watches.size():
+		var n := Node3D.new()
+		add_child(n)
+		n.global_transform = Transform3D(safe.global_basis * Basis(Vector3.RIGHT, PI / 2.0), safe.to_global(safe.slots[i] + Vector3(0, 0.05, 0.03)))
+		_clicks.append({"node": n, "half": Vector2(0.06, 0.07), "call": select.bind(i), "stage": "estantes", "lift": false})
+	var s: Vector3 = safe.size()
+	var mid: float = safe._def["stand"] + s.y / 2.0
+	var far := maxf(s.y * 1.25, s.x * 1.35) + 0.35
+	var side := far * 0.3  # sitio para el panel
+	_move_camera(safe.to_global(Vector3(side, mid + 0.18, s.z + far)), safe.to_global(Vector3(side, mid, s.z)), 48.0)
+	select(clampi(selected, 0, maxi(_list.size() - 1, 0)))
+
+
+func select(i: int) -> void:
+	selected = i
+	_refresh()
+
+
+func step(d: int) -> void:
+	if not _list.is_empty():
+		select(posmod(selected + d, _list.size()))
+
+
+func current() -> WatchInstance:
+	return _list[selected] if selected < _list.size() else null
+
+
+func _refresh() -> void:
+	var d := GameState.safe_def()
+	_title.text = "%s · %d de %d" % [d["name"], _list.size(), d["slots"]]
+	var w := current()
+	_preview.visible = w != null
+	_marker.visible = w != null and selected < safe.watches.size()
+	_nav.visible = w != null
+	if w:
+		_preview.show_watch(w.model_key())
+		if _marker.visible:
+			_marker.global_transform = Transform3D(safe.global_basis, safe.to_global(safe.slots[selected]))
+		_name.text = w.display_name()
+		var state := "Funciona" if w.is_running() else ("Le faltan piezas" if not w.is_complete() else "No funciona")
+		_facts.text = "%s%s\nAutenticidad: %s\nVale aprox. %s\nTu precio de venta: %s" % [state, " · En el banco de relojero" if w.location == "bench" else "",
+			Authenticity.status_text(w), Pricing.format_money(Valuation.estimate(w)), Pricing.format_money(w.list_price)]
+		var why := _case_error(w)
+		_to_case.disabled = why != ""
+		_to_case.tooltip_text = why
+	else:
+		_name.text = "Está vacía"
+		_facts.text = "Aquí se guardan los relojes usados que compras a vendedores, en lotes y en subastas."
+	var n := GameState.next_safe()
+	_upgrade.visible = not n.is_empty()
+	if n.is_empty():
+		_next.text = "Es la caja fuerte más grande."
+		return
+	var err := GameState.safe_error()
+	_next.text = "Mejora: %s, para %d relojes%s" % [n["name"], n["slots"], ". %s." % err if err != "" else ""]
+	_upgrade.text = "Mejorar por %s" % Pricing.format_money(int(n["cost"]))
+	_upgrade.disabled = err != ""
+
+
+## Vitrina de ocasión con sitio (null si no hay).
+func _free_case():
+	for c in store.used_cases():
+		if c.visible and c.free_slot() >= 0:
+			return c
+	return null
+
+
+func _case_error(w: WatchInstance) -> String:
+	if not w.is_complete():
+		return "Le faltan piezas: móntalo en el banco"
+	return "" if _free_case() else "No hay sitio en una vitrina de ocasión"
+
+
+func put_in_case() -> void:
+	var w := current()
+	if w == null or _case_error(w) != "":
+		return
+	var c = _free_case()
+	c.place(w, c.free_slot())
+	GameState.inventory_changed.emit()
+	_msg.text = "%s está en la vitrina." % w.display_name()
+	_reload()
+
+
+func upgrade() -> void:
+	if not GameState.upgrade_safe():
+		return
+	safe.sync_level()
+	store._rebuild_nav()
+	_msg.text = "¡Caja fuerte nueva!"
+	_reload()
+	safe.swing(true)
+
+
+func close_panel() -> void:
+	if not active:
+		return
+	_panel.visible = false
+	_marker.visible = false
+	safe.swing(false)
+	_leave()

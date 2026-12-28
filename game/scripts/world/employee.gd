@@ -259,12 +259,14 @@ func _stocker(delta: float) -> void:
 		_place_stock(delta)
 		return
 	if _target:
-		if not _box_free(_target) or _case_for(_target.watch_id) == null:
+		if not _box_free(_target) or (_case_for(_target.watch_id) == null and not _to_store(_target)):
 			_target = null
 			return
 		var at: Vector3 = _target.resting()
 		# Se para al lado de la caja, no encima.
 		var from := Vector3(clampf(at.x + 0.6, -5.0, -0.6), 0, at.z)
+		if at.z < 5.0:  # dentro: delante de la caja o del estante
+			from = Vector3(at.x, 0, at.z + 0.75)
 		if _go_to(from):
 			_face_to(at)
 			_timer -= delta
@@ -273,10 +275,20 @@ func _stocker(delta: float) -> void:
 		return
 	if not _every(delta):
 		return
+	var best := -INF
 	for b in get_tree().get_nodes_in_group("boxes"):
-		if _box_free(b) and _case_for(b.watch_id) != null:
-			if _target == null or b.global_position.y > _target.global_position.y + 0.2:  # primero las de arriba
-				_target = b
+		if not _box_free(b):
+			continue
+		# Primero reponer, con lo que hay en la calle antes que con lo guardado; después, guardar.
+		var score := -INF
+		if _case_for(b.watch_id) != null:
+			score = 100.0 if b.shelf < 0 else 50.0
+		elif _to_store(b):
+			score = 0.0
+		score += b.global_position.y if b.shelf < 0 else 0.0  # las de arriba del montón
+		if score > best:
+			best = score
+			_target = b
 	if _target:
 		_timer = 0.5
 		status = "Buscando una caja"
@@ -284,6 +296,11 @@ func _stocker(delta: float) -> void:
 	status = "Todo repuesto"
 	if _go_to(IDLE["repositor"]):
 		_face_to(Vector3(-2, 0, -3))
+
+
+## ¿Hay que llevarla al almacén? Las que esperan en la zona de entrega, si queda un estante libre.
+func _to_store(b) -> bool:
+	return b.shelf < 0 and b.resting().z > 5.0 and store.free_shelf() >= 0
 
 
 func _box_free(b) -> bool:
@@ -322,8 +339,15 @@ func _place_stock(delta: float) -> void:
 		return
 	if not is_instance_valid(_case) or not _case.can_accept(box.watch_id) or not _case.visible:
 		_case = _case_for(box.watch_id)
-		if _case == null:  # no cabe nada más: devuelve la caja a su sitio
-			status = "Guardando lo que sobra"
+		if _case == null:  # no cabe nada más: al almacén o, si está lleno, a la calle
+			var free: int = store.free_shelf()
+			status = "Guardando en el almacén" if free >= 0 else "Guardando lo que sobra"
+			if free >= 0:
+				var at: Vector3 = store.shelf_at(free)
+				if _go_to(Vector3(at.x, 0, at.z + 0.75)):
+					store.shelve(box, free)
+					box = null
+				return
 			if _go_to(store.door_outside + Vector3(-1.2, 0, 0.3)):
 				store.put_down_box(box)
 				box = null

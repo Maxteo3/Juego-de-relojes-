@@ -48,7 +48,10 @@ var equipment: Array = []
 ## Instantánea de los muebles colocados: [{"uid","type","x","z","rot", "stock_id"?, "stock_count"?}]
 var furniture: Array = []
 var expansion: int = 0
-## Cajas sin abrir: [{"id": String, "count": int}]
+## Mejora de la caja fuerte (índice en Furn.SAFES).
+var safe_level: int = 0
+## Cajas sin abrir: [{"id", "count"}] y dónde están: "shelf" (hueco del almacén) o "x", "y", "z", "rot"
+## (sin nada de eso, en la zona de entrega).
 var boxes: Array = []
 ## Relojes de segunda mano que tienes (WatchInstance).
 var used_inventory: Array = []
@@ -82,6 +85,7 @@ func reset() -> void:
 	equipment = []
 	furniture = DEFAULT_FURNITURE.duplicate(true)
 	expansion = 0
+	safe_level = 0
 	boxes = []
 	used_inventory = []
 	complaints = []
@@ -318,11 +322,52 @@ func buy_expansion() -> bool:
 	return true
 
 
+# ---------- Caja fuerte ----------
+
+const SAFE_FULL := "La caja fuerte está llena: mejórala, o vende algún reloj usado."
+
+
+func safe_def() -> Dictionary:
+	return Furn.SAFES[safe_level]
+
+
+## La mejora siguiente ({} si ya es la más grande).
+func next_safe() -> Dictionary:
+	return Furn.SAFES[safe_level + 1] if safe_level + 1 < Furn.SAFES.size() else {}
+
+
+## Cuántos relojes usados más caben (los de las vitrinas no cuentan).
+func safe_free() -> int:
+	return maxi(0, int(safe_def()["slots"]) - storage_watches().size())
+
+
+func safe_error() -> String:
+	var n := next_safe()
+	if n.is_empty():
+		return "Ya tienes la más grande"
+	if level() < int(n["level"]):
+		return "Requiere nivel %d" % int(n["level"])
+	if money < int(n["cost"]):
+		return "Dinero insuficiente"
+	return ""
+
+
+func upgrade_safe() -> bool:
+	if safe_error() != "":
+		return false
+	spend(int(next_safe()["cost"]))
+	safe_level += 1
+	inventory_changed.emit()
+	return true
+
+
 # ---------- Relojes usados ----------
 
 func lot_error() -> String:
 	if not has_workbench():
 		return "Necesitas un banco de relojero"
+	if safe_free() <= 0:
+		return SAFE_FULL
 	if money < LOT_COST:
 		return "Dinero insuficiente"
 	return ""
@@ -711,7 +756,7 @@ func to_dict() -> Dictionary:
 		"licenses": licenses, "equipment": equipment, "furniture": furniture,
 		"expansion": expansion, "boxes": boxes, "used": used, "complaints": complaints,
 		"next_uid": next_uid, "jobs": jobs.map(func(j): return Jobs.to_dict(j)), "staff": staff,
-		"design": design, "styles": styles, "store_name": store_name, "auction": _auction_to_dict()}
+		"design": design, "styles": styles, "store_name": store_name, "auction": _auction_to_dict(), "safe": safe_level}
 
 
 func save_game(path: String = SAVE_PATH) -> bool:
@@ -759,6 +804,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			licenses.append("kronel_basic")
 		equipment = _clean_ids(data.get("equipment", []), func(id): return not Furn.get_equipment(id).is_empty())
 		expansion = clampi(_to_int(data.get("expansion"), 0), 0, Furn.EXPANSIONS.size())
+		safe_level = clampi(_to_int(data.get("safe"), 0), 0, Furn.SAFES.size() - 1)
 		furniture = _clean_furniture(data.get("furniture", []))
 		next_uid = max(_to_int(data.get("next_uid"), 3), 3)
 		for f in furniture:
@@ -855,7 +901,13 @@ static func _clean_boxes(raw) -> Array:
 			var id := str(e.get("id", ""))
 			var c := _to_int(e.get("count"), 0)
 			if not Catalog.get_watch(id).is_empty() and c > 0:
-				out.append({"id": id, "count": c})
+				var b := {"id": id, "count": c}
+				if _to_int(e.get("shelf"), -1) >= 0:
+					b["shelf"] = int(e["shelf"])
+				elif ["x", "y", "z", "rot"].all(func(k): return e.get(k) is float or e.get(k) is int):
+					for k in ["x", "y", "z", "rot"]:
+						b[k] = clampf(float(e[k]), -40.0, 40.0)
+				out.append(b)
 	return out
 
 
@@ -875,7 +927,7 @@ static func _clean_furniture(raw) -> Array:
 		seen[uid] = true
 		var entry := {"uid": uid, "type": type,
 			"x": clampf(_to_float(e.get("x"), 0.0), -6.0, 6.0),
-			"z": clampf(_to_float(e.get("z"), 0.0), -16.0, 5.0),
+			"z": clampf(_to_float(e.get("z"), 0.0), -21.0, 5.0),
 			"rot": posmod(_to_int(e.get("rot"), 0), 4)}
 		var sid := str(e.get("stock_id", ""))
 		var sc := _to_int(e.get("stock_count"), 0)

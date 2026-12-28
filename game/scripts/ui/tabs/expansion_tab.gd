@@ -29,6 +29,13 @@ func refresh() -> void:
 		c.queue_free()
 	# Plano: el fondo arriba, la fachada abajo
 	Kit.label(_plan, "Plano del local", 18, Color(0.7, 0.85, 1.0))
+	var back := HBoxContainer.new()
+	back.add_theme_constant_override("separation", 3)
+	_plan.add_child(back)
+	for t in ["Almacén", "Oficina"]:
+		var room := Kit.card(back, Color(0.17, 0.26, 0.36))
+		room.custom_minimum_size = Vector2(138.5, 60)
+		Kit.label(room, t, 15)
 	for i in range(Furn.EXPANSIONS.size() - 1, -1, -1):
 		var e: Dictionary = Furn.EXPANSIONS[i]
 		var owned := GameState.expansion > i
@@ -36,12 +43,12 @@ func refresh() -> void:
 		var bg := Color(0.2, 0.35, 0.25) if owned else (Color(0.25, 0.23, 0.15) if next else Color(0.14, 0.14, 0.16))
 		var border := Color(0.95, 0.75, 0.25) if next else Color(0, 0, 0, 0)
 		var block := Kit.card(_plan, bg, border)
-		block.custom_minimum_size = Vector2(280, 80)
+		block.custom_minimum_size = Vector2(280, 66)
 		Kit.label(block, "%s\n%s" % [e["name"], "Comprada" if owned else ("Disponible a nivel %d" % int(e["level"]))], 15,
 			Color.WHITE if owned or next else Color(0.6, 0.6, 0.6))
 	var base := Kit.card(_plan, Color(0.2, 0.35, 0.25))
 	base.custom_minimum_size = Vector2(280, 100)
-	Kit.label(base, "Local inicial (12 × 10 m)", 15)
+	Kit.label(base, "Salón inicial (12 × 10 m)", 15)
 	Kit.label(_plan, "(abajo: puerta y calle)", 14, Color(1, 1, 1, 0.6))
 	# Información y compra
 	Kit.label(_info, "Ampliar la tienda", 22, Color(0.7, 0.85, 1.0))

@@ -8,7 +8,7 @@ Simulador de relojería en primera persona, hecho con Godot 4.8.
   `.\Godot_v4.8-stable_win64.exe --path game`
 
 ## Cómo se juega un día
-1. Ve al **ORDENADOR** (a la derecha) y pulsa E. Tiene nueve pantallas:
+1. Ve al **ORDENADOR**, en la **oficina** (puerta de la derecha, al fondo), y pulsa E. Tiene nueve pantallas:
    - **Pedidos y precios:** pide cajas de las marcas con licencia, ajusta precios y compra lotes de relojes usados.
    - **Encargos:** los relojes que te dejaron para arreglar, con su plazo.
    - **Subastas:** relojes usados y ediciones especiales, día por medio.
@@ -61,6 +61,25 @@ La gente, los sueldos y las reglas están en `game/scripts/core/staff.gd`; los u
 ## Cajas de reparto
 Cada caja va impresa como la web de su marca (colores, letras, lema y reloj). Los dibujos están en
 `game/assets/textures/cajas` y los crea `game/tools/crear_cajas.gd` (con ventana) a partir de `brand_sites.gd`.
+
+## Las tres partes de la tienda
+- **Salón:** donde entran los clientes, con las vitrinas y la caja. Es lo que crece con las ampliaciones.
+- **Oficina** (puerta marrón): el ordenador y la **caja fuerte**, donde quedan los relojes usados que compras.
+  Ábrela con E para verlos, elegir uno, pasarlo a una vitrina de ocasión o mejorarla. Llena, no puedes comprar más.
+- **Almacén** (puerta azul): 27 huecos en las estanterías para guardar cajas **con sus relojes dentro** (E con la
+  caja en brazos), y suelo libre. Las cajas se guardan donde las dejes. El repositor lleva ahí lo que sobra y lo
+  trae cuando falta en las vitrinas.
+
+En la oficina y en el almacén caben el banco, el puesto de autenticidad y la decoración, pero no las vitrinas.
+Todo se arma en `game/scripts/world/back_rooms.gd` y `store_shell.gd`.
+
+| Caja fuerte | Nivel | Relojes | Precio |
+|---|---|---|---|
+| Pequeña | 1 | 6 | viene con la tienda |
+| De oficina | 4 | 12 | 400 € |
+| De joyería | 8 | 20 | 1500 € |
+| Blindada | 12 | 32 | 4500 € |
+| Cámara acorazada | 16 | 48 | 12 000 € |
 
 ## Remodelar
 En el ordenador, pantalla **Remodelar**, eliges paredes, pisos, luz, fachada y letrero. Al pulsar un estilo lo
@@ -330,6 +349,7 @@ Para ver láminas de todo: `tests/object_studio.gd -- herramientas`, `-- interio
 .\Godot_v4.8-stable_win64.exe --headless --fixed-fps 30 --path game -s res://tests/staff_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/auth_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/box_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --fixed-fps 60 --path game -s res://tests/rooms_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/remodel_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/door_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --fixed-fps 30 --path game -s res://tests/crowd_test.gd

@@ -19,6 +19,7 @@ static var _mats := {}
 var watch_id := ""
 var count := 0
 var spot := Vector3.INF  ## dónde va a caer (INF: ya está quieta)
+var shelf := -1  ## hueco de las estanterías del almacén (-1: en el suelo o en brazos)
 var _fall: Tween
 var _vis: Node3D  # lo que se ve: rebota al caer sin mover la colisión
 
@@ -161,7 +162,18 @@ func resting() -> Vector3:
 	return spot if spot.is_finite() else position
 
 
+## Termina de caer de golpe.
+func stay() -> void:
+	if _fall:
+		_fall.kill()
+	if spot.is_finite():
+		position = spot
+	spot = Vector3.INF
+
+
 func set_held(held: bool) -> void:
+	if held:
+		shelf = -1
 	collision_layer = 0 if held else 1
 	if held and _fall:
 		_fall.kill()
@@ -205,9 +217,18 @@ func vanish() -> void:
 
 func get_prompt(player) -> String:
 	if player.held_box:
-		return ""
+		return _rack().get_prompt(player) if shelf >= 0 else ""
 	return "E: Coger · %s x%d" % [Catalog.watch_name(watch_id), count]
 
 
 func interact(player) -> void:
-	player.pick_up(self)
+	if player.held_box and shelf >= 0:
+		_rack().interact(player)
+	else:
+		player.pick_up(self)
+
+
+## La estantería en la que está.
+func _rack():
+	var racks: Array = get_parent().back_rooms.racks
+	return racks[shelf / racks[0].SLOTS]

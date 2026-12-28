@@ -151,6 +151,15 @@ func drop_box() -> void:
 	box.fall_to(at["pos"] + Vector3(0, 0.45, 0), at["pos"], 0.0, 0.2)
 
 
+## Suelta la caja en manos de quien llama (para guardarla en un estante).
+func give_box() -> Node:
+	var box := held_box
+	held_box = null
+	if _pick_tw:
+		_pick_tw.kill()
+	return box
+
+
 ## La caja vacía se destruye sola; el jugador deja de llevarla.
 func release_box(box: Node) -> void:
 	if held_box == box:

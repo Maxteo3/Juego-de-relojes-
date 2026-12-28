@@ -62,6 +62,17 @@ const EXPANSIONS: Array = [
 ]
 
 
+## La caja fuerte de la oficina. La primera viene con la tienda; cada mejora reemplaza a la anterior.
+## "size": ancho, alto y fondo · "stand": alto del mueble en el que se apoya.
+const SAFES: Array = [
+	{"name": "Caja fuerte pequeña", "level": 1, "cost": 0, "slots": 6, "cols": 3, "size": [0.62, 0.6, 0.5], "stand": 0.55, "color": Color(0.33, 0.36, 0.39), "velvet": Color(0.16, 0.2, 0.3), "gold": false},
+	{"name": "Caja fuerte de oficina", "level": 4, "cost": 40000, "slots": 12, "cols": 4, "size": [0.8, 0.85, 0.55], "stand": 0.4, "color": Color(0.2, 0.27, 0.24), "velvet": Color(0.12, 0.27, 0.2), "gold": false},
+	{"name": "Caja fuerte de joyería", "level": 8, "cost": 150000, "slots": 20, "cols": 5, "size": [1.0, 1.15, 0.55], "stand": 0.2, "color": Color(0.13, 0.18, 0.3), "velvet": Color(0.36, 0.1, 0.14), "gold": true},
+	{"name": "Caja fuerte blindada", "level": 12, "cost": 450000, "slots": 32, "cols": 8, "size": [1.4, 1.3, 0.6], "stand": 0.0, "color": Color(0.11, 0.11, 0.13), "velvet": Color(0.1, 0.25, 0.2), "gold": true},
+	{"name": "Cámara acorazada", "level": 16, "cost": 1200000, "slots": 48, "cols": 8, "size": [1.5, 2.0, 0.65], "stand": 0.0, "color": Color(0.55, 0.57, 0.6), "velvet": Color(0.18, 0.1, 0.26), "gold": true},
+]
+
+
 static func get_def(id: String) -> Dictionary:
 	for f in FURNITURE:
 		if f["id"] == id:

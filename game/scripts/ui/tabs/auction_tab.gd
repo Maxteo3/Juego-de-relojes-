@@ -108,6 +108,11 @@ func start_lot() -> void:
 		_between = false
 		refresh()
 		return
+	if GameState.safe_free() <= 0:
+		message.emit(GameState.SAFE_FULL)
+		_between = false
+		refresh()
+		return
 	var i := int(a["next"])
 	GameState.auction["next"] = i + 1
 	var w: WatchInstance = a["lots"][i]
@@ -245,7 +250,7 @@ func _finish() -> void:
 	_between = true
 	if game.leader == Auction.PLAYER:
 		var xp := GameState.win_lot(game.watch, game.price)
-		_say("¡Es tuyo por %s! +%d XP. Está en el banco y en tus relojes usados." % [Pricing.format_money(game.price), xp])
+		_say("¡Es tuyo por %s! +%d XP. Está en tu caja fuerte." % [Pricing.format_money(game.price), xp])
 		sfx.play_sfx("reveal")
 		message.emit("Ganaste la subasta: %s por %s." % [game.watch.display_name(), Pricing.format_money(game.price)])
 	elif game.leader == Auction.NOBODY:

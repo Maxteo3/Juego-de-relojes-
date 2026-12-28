@@ -26,7 +26,7 @@ static func for_level(n: int) -> Array:
 	for w in Catalog.WATCHES:
 		if int(w["license_level"]) == n:
 			out.append("Licencia %s" % w["name"])
-	for d in Furn.FURNITURE + Furn.EQUIPMENT + Furn.EXPANSIONS:
+	for d in Furn.FURNITURE + Furn.EQUIPMENT + Furn.EXPANSIONS + Furn.SAFES.slice(1):
 		if int(d["level"]) == n:
 			out.append(String(d["name"]))
 	for p in Staff.PEOPLE:

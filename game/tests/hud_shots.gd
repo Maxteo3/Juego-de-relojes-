@@ -34,7 +34,7 @@ func _run() -> void:
 	await _shot("1_nada")
 	_look(Vector3(-2.0, 0.1, -0.4), c.global_position + Vector3(0, 0.8, 0))
 	await _shot("2_vitrina")
-	_look(Vector3(3.7, 0.1, -1.8), Vector3(5.4, 0.8, -1.8))
+	_look(Vector3(3.0, 0.1, -8.2), Vector3(3.0, 0.9, -9.45))
 	await _shot("3_ordenador")
 	var b = main._make_box("kronel_basic", 3)
 	_look(b.position + Vector3(0, 0.1 - b.position.y, 1.2), b.position)
