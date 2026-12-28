@@ -8,9 +8,10 @@ Simulador de relojería en primera persona, hecho con Godot 4.8.
   `.\Godot_v4.8-stable_win64.exe --path game`
 
 ## Cómo se juega un día
-1. Ve al **ORDENADOR** (a la derecha) y pulsa E. Tiene seis pantallas:
+1. Ve al **ORDENADOR** (a la derecha) y pulsa E. Tiene siete pantallas:
    - **Pedidos y precios:** pide cajas de las marcas con licencia, ajusta precios y compra lotes de relojes usados.
    - **Encargos:** los relojes que te dejaron para arreglar, con su plazo.
+   - **Subastas:** relojes usados y ediciones especiales, día por medio.
    - **Licencias:** cada marca de reloj necesita su licencia. Las marcas caras piden más nivel.
    - **Muebles y equipo:** vitrinas, banco de relojero, decoración y herramientas de autenticidad.
      Todo se desbloquea por nivel y los muebles se compran **tantas veces como quieras**.
@@ -44,17 +45,17 @@ llega más gente y con menos paciencia. La lista completa está en el ordenador,
 | 4 | Cronocomparador, banco para clientes, licencia de Lumea |
 | 5 | Vitrina mediana (8), ampliación 1, encargos con 2 pedidos |
 | 6 | Kit de autenticidad, licencia de Atria |
-| 7 | Vitrina de pared (12), lámpara de pie |
+| 7 | Vitrina de pared (12), lámpara de pie, **subastas** |
 | 8 | Licencia de Corvane, 3 encargos a la vez |
 | 9 | Publicidad en el barrio (llega más gente) |
 | 10 | Licencia de Solenne, encargos con 3 pedidos |
 | 11 | Ampliación 2, reloj de pie |
-| 12 | Licencia de Ondara |
+| 12 | Licencia de Ondara, subastas con 4 lotes |
 | 13 | Isla de lujo (los clientes pagan un 15 % más) |
 | 14 | Analizador de calibre, sofá |
 | 15 | Licencia de Maréva, 4 encargos a la vez |
 | 16 | Acuerdo mayorista (cajas un 10 % más baratas), encargos con 4 pedidos |
-| 17 | Licencia de Haldric |
+| 17 | Licencia de Haldric, subastas con 5 lotes |
 | 18 | Diploma de maestro relojero (los encargos pagan un 25 % más) |
 | 19 | Licencia de Astrelle |
 | 20 | Licencia de Obrion |
@@ -68,6 +69,15 @@ piden, el plazo y lo que pagan. Aparece en el banco (**C**, elegir reloj), donde
 Al terminar, entrégalo ahí mismo o en el ordenador, pantalla **Encargos**. Si se pasa el plazo, el cliente
 se lo lleva sin pagar y pierdes experiencia.
 
+## Subastas
+Desde el nivel 7, día por medio, en el ordenador. Antes de empezar puedes **revisar** un lote (dos con el kit
+de autenticidad, tres con el analizador): dice si es réplica y si tiene algo roto. Después se subastan uno por uno:
+- **Espacio** puja; la **puja fuerte** sube cuatro pasos de golpe y puede asustar a los rivales prudentes.
+- Cada rival tiene su carácter y un límite secreto. Mira su ánimo: "Duda mucho" quiere decir que está por irse.
+- Las ediciones especiales (primera serie, numerada, prototipo) solo salen aquí y valen de 1,6 a 4 veces más.
+
+Las reglas y los rivales están en `game/scripts/core/auction.gd`.
+
 ## Ajustar la marcha (minijuego)
 Con el **cronocomparador** (nivel 4), pulsa **T** en el banco con un reloj que ande. El papel dibuja el tic-tac:
 - Líneas torcidas = adelanta o atrasa: enderézalas con **A / D**.
@@ -77,9 +87,18 @@ Con el **cronocomparador** (nivel 4), pulsa **T** en el banco con un reloj que a
 Si cambias el movimiento, hay que ajustarlo otra vez.
 
 ## Clientes
-Cada cliente sale distinto: ropa, rayas, pelo, piel, barba, altura, contextura y accesorios (lentes, gorro,
-visera, bufanda). Los colores y las probabilidades están en `game/scripts/world/person_look.gd`. Si cambias
-un modelo de persona, vuelve a hornear sus zonas con `tools/crear_mascaras_personas.py`.
+Hay **20 personas distintas** (10 mujeres y 10 hombres), cada una con su propio modelo. Salen al azar y
+nadie se repite hasta que pasaron otras 12. La lista y la altura de cada una están en
+`game/scripts/world/person_look.gd`.
+
+Para agregar o cambiar una persona: deja su modelo en `modelos_ia/` como `persona_<nombre>.glb`, conviértelo con
+`tools/preparar_modelos.ps1 -Triangulos 30000`, añádela a la lista y prepárale el esqueleto con
+`Godot --headless --path game -s res://tests/bake_people.gd -- <desde> <hasta>` (unos 10 s por persona; queda en
+`game/assets/people/`). Si una mano sale mal separada, los retoques a mano están en `TUNE`, en `person_bake.gd`.
+
+## Créditos que hay que poner al publicar
+Los modelos 3D hechos con el plan gratis de Triverse llevan licencia **CC BY 4.0**: se pueden vender dentro del
+juego, pero hay que nombrar a Triverse y la licencia en los créditos.
 
 ## Colocar muebles
 Al comprar un mueble aparece una silueta: **verde** = cabe, **roja** = no cabe.
@@ -153,7 +172,7 @@ Si falta un modelo, el juego usa el de siempre. Necesita Node (ya instalado).
 | `herramienta_cleaner.glb`, `herramienta_polisher.glb`, `herramienta_oiler.glb` | Limpiador, pulidora, aceitera | falta |
 | `camion.glb`, `caja_pedido.glb` | Camión de reparto y caja de pedido | ✔ hecho |
 | `mostrador_caja.glb`, `escritorio_pc.glb` | Mostrador de la caja y mesa del ordenador | ✔ hecho |
-| `persona_cliente.glb`, `persona_vendedor.glb` | Personas (con esqueleto automático: caminan) | ✔ hecho |
+| `persona_mujer_01…10.glb`, `persona_hombre_01…10.glb` | Clientes y vendedores (con esqueleto: caminan) | ✔ hecho |
 | `pieza_<id>.glb` (p. ej. `pieza_diver_bezel.glb`) | Una pieza suelta del banco, para desmontar | falta |
 
 Los muebles se estiran para llenar justo su hueco; las vitrinas dejan arriba la urna de vidrio
@@ -166,20 +185,16 @@ No uses nombres ni logos de marcas reales.
 
 ## Animaciones
 
-Los modelos de la IA vienen sin esqueleto; el juego se lo calcula al cargar (unos 3 s en total),
-mirando la forma de cada malla:
+Los modelos de la IA vienen sin esqueleto; se calcula mirando la forma de cada malla:
 
-- **Personas** (`auto_rig.gd`, `person_rig.gd`): 24 huesos (caderas, cintura, pecho, cuello,
-  cabeza, clavículas, brazos, piernas, pies y dedos, pecho que respira y faldón del abrigo).
+- **Personas** (`person_bake.gd` lo prepara una sola vez; `person_rig.gd` las mueve): 20 huesos (caderas,
+  cintura, pecho, cuello, cabeza, clavículas, brazos, piernas, pies y dedos, y pecho que respira).
   Al caminar, cada pie se queda clavado en el suelo (talón, planta y punta) mientras el cuerpo
   pasa por encima; la cadera gira con la pierna y el pecho y los hombros giran al revés;
   quietas respiran, cambian el peso de pierna y miran alrededor; ante una vitrina bajan la vista; sostienen el reloj en la
   mano (el vendedor también) y estiran el brazo para pagar.
-  La IA funde la mano con el pantalón: para separarlas, el juego lee la textura (lo que tiene
-  color de piel es mano, lo que tiene el tono del pantalón o del abrigo es cuerpo), une la malla
-  por sus costuras antes de buscar trozos sueltos y repinta con el color del pantalón la sombra
-  que la IA dejó debajo de la mano. Sin textura legible usa solo la forma.
-  El costado que tapaba la mano se rellena con un paño liso del color de la tela.
+  La IA pega brazos y manos al cuerpo a trozos: se separan por el borde más corto (mirando la forma, los
+  pliegues y el color de la piel) y el hueco de cada lado se rellena con el color de su tela.
 - **Gestos**: alargan la mano y cogen el reloj de la vitrina, piensan con la mano en la
   barbilla, niegan y encogen los hombros si es caro, asienten al pagar, se despiden con la mano
   y, si esperan mucho, golpean el suelo con el pie. Miran al cajero y a quien les pasa cerca.
@@ -222,6 +237,7 @@ de cada objeto en una sola malla. Las texturas las dibuja `node tools/crear_text
 
 `tests/hud_shots.gd` (con ventana) captura lo que se ve al apuntar a cada cosa en `fotos_modelos/pantalla`.
 `tests/anim_studio.gd` (con ventana) fotografía todo esto en `fotos_modelos/animacion`.
+`tests/clientes_shots.gd` (con ventana) fotografía a los clientes.
 `tests/walk_sheet.gd` (con ventana) hace hojas del paso en `fotos_modelos/andar` y mide si patinan
 los pies; `tests/watch_studio.gd` fotografía los nueve relojes en `fotos_modelos`.
 `tests/playtest.gd -- tienda` prueba en medio minuto solo vitrinas, muebles, cartel y taller.

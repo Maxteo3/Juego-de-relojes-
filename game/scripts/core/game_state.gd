@@ -13,6 +13,7 @@ signal inventory_changed
 const Catalog = preload("res://scripts/core/catalog.gd")
 const Furn = preload("res://scripts/core/furniture_catalog.gd")
 const Jobs = preload("res://scripts/core/jobs.gd")
+const Auction = preload("res://scripts/core/auction.gd")
 const START_MONEY := 60000
 const SAVE_PATH := "user://partida.json"
 const SAVE_VERSION := 3
@@ -51,6 +52,8 @@ var complaints: Array = []
 var next_uid: int = 3
 ## Encargos aceptados (ver jobs.gd). Sus relojes no son tuyos: no están en `used_inventory`.
 var jobs: Array = []
+## Subasta de hoy: {"day", "seed", "level", "next": próximo lote, "seen": [lotes revisados], "lots"} ({} = sin preparar).
+var auction: Dictionary = {}
 
 
 func _init() -> void:
@@ -72,6 +75,7 @@ func reset() -> void:
 	used_inventory = []
 	complaints = []
 	jobs = []
+	auction = {}
 	next_uid = 3
 	reset_day_stats()
 
@@ -406,6 +410,97 @@ func process_jobs() -> Array:
 	return out
 
 
+# ---------- Subastas ----------
+
+## Por qué no se puede entrar hoy a la subasta ("" = se puede).
+func auction_error() -> String:
+	if level() < Auction.MIN_LEVEL:
+		return "Las subastas empiezan en el nivel %d." % Auction.MIN_LEVEL
+	if not Auction.is_day(day):
+		return "Hoy no hay subasta. La próxima es mañana."
+	var a := today_auction()
+	if int(a["next"]) >= a["lots"].size():
+		return "La subasta de hoy ya terminó. La próxima es pasado mañana."
+	return ""
+
+
+## Prepara (una vez por día) la subasta de hoy. {} si hoy no toca.
+func today_auction() -> Dictionary:
+	if level() < Auction.MIN_LEVEL or not Auction.is_day(day):
+		return {}
+	if int(auction.get("day", -1)) != day:
+		auction = {"day": day, "seed": randi() % 1000000000, "level": level(), "next": 0, "seen": []}
+	if not auction.has("lots"):
+		auction["lots"] = Auction.make_lots(auction["seed"], auction["level"])
+		for i in auction["seen"]:
+			_look_at(auction["lots"][i])
+	return auction
+
+
+func auction_looks_left() -> int:
+	return maxi(0, Auction.looks(auth_level()) - today_auction().get("seen", []).size())
+
+
+## Revisa un lote de cerca: autenticidad (según tus herramientas) y piezas rotas.
+func inspect_lot(i: int) -> bool:
+	var a := today_auction()
+	if a.is_empty() or a["seen"].has(i) or auction_looks_left() <= 0 or i < int(a["next"]) or i >= a["lots"].size():
+		return false
+	a["seen"].append(i)
+	if _look_at(a["lots"][i]):
+		add_xp(XP_DETECT_REPLICA)
+	return true
+
+
+func _look_at(w: WatchInstance) -> bool:
+	for p in w.parts.values():
+		if p.condition.hidden_defect:
+			p.condition.revealed = true
+			p.condition.apparent_integrity = p.condition.integrity
+	return Authenticity.check(w, auth_level())["new"]
+
+
+## Lo que se sabe de un lote revisado: [texto, color].
+func auction_report(w: WatchInstance) -> Array:
+	if w.auth_detected:
+		return ["Es una réplica: %s." % WatchInstance.AUTH_NAMES[w.authenticity].to_lower(), Color(1, 0.5, 0.4)]
+	var auth := "Original confirmado" if w.auth_checked >= 3 else "No se ve nada falso"
+	for p in w.parts.values():
+		if p.condition.hidden_defect:
+			return ["%s, pero tiene un defecto: %s." % [auth, p.condition.defect_note.to_lower()], Color(1, 0.8, 0.5)]
+	return ["%s y sin piezas rotas escondidas." % auth, Color(0.6, 1, 0.7)]
+
+
+## Paga y se lleva el lote. Devuelve la experiencia ganada (0 si no alcanzó el dinero).
+func win_lot(w: WatchInstance, cents: int) -> int:
+	if not spend(cents):
+		return 0
+	w.list_price = maxi(cents + 500, Valuation.estimate(w))
+	add_used_watch(w)
+	var gain := roundi(25 * (1.0 + 0.15 * (level() - 1)))
+	add_xp(gain)
+	return gain
+
+
+func _auction_to_dict() -> Dictionary:
+	var d := auction.duplicate()
+	d.erase("lots")
+	return d
+
+
+static func _clean_auction(raw, today: int) -> Dictionary:
+	if typeof(raw) != TYPE_DICTIONARY or _to_int(raw.get("day"), -1) != today or typeof(raw.get("seen")) != TYPE_ARRAY:
+		return {}
+	var lv := clampi(_to_int(raw.get("level"), 1), 1, LEVEL_XP.size())
+	var n := Auction.lot_count(lv)
+	var seen: Array = []
+	for v in raw["seen"]:
+		var i := _to_int(v, -1)
+		if i >= 0 and i < n and not seen.has(i):
+			seen.append(i)
+	return {"day": today, "seed": _to_int(raw.get("seed"), 1), "level": lv, "next": clampi(_to_int(raw.get("next"), 0), 0, n), "seen": seen}
+
+
 # ---------- Ritmo de la tienda (sube con el nivel) ----------
 
 ## 0 en el nivel 1 y 1 en el último.
@@ -451,7 +546,7 @@ func to_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "money": money, "day": day, "xp": xp, "prices": prices,
 		"licenses": licenses, "equipment": equipment, "furniture": furniture,
 		"expansion": expansion, "boxes": boxes, "used": used, "complaints": complaints,
-		"next_uid": next_uid, "jobs": jobs.map(func(j): return Jobs.to_dict(j))}
+		"next_uid": next_uid, "auction": _auction_to_dict(), "jobs": jobs.map(func(j): return Jobs.to_dict(j))}
 
 
 func save_game(path: String = SAVE_PATH) -> bool:
@@ -490,6 +585,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				var j := Jobs.from_dict(d)
 				if not j.is_empty():
 					jobs.append(j)
+		auction = _clean_auction(data.get("auction"), day)
 		licenses = _clean_ids(data.get("licenses", []), func(id): return not Catalog.get_watch(id).is_empty())
 		if not licenses.has("kronel_basic"):
 			licenses.append("kronel_basic")

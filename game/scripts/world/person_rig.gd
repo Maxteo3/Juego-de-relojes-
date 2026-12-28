@@ -45,20 +45,20 @@ var _gest_t := 0.0
 var _gest_len := 1.0
 var _rest: Array[Vector3] = []  ## posición de cada hueso en reposo (en el esqueleto)
 var _feet: Array = []
-## Centro del modelo original en X y Z (en alturas del cuerpo).
-var center := Vector2.ZERO
 var _height := 1.8
+var _tuck := [0.0, 0.0]  ## cuánto se recoge cada brazo (en el modelo vienen abiertos)
 
 
-func setup(data: Dictionary) -> void:
+func setup(data: PersonData) -> void:
 	name = "Persona"
 	skel = AutoRig.build_skeleton(data)
 	add_child(skel)
-	for b in data["bones"]:
+	for b in data.bones:
 		_rest.append(b["pos"])
-	_feet = data["feet"]
-	center = data["center"]
-	_height = data["height"]
+	_feet = data.feet
+	_height = data.height
+	for k in 2:
+		_tuck[k] = 0.75 * maxf(0.0, data.splay[k] - deg_to_rad(9.0))
 	_seed = randf() * 100.0
 	_phase = randf() * TAU
 	_swing = randf_range(0.85, 1.15)
@@ -67,7 +67,7 @@ func setup(data: Dictionary) -> void:
 	skel.add_child(att)
 	hand = Node3D.new()
 	hand.name = "Mano"
-	hand.position = data["hand_r"]
+	hand.position = data.hand_r
 	att.add_child(hand)
 
 
@@ -195,9 +195,8 @@ func _animate() -> void:
 		hips.y = minf(hips.y, ankles[k].y - off.y + sqrt(maxf(reach * reach - flat, 0.0)))
 	skel.set_bone_pose_position(AutoRig.B_HIPS, hips)
 	skel.set_bone_pose_rotation(AutoRig.B_HIPS, hips_rot)
-	var thigh_x := [0.0, 0.0]
 	for k in 2:
-		thigh_x[k] = _leg(k, hips, hips_rot, ankles[k], pitches[k], bends[k])
+		_leg(k, hips, hips_rot, ankles[k], pitches[k], bends[k])
 
 	# --- Tronco: la cintura y el pecho giran al revés que la cadera, y se inclinan un poco.
 	var chest_yaw := deg_to_rad(8.0) * cos(_phase - 0.03 * TAU) * amp * _swing
@@ -253,20 +252,8 @@ func _animate() -> void:
 		var shrug := deg_to_rad(7.0) * g_no
 		_rot(AutoRig.B_CLAV_L + step, 0, deg_to_rad(5.0) * cos(_phase - 0.05 * TAU) * amp * free,
 			side * (deg_to_rad(0.8) * puff + shrug))
-		_rot(AutoRig.B_ARM_L + step, arm, twist, side * (deg_to_rad(3.5) * amp * free + shrug) - chest_roll * 0.6)
+		_rot(AutoRig.B_ARM_L + step, arm, twist, side * (deg_to_rad(3.5) * amp * free + shrug - _tuck[k]) - chest_roll * 0.6)
 		_rot(AutoRig.B_FORE_L + step, fore, 0, deg_to_rad(20.0) * sin(_gest_t * 12.0) * g_wave if k == 0 else 0.0)
-
-	# --- Faldón del abrigo: el muslo que avanza empuja la parte de delante y el que se queda
-	# atrás, la de detrás; el otro lado cuelga y lo sigue solo un poco.
-	for q in 4:
-		var mine: float = thigh_x[q % 2]
-		var other: float = thigh_x[1 - q % 2]
-		var ang := 0.0
-		if q < 2:
-			ang = minf(minf(mine * 0.85, other * 0.4), 0.0) + maxf(mine, 0.0) * 0.12
-		else:
-			ang = maxf(maxf(mine * 0.8, other * 0.4), 0.0) + minf(mine, 0.0) * 0.12
-		_rot(AutoRig.B_COAT + q, ang, 0, -hip_roll * 0.6)
 
 
 ## Dónde está el tobillo en el momento `t` (0..1) del ciclo de su pierna, respecto a su sitio
@@ -307,8 +294,7 @@ func _planted(t: float, k: int, s: float, amp: float) -> Vector4:
 
 
 ## Coloca muslo, pierna, pie y dedos para que el tobillo quede en `ankle` (en el esqueleto).
-## Devuelve cuánto se inclina el muslo (-: hacia delante).
-func _leg(k: int, hips: Vector3, hips_rot: Quaternion, ankle: Vector3, pitch: float, bend: float) -> float:
+func _leg(k: int, hips: Vector3, hips_rot: Quaternion, ankle: Vector3, pitch: float, bend: float) -> void:
 	var b := AutoRig.B_THIGH_L + AutoRig.LEG_STEP * k
 	var r0 := _rest[b]
 	var r1 := _rest[b + 1]
@@ -332,7 +318,6 @@ func _leg(k: int, hips: Vector3, hips_rot: Quaternion, ankle: Vector3, pitch: fl
 	skel.set_bone_pose_rotation(b + 1, g1.inverse() * g2)
 	skel.set_bone_pose_rotation(b + 2, g2.inverse() * foot)
 	_rot(b + 3, -bend, 0, 0)
-	return atan2(-(knee.z - hip.z), hip.y - knee.y)
 
 
 static func _frame(dir: Vector3, side: Vector3) -> Basis:

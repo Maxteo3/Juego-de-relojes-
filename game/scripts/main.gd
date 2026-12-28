@@ -169,7 +169,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _panels() -> Array:
-	return [computer_ui, checkout_ui, cash, seller_ui, used_case_ui, summary_ui]
+	return [computer_ui, checkout_ui, cash, seller_ui, job_ui, used_case_ui, summary_ui]
 
 
 func _any_panel_open() -> bool:
@@ -757,6 +757,8 @@ func _show_summary() -> void:
 func _start_next_day() -> void:
 	GameState.next_day()
 	var msgs: Array = GameState.process_complaints() + GameState.process_jobs()
+	if GameState.auction_error() == "":
+		msgs.append("Hoy hay subasta: entra desde el ordenador.")
 	_collect_state()
 	GameState.save_game()
 	phase = Phase.PREP

@@ -11,7 +11,7 @@ static func estimate(w: WatchInstance, reputation: float = 50.0, apparent: bool 
 	if not w.is_complete():
 		return parts_value(w, apparent)
 	var replica_k := REPLICA_FACTOR if _counts_as_replica(w, apparent) else 1.0
-	var v := float(w.model.mint_value)
+	var v: float = float(w.model.mint_value) * WatchInstance.EDITION_VALUE[w.edition]
 	v *= lerpf(0.2, 1.0, pow(w.average_quality(apparent), 1.5))
 	v *= lerpf(0.6, 1.0, w.originality())
 	var mv := w.part(&"movement")

@@ -10,6 +10,9 @@ extends RefCounted
 enum Auth { ORIGINAL, REPLICA_CRUDE, REPLICA_GOOD, REPLICA_PERFECT }
 ## Por debajo de esta lubricación el movimiento está seco y no anda.
 const DRY_LIMIT := 10.0
+## Ediciones especiales (solo salen en subastas) y cuánto multiplican el valor.
+const EDITIONS := ["", "Primera serie", "Edición numerada", "Prototipo"]
+const EDITION_VALUE := [1.0, 1.6, 2.5, 4.0]
 const AUTH_NAMES := ["Original", "Réplica burda", "Réplica buena", "Réplica casi perfecta"]
 
 var uid: String = ""
@@ -31,6 +34,7 @@ var beat := 0.0
 ## Ya se ajustó en el cronocomparador, y precisión conseguida (0..1).
 var regulated := false
 var precision := 0.0
+var edition := 0  ## índice en EDITIONS
 
 
 ## Un movimiento sin ajustar (de segunda mano o recién cambiado).
@@ -138,7 +142,7 @@ func is_replica() -> bool:
 
 
 func display_name() -> String:
-	return model.full_name()
+	return model.full_name() + (" · " + EDITIONS[edition] if edition > 0 else "")
 
 
 ## Color de la caja, para dibujar el reloj en vitrinas y en las manos.

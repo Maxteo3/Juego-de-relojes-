@@ -25,7 +25,6 @@ static var avoid := true
 const PATIENCE := 90.0
 const MAX_TRIES := 2
 ## Caja en la que cabe el modelo realista de persona (metros).
-const PERSON_FIT := Vector3(0.6, 1.8, 0.5)
 
 var role := "buyer"
 var state := State.ENTER
@@ -43,7 +42,7 @@ var _patience := PATIENCE
 var _bubble: Label3D
 var _held: Node3D
 var _realistic := false  ## usa el modelo 3D realista de persona
-var look: Dictionary = {}  ## ropa, pelo, altura y accesorios (ver PersonLook)
+var look := ""  ## qué persona es (ver PersonLook)
 var _rig: PersonRig  ## persona realista con esqueleto (se anima sola)
 var _face := NAN  ## hacia dónde girarse cuando está quieta (NAN: como esté)
 var _pace := randf_range(0.92, 1.08)  ## cada uno anda a su ritmo
@@ -65,14 +64,12 @@ func setup(p_store, p_role := "buyer", p_offer := {}) -> void:
 	var body_color := Color.from_hsv(randf(), 0.45, 0.75)
 	if is_seller():
 		body_color = Color(0.25, 0.22, 0.2)
-	look = PersonLook.pick(0.75 if role == "seller" else 0.35)
-	var id: String = look["body"]
+	look = PersonLook.pick()
 	# El modelo mira a +Z; los clientes caminan hacia -Z (look_at): se gira media vuelta.
-	_rig = PersonLook.create(look, PERSON_FIT)
-	var person: Node3D = _rig if _rig else ModelLibrary.instance(id, PERSON_FIT)
-	if person:
-		person.rotation.y = PI
-		add_child(person)
+	_rig = PersonLook.create(look)
+	if _rig:
+		_rig.rotation.y = PI
+		add_child(_rig)
 		_realistic = true
 	else:
 		_build_body(body_color)
@@ -436,10 +433,8 @@ func _rig_pose() -> int:
 	return PersonRig.Pose.NORMAL
 
 
-## Calcula los esqueletos al cargar la tienda, para que no haya un tirón con el primer cliente.
+## Carga a las personas al abrir la tienda, para que no haya un tirón con el primer cliente.
 static func warm_models() -> void:
-	for id in ["persona_cliente", "persona_vendedor"]:
-		AutoRig.warm(id, PERSON_FIT, "person")
 	PersonLook.warm()
 
 
