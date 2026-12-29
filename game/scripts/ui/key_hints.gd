@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Se le pasa un texto con partes separadas por " · ": las que empiezan por una tecla
 ## ("E: cobrar") son acciones; el resto (nombre, precio) va debajo, más tenue.
 
-const KEYS := ["E", "M", "G", "R", "B", "C", "Clic", "Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+const KEYS := ["Tab", "E", "M", "G", "R", "B", "C", "X", "Clic", "Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
 
 var text := ""
 var _tw: Tween

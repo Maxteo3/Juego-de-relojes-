@@ -21,25 +21,25 @@ const TASK_NAMES := {"clean": "Limpiando", "polish": "Puliendo", "lubricate": "L
 ## `level`: nivel de la tienda desde el que acepta la oferta. `look`: solo lo que lo distingue;
 ## `head` estira la cabeza (ancho, alto, fondo) para que no comparta cara con los clientes.
 const PEOPLE := [
-	{"id": "nico", "name": "Nico Ferrán", "level": 1, "skills": {"cajero": 3, "repositor": 1, "reparador": 1},
+	{"id": "nico", "name": "Nico Ferrán", "level": 3, "skills": {"cajero": 3, "repositor": 1, "reparador": 1},
 		"headline": "Cajero con buena memoria para las caras", "city": "Barrio Norte", "contacts": 184,
 		"about": "Tres años detrás de un mostrador. Cuento el vuelto dos veces y saludo una sola, pero bien.",
 		"jobs": [["Cajero", "Kiosco La Esquina", "2 años"], ["Ayudante", "Feria del Libro", "1 año"]],
 		"quote": ["Siempre llegó antes que yo. Y yo tenía la llave.", "Olga, dueña del kiosco"],
 		"look": {"body": "persona_cliente", "hair": Color("b08a4e"), "skin": 0, "beard": 0.0, "height": 0.97, "girth": 0.95, "head": Vector3(0.93, 1.04, 0.98), "extras": [["glasses", Color("1a1a1c")]]}},
-	{"id": "tobias", "name": "Tobías Luna", "level": 1, "skills": {"cajero": 1, "repositor": 3, "reparador": 1},
+	{"id": "tobias", "name": "Tobías Luna", "level": 3, "skills": {"cajero": 1, "repositor": 3, "reparador": 1},
 		"headline": "Repositor. Si entra en una caja, lo ordeno", "city": "Villa Reloj", "contacts": 97,
 		"about": "Me gustan los estantes llenos y las cajas vacías. Con la gente soy más bien callado.",
 		"jobs": [["Repositor nocturno", "Súper Ocho", "3 años"]],
 		"quote": ["Los pasillos nunca estuvieron tan derechos.", "Raúl, encargado"],
 		"look": {"body": "persona_cliente", "hair": Color("171210"), "skin": 4, "beard": 0.85, "height": 1.05, "girth": 1.1, "head": Vector3(1.07, 0.98, 1.03), "extras": []}},
-	{"id": "santino", "name": "Santino Vega", "level": 1, "skills": {"cajero": 2, "repositor": 2, "reparador": 1},
+	{"id": "santino", "name": "Santino Vega", "level": 3, "skills": {"cajero": 2, "repositor": 2, "reparador": 1},
 		"headline": "Primer empleo · Aprendo rápido", "city": "Barrio Sur", "contacts": 41,
 		"about": "Recién terminé los estudios. Sirvo un poco para todo y cobro poco.",
 		"jobs": [["Voluntario", "Club de barrio", "6 meses"]],
 		"quote": ["Preguntón, en el buen sentido.", "Mirta, profesora"],
 		"look": {"body": "persona_cliente", "hair": Color("7c3f1f"), "skin": 0, "beard": 0.0, "height": 0.94, "girth": 0.92, "head": Vector3(1.05, 0.95, 1.0), "extras": []}},
-	{"id": "abel", "name": "Abel Quiroga", "level": 2, "skills": {"cajero": 1, "repositor": 1, "reparador": 2},
+	{"id": "abel", "name": "Abel Quiroga", "level": 3, "skills": {"cajero": 1, "repositor": 1, "reparador": 2},
 		"headline": "Aficionado a los relojes mecánicos", "city": "Pasaje del Péndulo", "contacts": 66,
 		"about": "Desarmé el despertador de mi abuela a los ocho años. A los doce lo volví a armar.",
 		"jobs": [["Ayudante de taller", "Bicicletas Rayo", "2 años"]],
@@ -119,7 +119,7 @@ static func wage(id: String) -> int:
 
 
 ## Nivel de la tienda en el que se abre cada plaza: el límite de empleados.
-const SEATS := [1, 3, 5]
+const SEATS := [3, 8, 12]
 
 
 static func max_staff(level: int) -> int:

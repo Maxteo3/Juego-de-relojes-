@@ -113,7 +113,7 @@ func refresh() -> void:
 		return
 	_photos.take_all()
 	var can_pay: Array = Staff.PEOPLE.map(func(p): return GameState.money >= Staff.wage(p["id"]))
-	var now := [GameState.store_name, profile, filter, _firing, GameState.level(), str(GameState.staff), can_pay]
+	var now := [GameState.store_name, profile, filter, _firing, GameState.level(), str(GameState.staff), GameState.role_seats("cajero"), can_pay]
 	if now == _drawn:
 		return
 	_drawn = now
@@ -123,7 +123,8 @@ func refresh() -> void:
 		c.get_parent().remove_child(c)
 		c.queue_free()
 	for b in get_tree().get_nodes_in_group("staff_filters"):
-		_paint_button(b, b.get_meta("role") == filter and profile == "")
+		if is_ancestor_of(b):  # (el ordenador de la oficina tiene los suyos)
+			_paint_button(b, b.get_meta("role") == filter and profile == "")
 	_company()
 	if profile != "":
 		_profile_page(profile)
@@ -163,9 +164,15 @@ func _company() -> void:
 	_pair(m, "Sueldos por día", Pricing.format_money(GameState.payroll()))
 	var t := _padded(_card(_side, 0), 12)
 	_text(t, "Tu equipo", 16, INK)
+	var posts: Array = []  # [puesto, quién]
 	for role in Staff.ROLES:
+		var who := GameState.all_in(role)
+		for i in GameState.role_seats(role):
+			posts.append([role, who[i] if i < who.size() else ""])
+	for post in posts:
+		var role: String = post[0]
+		var id: String = post[1]
 		t.add_child(_rule())
-		var id := GameState.staff_in(role)
 		if id == "":
 			var free := HBoxContainer.new()
 			t.add_child(free)
@@ -223,7 +230,8 @@ func _feed() -> void:
 		_wrap(_padded(_card(_main, 0), 10), Staff.ROLES[filter]["does"], 14, SOFT)
 	if GameState.staff.size() >= Staff.max_staff(GameState.level()):
 		var next := _next_seat()
-		_wrap(_padded(_card(_main, 0), 10), "Equipo completo: no puedes contratar a nadie más con tu nivel." + (" La próxima plaza se abre en el nivel %d." % next if next > 0 else ""), 14, RED)
+		var none := Staff.max_staff(GameState.level()) == 0
+		_wrap(_padded(_card(_main, 0), 10), ("Todavía no puedes contratar a nadie." if none else "Equipo completo: no puedes contratar a nadie más con tu nivel.") + (" La %s plaza se abre en el nivel %d." % ["primera" if none else "próxima", next] if next > 0 else ""), 14, RED)
 	# Primero los que ya puedes contratar; los demás, por el nivel en que se desbloquean.
 	var ready := list.filter(func(p): return GameState.level() >= int(p["level"]))
 	var later := list.filter(func(p): return not ready.has(p))
@@ -362,7 +370,7 @@ func _post_row(parent: Node, id: String, role: String) -> void:
 		b = _button(row, "Puesto actual", Callable(), false)
 		b.disabled = true
 	elif mine != "":
-		var other := GameState.staff_in(role)
+		var other := GameState.staff_in(role) if GameState.role_full(role) else ""
 		b = _button(row, "Pasar aquí" if other == "" else "Cambiar con %s" % String(Staff.person(other)["name"]).get_slice(" ", 0), _assign.bind(id, role), true)
 	else:
 		var err := GameState.hire_error(id, role)

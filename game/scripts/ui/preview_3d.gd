@@ -56,22 +56,24 @@ func show_watch(id: String) -> void:
 
 func show_furniture(id: String) -> void:
 	_swing = false
+	_show(furniture_node(id), 0.85 if id == "auth_station" else 0.92, true)
+
+
+## El mueble `id`, solo para verlo (no cuenta como mueble de la tienda).
+static func furniture_node(id: String) -> Node3D:
 	var def := Furn.get_def(id)
-	if id == "auth_station":
-		var s := AuthStation.new()
-		s.setup(def, 0)
-		s.remove_from_group("furniture")
-		s.remove_from_group("navmesh")
-		_show(s, 0.85, true)
-		return
-	var node: Node3D = ModelLibrary.instance("mueble_" + id, Furn.size_of(def), id != "plant")
+	var node: Node3D = null
+	if id == "register2":
+		node = ModelLibrary.instance("mostrador_caja", Furn.size_of(def), true)
+	elif id != "auth_station":
+		node = ModelLibrary.instance("mueble_" + id, Furn.size_of(def), id != "plant")
 	if node == null:
-		var f := FurnitureScript.new()
+		var f = AuthStation.new() if id == "auth_station" else FurnitureScript.new()
 		f.setup(def, 0)
-		f.remove_from_group("furniture")  # es solo un dibujo, no está en la tienda
+		f.remove_from_group("furniture")
 		f.remove_from_group("navmesh")
 		node = f
-	_show(node, 0.92, true)
+	return node
 
 
 func show_equipment(id: String) -> void:

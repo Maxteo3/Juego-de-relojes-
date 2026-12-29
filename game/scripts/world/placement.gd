@@ -1,6 +1,6 @@
 extends Node3D
 ## Modo colocar: un "fantasma" del mueble sigue la mirada del jugador sobre el suelo.
-## Clic izquierdo = colocar · R = girar · Esc o clic derecho = cancelar.
+## Clic izquierdo = colocar · R = girar · B = guardar en su caja · Esc o clic derecho = cancelar.
 
 signal finished
 
@@ -12,6 +12,7 @@ var main  # main.gd: player, can_place(), finish_placement()
 var active := false
 var def: Dictionary = {}
 var moving = null  ## mueble existente que se está moviendo (o null si es nuevo)
+var box = null     ## o la caja de la que sale
 var rot_steps := 0
 var valid := false
 var pos := Vector3.ZERO
@@ -19,8 +20,11 @@ var _ghost: Node3D
 var _mat: StandardMaterial3D
 
 
-func start_new(p_def: Dictionary) -> void:
-	_begin(p_def, null, 0)
+## Coloca el mueble de la caja `b`; si se cancela, sigue en ella.
+func start_box(b) -> void:
+	_begin(b.def(), null, 0)
+	box = b
+	b.visible = false
 
 
 func start_move(node) -> void:
@@ -91,9 +95,10 @@ func rotate_step() -> void:
 func confirm() -> bool:
 	if not active or not valid:
 		return false
-	var ok: bool = main.finish_placement(def, pos, rot_steps, moving)
+	var ok: bool = main.finish_placement(def, pos, rot_steps, moving, box)
 	if ok:
 		moving = null
+		box = null
 		_end()
 	return ok
 
@@ -103,6 +108,9 @@ func cancel() -> void:
 		moving.visible = true
 		moving.collision_layer = 1
 		moving = null
+	if box and is_instance_valid(box):
+		box.visible = true
+	box = null
 	_end()
 
 
@@ -129,6 +137,12 @@ func handle_input(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_R:
 			rotate_step()
+			return true
+		if event.keycode == KEY_B:  # a su caja
+			var f = moving
+			cancel()
+			if f:
+				main.pack(f)
 			return true
 		if event.keycode == KEY_ESCAPE:
 			cancel()

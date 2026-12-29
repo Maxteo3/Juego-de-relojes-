@@ -69,7 +69,7 @@ func _make_slots(levels: Array, rows: int) -> void:
 
 
 func can_accept(id: String) -> bool:
-	return count < capacity and (watch_id == "" or watch_id == id)
+	return id != "" and count < capacity and (watch_id == "" or watch_id == id)
 
 
 ## `from`: desde dónde llega volando (posición global), por ejemplo la caja del jugador.
@@ -126,15 +126,17 @@ func to_save() -> Dictionary:
 func get_prompt(player) -> String:
 	attend(player)
 	if player.held_box:
+		if not player.held_box.is_stock():
+			return ""
 		if player.held_box.count > 0 and can_accept(player.held_box.watch_id):
 			return "Clic: Colocar"
 		if player.held_box.count <= 0:
 			return ""
 		return "Llena" if count >= capacity else "Tiene otro modelo"
 	if count == 0:
-		return "M: Mover"
+		return "M: Mover · B: Guardar"
 	var p := GameState.get_price(watch_id)
-	return "E: Precio · M: Mover · %s · %s (%s) · %d/%d" % [Catalog.watch_name(watch_id), Pricing.format_money(p),
+	return "E: Precio · M: Mover · B: Guardar · %s · %s (%s) · %d/%d" % [Catalog.watch_name(watch_id), Pricing.format_money(p),
 		Pricing.versus(p, int(Catalog.get_watch(watch_id)["market"])), count, capacity]
 
 

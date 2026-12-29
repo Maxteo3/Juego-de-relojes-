@@ -10,6 +10,7 @@ var store  # main.gd
 var active := false
 var stage := ""  ## solo se pueden pulsar las piezas de la fase actual
 var customer = null
+var till  ## la caja en la que se cobra
 var total := 0
 
 var _clicks: Array = []  ## {node, half: Vector2, call: Callable, stage, lift: bool, y: float, rise}
@@ -41,6 +42,7 @@ func _ready() -> void:
 ## Empieza a atender a `c`: la vista pasa a la cámara del mostrador.
 func _begin(c, first_stage: String) -> void:
 	customer = c
+	till = c.till()
 	total = c.price
 	active = true
 	stage = first_stage
@@ -69,6 +71,11 @@ func _sell() -> void:
 	store.complete_sale(customer)
 
 
+## Un desplazamiento visto desde el mostrador (los clientes, hacia -X), en el mundo.
+func _w(v: Vector3) -> Vector3:
+	return till.global_basis * v
+
+
 func _say(text: String, warning := false) -> void:
 	_info.text = text
 	_info.modulate = Color(1, 0.65, 0.55) if warning else Color.WHITE
@@ -89,6 +96,13 @@ func _tween_camera(xf: Transform3D, fov: float, delay: float, secs: float) -> vo
 
 
 # ---------- Ratón ----------
+
+## Una caja que ya no está: se olvida lo suyo.
+func forget(reg) -> void:
+	_clicks = _clicks.filter(func(c): return not reg.is_ancestor_of(c["node"]))
+	if till == reg:
+		till = store.register
+
 
 func _drop_clicks(of_stage: String) -> void:
 	_clicks = _clicks.filter(func(c): return c["stage"] != of_stage)

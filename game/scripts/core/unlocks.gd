@@ -7,14 +7,13 @@ const Staff = preload("res://scripts/core/staff.gd")
 const Decor = preload("res://scripts/core/decor.gd")
 
 const NEWS := {
-	1: ["1 plaza de empleado"],
 	2: ["Encargos: clientes que te dejan su reloj para arreglar"],
-	3: ["Vendedores que traen relojes usados", "2 plazas de empleado"],
-	5: ["Encargos con 2 pedidos a la vez", "3 plazas de empleado"],
+	3: ["Vendedores que traen relojes usados", "Cuidado: puede haber robos de noche", "1 empleado"],
+	5: ["Encargos con 2 pedidos a la vez"],
 	7: ["Subastas de relojes, día por medio"],
-	8: ["Hasta 3 encargos a la vez"],
+	8: ["Hasta 3 encargos a la vez", "2 empleados"],
 	10: ["Encargos con 3 pedidos a la vez"],
-	12: ["Subastas con 4 lotes"],
+	12: ["Subastas con 4 lotes", "3 empleados"],
 	15: ["Hasta 4 encargos a la vez"],
 	16: ["Encargos con 4 pedidos a la vez"],
 	17: ["Subastas con 5 lotes"],
@@ -26,7 +25,7 @@ static func for_level(n: int) -> Array:
 	for w in Catalog.WATCHES:
 		if int(w["license_level"]) == n:
 			out.append("Licencia %s" % w["name"])
-	for d in Furn.FURNITURE + Furn.EQUIPMENT + Furn.EXPANSIONS + Furn.SAFES.slice(1):
+	for d in Furn.FURNITURE + Furn.EQUIPMENT + Furn.EXPANSIONS + Furn.ROOMS + Furn.SAFES.slice(1):
 		if int(d["level"]) == n:
 			out.append(String(d["name"]))
 	for p in Staff.PEOPLE:

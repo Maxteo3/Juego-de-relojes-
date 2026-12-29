@@ -60,6 +60,6 @@ func show_design(design: Dictionary, store_name: String, from_outside: bool) -> 
 	_shown = now
 	if _shell:
 		_shell.free()
-	_shell = Shell.build(_view, 0, design, store_name)
+	_shell = Shell.build(_view, 1, design, store_name)
 	for n in _shell.get_children():  # es una maqueta: no cuenta como pared de la tienda
 		n.remove_from_group("navmesh")

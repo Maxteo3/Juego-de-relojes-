@@ -109,8 +109,8 @@ func _run() -> void:
 	if out != "":
 		main._open_computer()
 		var pc = main.computer_ui
-		pc.tabs.current_tab = pc.furniture.get_index()
-		pc.furniture._chips.get_child(4).button_pressed = true
+		pc.open_app("furniture")
+		pc.furniture._chips.get_child(5).button_pressed = true
 		pc.furniture._set_category("Equipo")
 		for e in Furn.EQUIPMENT:
 			pc.furniture.select(e["id"])

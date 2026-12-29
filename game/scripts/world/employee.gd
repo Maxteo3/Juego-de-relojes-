@@ -12,7 +12,7 @@ const TURN_SPEED := 5.5
 const THINK := 0.6  ## cada cuánto busca qué hacer (s)
 const CARRY_AT := Vector3(0, 1.17, -0.44)
 ## Dónde espera cada uno si no tiene nada que hacer.
-const IDLE := {"cajero": Vector3(5.45, 0, 1.2), "repositor": Vector3(-1.9, 0, 3.9), "reparador": Vector3(3.4, 0, 4.0)}
+const IDLE := {"repositor": Vector3(-1.9, 0, 3.9), "reparador": Vector3(3.4, 0, 4.0)}
 
 var store  # main.gd
 var id := ""
@@ -22,6 +22,7 @@ var leaving := false
 var path: Array = []  ## los clientes la miran para esquivarlo
 var status := ""      ## qué está haciendo (se ve en el ordenador)
 var client = null     ## cajero: a quien está cobrando
+var till = null       ## cajero: la caja en la que está
 var box = null        ## repositor: caja que lleva
 var watch: WatchInstance = null  ## reparador: reloj en el que trabaja
 
@@ -95,8 +96,9 @@ func leave() -> void:
 func _stop_work() -> void:
 	if client and is_instance_valid(client):
 		client.cancel_checkout()
-		store.register.set_drawer(false)
+		till.set_drawer(false)
 	client = null
+	till = null
 	if box and is_instance_valid(box):
 		store.put_down_box(box)
 	box = null
@@ -216,25 +218,25 @@ func _cashier(delta: float) -> void:
 		if _timer <= 0.0:
 			_charge()
 		return
+	till = store.till_for(self)
 	status = "En la caja"
-	if not _go_to(IDLE["cajero"]):
+	if not _go_to(till.behind()):
 		return
-	_face_to(store.register.global_position + Vector3(-2, 0, 0))
-	var c = store.register.front_ready()
+	_face_to(till.global_transform * Vector3(-2, 0, 0))
+	# Quien trae un reloj espera a un costado: decide el jugador, y mientras tanto se sigue cobrando.
+	var s = till.side_ready()
+	if s and _called != s:
+		_called = s
+		say("¡Te buscan en la caja!", 5.0)
+		store.hud.toast("%s: «Te buscan en la caja, trae un reloj»." % first_name(), 5.0)
+	var c = till.buyer_ready()
 	if c == null:
-		return
-	if c.is_seller():  # comprar relojes y aceptar encargos lo decide el jugador
-		status = "Te esperan en la caja"
-		if _called != c:
-			_called = c
-			say("¡Te buscan en la caja!", 5.0)
-			store.hud.toast("%s: «Te buscan en la caja, trae un reloj»." % first_name(), 5.0)
 		return
 	client = c
 	c.start_checkout()
 	_timer = Staff.CHECKOUT_TIME[level - 1] * randf_range(0.85, 1.15)
 	status = "Cobrando"
-	store.register.set_drawer(true)
+	till.set_drawer(true)
 
 
 func _charge() -> void:
@@ -242,7 +244,7 @@ func _charge() -> void:
 	client = null
 	var total: int = c.price
 	store.complete_sale(c)
-	store.register.set_drawer(false)
+	till.set_drawer(false)
 	if randf() < Staff.MISTAKE[level - 1]:
 		var lost := maxi(int(total * randf_range(0.05, 0.12) / 50.0) * 50, 50)
 		GameState.lose_money(lost)
@@ -304,7 +306,7 @@ func _to_store(b) -> bool:
 
 
 func _box_free(b) -> bool:
-	return is_instance_valid(b) and not b.is_queued_for_deletion() and b.get_parent() == store and b.count > 0 and not b.spot.is_finite()
+	return is_instance_valid(b) and not b.is_queued_for_deletion() and b.get_parent() == store and b.count > 0 and b.is_stock() and not b.spot.is_finite()
 
 
 ## La mejor vitrina para ese modelo: una que ya lo tenga; si no, una vacía.
@@ -440,7 +442,7 @@ func _do_task() -> void:
 	if job.is_empty():
 		store.hud.toast("%s terminó con el %s. Ya puedes ponerle precio." % [first_name(), watch.display_name()], 5.0)
 	elif GameState.Jobs.missing(job).is_empty():
-		store.hud.toast("%s terminó el encargo de %s: entrégalo en el ordenador." % [first_name(), job["client"]], 6.0)
+		store.hud.toast("%s terminó el encargo de %s: entrégalo en la tablet." % [first_name(), job["client"]], 6.0)
 	else:
 		store.hud.toast("%s hizo lo que pudo con el encargo de %s. Falta: %s." % [first_name(), job["client"], ", ".join(GameState.Jobs.missing(job))], 6.0)
 	say("¡Listo!", 2.5)

@@ -261,7 +261,7 @@ func _color_button(parent: Node, id: String) -> void:
 
 func _name_page(typed: String) -> void:
 	Kit.label(_left, "Nombre de la tienda", 20)
-	var l := Kit.label(_left, "Sale en el letrero, el ordenador, el posnet, los tickets y las licencias. Cambiarlo es gratis.", 14, Color(1, 1, 1, 0.75))
+	var l := Kit.label(_left, "Sale en el letrero, la tablet, el posnet, los tickets y las licencias. Cambiarlo es gratis.", 14, Color(1, 1, 1, 0.75))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_edit = LineEdit.new()
 	name_edit.text = typed

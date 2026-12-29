@@ -87,7 +87,7 @@ func _run() -> void:
 	check(gs.design == Decor.DEFAULT and gs.store_name == Decor.DEFAULT_NAME, "las partidas anteriores cargan igual")
 
 	# --- Empleados: límite y nivel
-	check([1, 2, 3, 4, 5, 20].map(func(l): return Staff.max_staff(l)) == [1, 1, 2, 2, 3, 3], "plazas por nivel")
+	check([1, 2, 3, 7, 8, 11, 12, 20].map(func(l): return Staff.max_staff(l)) == [0, 0, 1, 1, 2, 2, 3, 3], "plazas por nivel")
 	for role in Staff.ROLES:
 		var top := {}
 		for p in Staff.PEOPLE:
@@ -95,9 +95,9 @@ func _run() -> void:
 			top[lv] = maxi(top.get(lv, 0), Staff.stars(p["id"], role))
 		var five: Array = Staff.PEOPLE.filter(func(p): return Staff.stars(p["id"], role) == 5)
 		var four: Array = Staff.PEOPLE.filter(func(p): return Staff.stars(p["id"], role) == 4)
-		check(top[1] <= 3 and four.all(func(p): return int(p["level"]) >= 4) and five.all(func(p): return int(p["level"]) >= 8), "%s: los mejores llegan más tarde" % role)
+		check(top[3] <= 3 and four.all(func(p): return int(p["level"]) >= 4) and five.all(func(p): return int(p["level"]) >= 8), "%s: los mejores llegan más tarde" % role)
 	f = FileAccess.open(path, FileAccess.WRITE)
-	f.store_string('{"version": 3, "staff": [{"id": "nico", "role": "cajero"}, {"id": "tobias", "role": "repositor"}]}')
+	f.store_string('{"version": 3, "xp": 400, "staff": [{"id": "nico", "role": "cajero"}, {"id": "tobias", "role": "repositor"}]}')
 	f.close()
 	gs.load_game(path)
 	check(gs.staff.size() == 1, "el límite vale también al cargar")
@@ -110,7 +110,7 @@ func _run() -> void:
 	main._open_computer()
 	var pc = main.computer_ui
 	var tab = pc.remodel
-	pc.tabs.current_tab = tab.get_index()
+	pc.open_app("remodel")
 	await process_frame
 	check(tab.cards.size() == Decor.STYLES["wall"].size(), "una tarjeta por estilo")
 	await shot("remodelar_paredes")
@@ -139,7 +139,7 @@ func _run() -> void:
 	await shot("remodelar_nombre")
 	tab.rename(tab.name_edit.text)
 	check(gs.store_name == "El Buen Segundero", "cambia el nombre")
-	pc.tabs.current_tab = pc.staff.get_index()
+	pc.open_app("staff")
 	await create_timer(1.0 if out == "" else 2.5).timeout
 	await shot("empleados_nivel7")
 	gs.xp = 0

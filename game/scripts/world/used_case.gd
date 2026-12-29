@@ -73,7 +73,7 @@ func get_prompt(player) -> String:
 	attend(player)
 	if player.held_box:
 		return ""
-	return "E: Gestionar · M: Mover · %d/%d" % [displayed().size(), capacity]
+	return "E: Gestionar · M: Mover · B: Guardar · %d/%d" % [displayed().size(), capacity]
 
 
 func interact(_player) -> void:

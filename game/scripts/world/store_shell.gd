@@ -1,6 +1,6 @@
 extends RefCounted
-## Paredes, suelo, techo y luces del local. Delante, el salón (cada ampliación le añade 5 m de fondo) y
-## detrás de él el almacén (izquierda) y la oficina (derecha), que se corren hacia atrás al ampliar.
+## Paredes, suelo, techo y luces del local. Delante, el salón (cada ampliación le añade fondo y ancho) y,
+## desde la segunda, detrás de él el almacén (izquierda) y la oficina (derecha), que se corren al ampliar.
 ## La fachada (con la puerta) está en z = 5 y no se mueve.
 
 const Geo = preload("res://scripts/world/geo.gd")
@@ -8,7 +8,10 @@ const MeshKit = preload("res://scripts/world/mesh_kit.gd")
 const Parts = preload("res://scripts/world/building_parts.gd")
 const Decor = preload("res://scripts/core/decor.gd")
 const StoreSign = preload("res://scripts/world/store_sign.gd")
-const DEPTH_PER_EXPANSION := 5.0
+const Furn = preload("res://scripts/core/furniture_catalog.gd")
+const BACK_Z := Furn.BACK_Z  ## pared del fondo del salón según la ampliación
+const ROOMS_HALF := 6.0  ## mitad del ancho del almacén y la oficina juntos (no cambia)
+const LOT_X := 10.0  ## hasta dónde llega el terreno (ahí empiezan los vecinos)
 const HOLE_Y := Vector2(0.7, 2.4)  ## alto de los escaparates
 const ROOM_DEPTH := 5.0  ## fondo de la oficina y del almacén
 const DOOR := Vector2(1.15, 2.15)  ## ancho y alto de sus puertas
@@ -17,16 +20,33 @@ const OFFICE_DOOR_X := 4.375
 ## Capas de luz: cada malla admite pocas luces, así que el salón y las habitaciones no se las mezclan.
 const ROOM_LAYER := 2
 const HALL_LAYER := 4
+const STREET_LAYER := 8  ## el suelo de la calle y la fachada: solo los alumbran el cielo y las farolas
 
 
 static func back_z(expansion: int) -> float:
-	return -5.0 - DEPTH_PER_EXPANSION * expansion
+	return BACK_Z[expansion]
+
+
+## Mitad del ancho del salón, por el centro de las paredes.
+static func half(expansion: int) -> float:
+	return Furn.HALF_WIDTH[expansion]
+
+
+## ¿Ya están el almacén y la oficina detrás del salón?
+static func has_rooms(expansion: int) -> bool:
+	return expansion >= Furn.ROOMS_FROM
+
+
+## Hasta dónde llega el edificio.
+static func far_z(expansion: int) -> float:
+	return back_z(expansion) - (ROOM_DEPTH if has_rooms(expansion) else 0.0)
 
 
 ## Rectángulo interior utilizable (plano XZ).
 static func interior(expansion: int) -> Rect2:
 	var bz := back_z(expansion) + 0.1
-	return Rect2(-5.9, bz, 11.8, 4.9 - bz)
+	var h := half(expansion) - 0.1
+	return Rect2(-h, bz, h * 2.0, 4.9 - bz)
 
 
 ## Interior del almacén y de la oficina (plano XZ).
@@ -42,13 +62,15 @@ static func office(expansion: int) -> Rect2:
 
 ## Lo que ocupan las paredes de dentro (sin los huecos de las puertas).
 static func inner_walls(expansion: int) -> Array:
+	if not has_rooms(expansion):
+		return []
 	var bz := back_z(expansion)
 	var out: Array = [Rect2(-0.1, bz - ROOM_DEPTH, 0.2, ROOM_DEPTH)]
-	var x := -6.0
+	var x := -half(expansion)
 	for d: float in [STORE_DOOR_X, OFFICE_DOOR_X]:
 		out.append(Rect2(x, bz - 0.1, d - DOOR.x / 2.0 - x, 0.2))
 		x = d + DOOR.x / 2.0
-	out.append(Rect2(x, bz - 0.1, 6.0 - x, 0.2))
+	out.append(Rect2(x, bz - 0.1, half(expansion) - x, 0.2))
 	return out
 
 
@@ -58,17 +80,25 @@ static func build(parent: Node, expansion: int, design := {}, store_name := Deco
 	root.name = "Shell"
 	parent.add_child(root)
 	var bz := back_z(expansion)
-	var far := bz - ROOM_DEPTH
-	var depth := 5.0 - far
-	var cz := (5.0 + far) / 2.0
+	var far := far_z(expansion)
+	var rooms := has_rooms(expansion)
+	var h := half(expansion)
+	var depth := 5.0 - bz
+	var cz := (5.0 + bz) / 2.0
+	var side := h - 1.0  # lo que mide la fachada a cada lado de la puerta
 	# Colisiones: cajas simples. Los escaparates también cortan el paso.
-	var solid := [[Vector3(12, 3.2, 0.2), Vector3(0, 1.6, far)], [Vector3(0.2, 3.2, depth), Vector3(-6, 1.6, cz)],
-			[Vector3(0.2, 3.2, depth), Vector3(6, 1.6, cz)], [Vector3(5, 3.2, 0.2), Vector3(-3.5, 1.6, 5)],
-			[Vector3(5, 3.2, 0.2), Vector3(3.5, 1.6, 5)], [Vector3(2, 0.8, 0.2), Vector3(0, 2.8, 5)],
-			[Vector3(12.2, 0.1, depth + 0.2), Vector3(0, 3.25, cz)]]
+	var solid := [[Vector3(0.2, 3.2, depth), Vector3(-h, 1.6, cz)], [Vector3(0.2, 3.2, depth), Vector3(h, 1.6, cz)],
+			[Vector3(side, 3.2, 0.2), Vector3(-1.0 - side / 2.0, 1.6, 5)], [Vector3(side, 3.2, 0.2), Vector3(1.0 + side / 2.0, 1.6, 5)],
+			[Vector3(2, 0.8, 0.2), Vector3(0, 2.8, 5)], [Vector3(h * 2.0 + 0.2, 0.1, depth + 0.2), Vector3(0, 3.25, cz)]]
+	if rooms:
+		var rz := (bz + far) / 2.0
+		solid += [[Vector3(ROOMS_HALF * 2.0, 3.2, 0.2), Vector3(0, 1.6, far)], [Vector3(0.2, 3.2, ROOM_DEPTH), Vector3(-ROOMS_HALF, 1.6, rz)],
+			[Vector3(0.2, 3.2, ROOM_DEPTH), Vector3(ROOMS_HALF, 1.6, rz)], [Vector3(ROOMS_HALF * 2.0 + 0.2, 0.1, ROOM_DEPTH), Vector3(0, 3.25, rz)]]
+	else:
+		solid.append([Vector3(h * 2.0, 3.2, 0.2), Vector3(0, 1.6, bz)])
 	for r: Rect2 in inner_walls(expansion):
 		solid.append([Vector3(r.size.x, 3.2, r.size.y), Vector3(r.get_center().x, 1.6, r.get_center().y)])
-	for x in [STORE_DOOR_X, OFFICE_DOOR_X]:  # dinteles
+	for x in ([STORE_DOOR_X, OFFICE_DOOR_X] if rooms else []):  # dinteles
 		solid.append([Vector3(DOOR.x, 3.2 - DOOR.y, 0.2), Vector3(x, (3.2 + DOOR.y) / 2.0, bz)])
 	for w in solid:
 		var body := StaticBody3D.new()
@@ -77,67 +107,73 @@ static func build(parent: Node, expansion: int, design := {}, store_name := Deco
 		Geo.box_shape(body, w[0])
 		if w[1].y < 3.2:
 			body.add_to_group("navmesh")
-	_interior(root, bz, Decor.chosen(design, "wall"), Decor.chosen(design, "floor"))
-	_rooms(root, bz, Decor.chosen(design, "wall"), Decor.chosen(design, "floor"))
-	_facade(root, far, Decor.chosen(design, "front"))
+	_interior(root, bz, h, Decor.chosen(design, "wall"), Decor.chosen(design, "floor"), rooms)
+	if rooms:
+		_rooms(root, bz, Decor.chosen(design, "wall"), Decor.chosen(design, "floor"))
+	_facade(root, bz, far, h, Decor.chosen(design, "front"))
+	_fence(root, h)
 	StoreSign.build(root, Decor.chosen(design, "sign")["id"], Decor.sign_color(design), store_name)
 	var light := Decor.chosen(design, "light")
-	# Luces cada 4 m de fondo, cada una con su plafón
+	# Una fila de luces cada 5 m de fondo, cada una con su plafón
 	var lamps := MeshKit.new()
-	var z := 2.5
-	while z > bz:
-		for x in [-3.0, 3.0]:
+	var rows := maxi(2, roundi((5.0 - bz) / 5.0))
+	for row in rows:
+		var z := 5.0 - (5.0 - bz) * (row + 0.5) / rows
+		for x: float in [-h / 2.0, h / 2.0]:
 			var l := OmniLight3D.new()
 			l.position = Vector3(x, 2.8, z)
-			l.omni_range = 6.5
+			l.omni_range = 6.5 * h / 6.0  # (no más luces: cada malla admite ocho)
 			l.light_energy = light["energy"]
 			l.light_color = light["color"]
-			l.light_cull_mask = 0xFFFFF & ~ROOM_LAYER
+			l.light_cull_mask = 0xFFFFF & ~(ROOM_LAYER | STREET_LAYER)
 			root.add_child(l)
 			lamps.lathe("metal", [[0.24, -0.09], [0.27, -0.08], [0.27, 0.0]], Vector3(x, 3.2, z), Vector3.UP, Color(0.75, 0.62, 0.38), 24)
 			lamps.lathe("luz", [[0.0, -0.13], [0.14, -0.12], [0.245, -0.085]], Vector3(x, 3.2, z), Vector3.UP, (light["color"] as Color).lightened(0.4), 24)
-		z -= 4.5
 	lamps.build(root).name = "Plafones"
 	return root
 
 
-static func _interior(root: Node3D, bz: float, wall_style: Dictionary, floor_style: Dictionary) -> void:
+static func _interior(root: Node3D, bz: float, half_w: float, wall_style: Dictionary, floor_style: Dictionary, rooms: bool) -> void:
 	var k := MeshKit.new()
 	var wall: Color = wall_style["color"]
 	var mat: String = wall_style["mat"]
 	var wood := Color(0.62, 0.42, 0.27)
 	var b := bz + 0.1
 	var top := 3.2
-	k.quad(floor_style["mat"], [Vector3(-6, 0.006, b), Vector3(6, 0.006, b), Vector3(6, 0.006, 5.1), Vector3(-6, 0.006, 5.1)], Vector3.UP, floor_style["color"])
-	k.quad("liso", [Vector3(-6, top, b), Vector3(6, top, b), Vector3(6, top, 5), Vector3(-6, top, 5)], Vector3.DOWN, Color(0.98, 0.97, 0.95))
-	for e in _back_halves():
+	var w := half_w
+	var h := half_w - 0.1  # cara de dentro de las paredes
+	k.quad(floor_style["mat"], [Vector3(-w, 0.006, b), Vector3(w, 0.006, b), Vector3(w, 0.006, 5.1), Vector3(-w, 0.006, 5.1)], Vector3.UP, floor_style["color"])
+	k.quad("liso", [Vector3(-w, top, b), Vector3(w, top, b), Vector3(w, top, 5), Vector3(-w, top, 5)], Vector3.DOWN, Color(0.98, 0.97, 0.95))
+	if not rooms:
+		k.quad(mat, [Vector3(-h, 0, b), Vector3(h, 0, b), Vector3(h, top, b), Vector3(-h, top, b)], Vector3.BACK, wall)
+	for e in (_back_halves(h) if rooms else []):
 		Parts.wall_with_hole(k, mat, e[0], Vector2(0, top), e[1], Vector2(0, DOOR.y), b, Vector3.BACK, wall)
 		_door_frame(k, e[1], bz, wood)
 	for s in [-1.0, 1.0]:
-		k.quad(mat, [Vector3(s * 5.9, 0, b), Vector3(s * 5.9, 0, 4.9), Vector3(s * 5.9, top, 4.9), Vector3(s * 5.9, top, b)], Vector3(-s, 0, 0), wall)
+		k.quad(mat, [Vector3(s * h, 0, b), Vector3(s * h, 0, 4.9), Vector3(s * h, top, 4.9), Vector3(s * h, top, b)], Vector3(-s, 0, 0), wall)
 		# Fachada vista desde dentro, con el hueco del escaparate
-		var x := Vector2(1.0, 5.9) if s > 0.0 else Vector2(-5.9, -1.0)
-		Parts.wall_with_hole(k, mat, x, Vector2(0, top), _hole_x(s), HOLE_Y, 4.9, Vector3.FORWARD, wall)
+		var x := Vector2(1.0, h) if s > 0.0 else Vector2(-h, -1.0)
+		Parts.wall_with_hole(k, mat, x, Vector2(0, top), _hole_x(s, w), HOLE_Y, 4.9, Vector3.FORWARD, wall)
 	k.quad(mat, [Vector3(-1, 2.4, 4.9), Vector3(1, 2.4, 4.9), Vector3(1, top, 4.9), Vector3(-1, top, 4.9)], Vector3.FORWARD, wall)
 	# Zócalo de madera y moldura del techo
 	var depth := 4.9 - b
 	var cz := (4.9 + b) / 2.0
 	for m in [["liso", 0.07, 0.14, 0.02, wood], ["liso", 3.14, 0.12, 0.06, Color(0.97, 0.95, 0.91)]]:
-		for x: Vector2 in ([Vector2(-5.9, 5.9)] if m[1] > 1.0 else _between_doors()):
+		for x: Vector2 in ([Vector2(-h, h)] if m[1] > 1.0 or not rooms else _between_doors(h)):
 			k.box(m[0], Vector3(x.y - x.x, m[2], m[3]), Vector3((x.x + x.y) / 2.0, m[1], b + m[3] / 2.0), m[4], Vector3.ZERO, "z-")
 		for s in [-1.0, 1.0]:
-			k.box(m[0], Vector3(m[3], m[2], depth), Vector3(s * (5.9 - m[3] / 2.0), m[1], cz), m[4])
+			k.box(m[0], Vector3(m[3], m[2], depth), Vector3(s * (h - m[3] / 2.0), m[1], cz), m[4])
 			if m[1] < 1.0:  # el zócalo deja libre la puerta
-				k.box(m[0], Vector3(4.9, m[2], m[3]), Vector3(s * 3.45, m[1], 4.9 - m[3] / 2.0), m[4], Vector3.ZERO, "z+")
-	k.box("liso", Vector3(11.8, 0.12, 0.06), Vector3(0, 3.14, 4.87), Color(0.97, 0.95, 0.91), Vector3.ZERO, "z+")
+				k.box(m[0], Vector3(h - 1.0, m[2], m[3]), Vector3(s * (h + 1.0) / 2.0, m[1], 4.9 - m[3] / 2.0), m[4], Vector3.ZERO, "z+")
+	k.box("liso", Vector3(h * 2.0, 0.12, 0.06), Vector3(0, 3.14, 4.87), Color(0.97, 0.95, 0.91), Vector3.ZERO, "z+")
 	var mi := k.build(root)
 	mi.name = "Interior"
 	mi.layers = HALL_LAYER
 
 
 ## Las dos mitades de la pared del fondo: [tramo, hueco de su puerta].
-static func _back_halves() -> Array:
-	return [[Vector2(-5.9, 0.0), _door_x(STORE_DOOR_X)], [Vector2(0.0, 5.9), _door_x(OFFICE_DOOR_X)]]
+static func _back_halves(h: float) -> Array:
+	return [[Vector2(-h, 0.0), _door_x(STORE_DOOR_X)], [Vector2(0.0, h), _door_x(OFFICE_DOOR_X)]]
 
 
 static func _door_x(x: float) -> Vector2:
@@ -145,10 +181,10 @@ static func _door_x(x: float) -> Vector2:
 
 
 ## Tramos de zócalo de la pared del fondo (dejan libres las puertas y su marco).
-static func _between_doors() -> Array:
+static func _between_doors(h: float) -> Array:
 	var a := _door_x(STORE_DOOR_X)
 	var b := _door_x(OFFICE_DOOR_X)
-	return [Vector2(-5.9, a.x - 0.1), Vector2(a.y + 0.1, b.x - 0.1), Vector2(b.y + 0.1, 5.9)]
+	return [Vector2(-h, a.x - 0.1), Vector2(a.y + 0.1, b.x - 0.1), Vector2(b.y + 0.1, h)]
 
 
 static func _door_frame(k: MeshKit, x: Vector2, bz: float, wood: Color) -> void:
@@ -204,50 +240,82 @@ static func _rooms(root: Node3D, bz: float, wall_style: Dictionary, floor_style:
 		l.omni_range = 6.0
 		l.light_energy = 1.0
 		l.light_color = room["light"]
-		l.light_cull_mask = 0xFFFFF & ~HALL_LAYER
+		l.light_cull_mask = 0xFFFFF & ~(HALL_LAYER | STREET_LAYER)
 		root.add_child(l)
 
 
-static func _facade(root: Node3D, bz: float, style: Dictionary) -> void:
+static func _facade(root: Node3D, bz: float, far: float, half_w: float, style: Dictionary) -> void:
 	var k := MeshKit.new()
 	var navy: Color = style["color"]
 	var gold := Color(0.85, 0.68, 0.36)
 	var cream: Color = style["trim"]
 	var brick := Color(0.7, 0.5, 0.42)
 	# Laterales y fondo de ladrillo (se ven desde los callejones)
+	var w := half_w + 0.1  # cara de fuera de las paredes
+	var hall := bz - 0.1
+	for s: float in [-1.0, 1.0]:
+		k.quad("ladrillo", [Vector3(s * w, 0, hall), Vector3(s * w, 0, 5.1), Vector3(s * w, 4.1, 5.1), Vector3(s * w, 4.1, hall)], Vector3(s, 0, 0), brick)
+	k.quad("ladrillo", [Vector3(-w, 0, hall), Vector3(w, 0, hall), Vector3(w, 3.4, hall), Vector3(-w, 3.4, hall)], Vector3.FORWARD, brick)
+	if far < bz:  # la oficina y el almacén, más angostos
+		var rw := ROOMS_HALF + 0.1
+		for s: float in [-1.0, 1.0]:
+			k.quad("ladrillo", [Vector3(s * rw, 0, far - 0.1), Vector3(s * rw, 0, hall), Vector3(s * rw, 3.4, hall), Vector3(s * rw, 3.4, far - 0.1)], Vector3(s, 0, 0), brick)
+		k.quad("ladrillo", [Vector3(-rw, 0, far - 0.1), Vector3(rw, 0, far - 0.1), Vector3(rw, 3.4, far - 0.1), Vector3(-rw, 3.4, far - 0.1)], Vector3.FORWARD, brick)
 	for s in [-1.0, 1.0]:
-		k.quad("ladrillo", [Vector3(s * 6.1, 0, bz - 0.1), Vector3(s * 6.1, 0, 5.1), Vector3(s * 6.1, 4.1, 5.1), Vector3(s * 6.1, 4.1, bz - 0.1)], Vector3(s, 0, 0), brick)
-	k.quad("ladrillo", [Vector3(-6.1, 0, bz - 0.1), Vector3(6.1, 0, bz - 0.1), Vector3(6.1, 3.4, bz - 0.1), Vector3(-6.1, 3.4, bz - 0.1)], Vector3.FORWARD, brick)
-	for s in [-1.0, 1.0]:
-		var hx := _hole_x(s)
-		var x := Vector2(1.0, 6.1) if s > 0.0 else Vector2(-6.1, -1.0)
+		var hx := _hole_x(s, half_w)
+		var wide := hx.y - hx.x
+		var x := Vector2(1.0, w) if s > 0.0 else Vector2(-w, -1.0)
 		Parts.wall_with_hole(k, "revoque", x, Vector2(0, 3.3), hx, HOLE_Y, 5.1, Vector3.BACK, navy)
 		Parts.reveal(k, "liso", hx, HOLE_Y, 4.9, 5.1, cream)
 		k.quad("transparente", [Vector3(hx.x, HOLE_Y.x, 5.03), Vector3(hx.y, HOLE_Y.x, 5.03), Vector3(hx.y, HOLE_Y.y, 5.03), Vector3(hx.x, HOLE_Y.y, 5.03)], Vector3.BACK, Color(0.75, 0.87, 1.0, 0.12))
 		var c := (hx.x + hx.y) / 2.0
-		for i in 4:
-			k.box("metal", Vector3(0.05, HOLE_Y.y - HOLE_Y.x, 0.07), Vector3(lerpf(hx.x + 0.025, hx.y - 0.025, i / 3.0), (HOLE_Y.x + HOLE_Y.y) / 2.0, 5.03), gold, Vector3.ZERO, "y-y+")
+		var bays := roundi(wide / 1.05)
+		for i in bays + 1:
+			k.box("metal", Vector3(0.05, HOLE_Y.y - HOLE_Y.x, 0.07), Vector3(lerpf(hx.x + 0.025, hx.y - 0.025, float(i) / bays), (HOLE_Y.x + HOLE_Y.y) / 2.0, 5.03), gold, Vector3.ZERO, "y-y+")
 		for y in [HOLE_Y.x, HOLE_Y.y]:
-			k.box("metal", Vector3(3.15, 0.05, 0.07), Vector3(c, y, 5.03), gold)
-			k.box("liso", Vector3(3.39, 0.1, 0.1), Vector3(c, y + (0.08 if y > 1.5 else -0.08), 5.12), cream, Vector3.ZERO, "z-")
+			k.box("metal", Vector3(wide, 0.05, 0.07), Vector3(c, y, 5.03), gold)
+			k.box("liso", Vector3(wide + 0.24, 0.1, 0.1), Vector3(c, y + (0.08 if y > 1.5 else -0.08), 5.12), cream, Vector3.ZERO, "z-")
 		for side: float in [hx.x, hx.y]:
 			k.box("liso", Vector3(0.1, 1.96, 0.1), Vector3(side + (0.07 if side > c else -0.07), (HOLE_Y.x + HOLE_Y.y) / 2.0, 5.12), cream, Vector3.ZERO, "z-")
-		for i in 3:  # cuarterones bajo el escaparate
-			k.box("liso", Vector3(0.95, 0.36, 0.03), Vector3(c + (i - 1) * 1.05, 0.36, 5.11), navy.lightened(0.1), Vector3.ZERO, "z-")
-		for px in [5.9]:  # pilastras de las esquinas (junto a la puerta estorbarían a las hojas)
+		for i in bays:  # cuarterones bajo el escaparate
+			k.box("liso", Vector3(0.95, 0.36, 0.03), Vector3(c + (i - (bays - 1) / 2.0) * wide / bays, 0.36, 5.11), navy.lightened(0.1), Vector3.ZERO, "z-")
+		for px: float in [half_w - 0.1]:  # pilastras de las esquinas (junto a la puerta estorbarían a las hojas)
 			k.box("liso", Vector3(0.28, 2.95, 0.1), Vector3(s * px, 1.475, 5.14), navy.lightened(0.05), Vector3.ZERO, "z-y-")
 			k.box("liso", Vector3(0.36, 0.2, 0.16), Vector3(s * px, 0.1, 5.16), cream, Vector3.ZERO, "z-y-")
 	k.quad("revoque", [Vector3(-1, 2.4, 5.1), Vector3(1, 2.4, 5.1), Vector3(1, 3.3, 5.1), Vector3(-1, 3.3, 5.1)], Vector3.BACK, navy)
 	Parts.reveal(k, "liso", Vector2(-1, 1), Vector2(0.0, 2.4), 4.9, 5.1, cream)
 	# Frente del cartel, cornisa y toldo
-	k.box("revoque", Vector3(12.2, 0.95, 0.2), Vector3(0, 3.72, 5.0), navy)
+	k.box("revoque", Vector3(w * 2.0, 0.95, 0.2), Vector3(0, 3.72, 5.0), navy)
 	k.box("metal", Vector3(6.4, 0.04, 0.06), Vector3(0, 3.98, 5.12), gold)
 	k.box("metal", Vector3(6.4, 0.04, 0.06), Vector3(0, 3.42, 5.12), gold)
-	k.box("liso", Vector3(12.5, 0.14, 0.4), Vector3(0, 4.22, 5.02), cream)
-	k.box("liso", Vector3(12.36, 0.1, 0.3), Vector3(0, 4.12, 5.02), cream.darkened(0.08))
-	Parts.awning(k, Vector3(0, 3.3, 5.12), 12.3, 1.15, 0.42, style["awning"], cream)
-	k.build(root).name = "Fachada"
+	k.box("liso", Vector3(w * 2.0 + 0.3, 0.14, 0.4), Vector3(0, 4.22, 5.02), cream)
+	k.box("liso", Vector3(w * 2.0 + 0.16, 0.1, 0.3), Vector3(0, 4.12, 5.02), cream.darkened(0.08))
+	Parts.awning(k, Vector3(0, 3.3, 5.12), w * 2.0 + 0.1, 1.15, 0.42, style["awning"], cream)
+	var mi := k.build(root)
+	mi.name = "Fachada"
+	mi.layers = STREET_LAYER
 
 
-static func _hole_x(side: float) -> Vector2:
-	return Vector2(2.15, 5.3) if side > 0.0 else Vector2(-5.3, -2.15)
+static func _hole_x(side: float, half_w: float) -> Vector2:
+	return Vector2(2.15, half_w - 0.7) if side > 0.0 else Vector2(0.7 - half_w, -2.15)
+
+
+## Valla de madera del terreno de los lados, el que ocupan las ampliaciones.
+static func _fence(root: Node3D, half_w: float) -> void:
+	var k := MeshKit.new()
+	var from := half_w + 0.1
+	var long := LOT_X - from
+	var n := roundi(long / 0.16)
+	var step := long / n
+	for s: float in [-1.0, 1.0]:
+		for i in n:
+			var tone := Color(0.72, 0.52, 0.35).darkened(0.07 * ((i * 5) % 4))
+			var high := 1.86 + 0.05 * ((i * 7) % 3)
+			k.box("tablas", Vector3(step - 0.012, high, 0.03), Vector3(s * (from + step * (i + 0.5)), high / 2.0, 4.8), tone, Vector3.ZERO, "y-")
+		for y: float in [0.45, 1.5]:
+			k.box("tablas", Vector3(long, 0.1, 0.05), Vector3(s * (from + long / 2.0), y, 4.76), Color(0.55, 0.4, 0.28))
+		var body := StaticBody3D.new()
+		body.position = Vector3(s * (from + long / 2.0), 1.0, 4.8)
+		root.add_child(body)
+		Geo.box_shape(body, Vector3(long, 2.0, 0.1))
+	k.build(root).name = "Valla"

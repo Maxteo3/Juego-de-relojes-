@@ -20,7 +20,7 @@ const Decor = preload("res://scripts/core/decor.gd")
 const Auction = preload("res://scripts/core/auction.gd")
 const START_MONEY := 60000
 const SAVE_PATH := "user://partida.json"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 5  ## 4: el salón empieza más chico (hay una ampliación más) · 5: las ampliaciones también ensanchan
 ## Experiencia acumulada necesaria para cada nivel (índice 0 = nivel 1).
 ## Empieza fácil (el nivel 2 sale el primer día) y cada nivel cuesta más que el anterior.
 const LEVEL_XP: Array = [0, 100, 320, 720, 1350, 2300, 3650, 5500, 8000, 11300,
@@ -28,8 +28,8 @@ const LEVEL_XP: Array = [0, 100, 320, 720, 1350, 2300, 3650, 5500, 8000, 11300,
 ## Tabla anterior (partidas de la versión 2): sirve para que nadie baje de nivel al cargar.
 const OLD_LEVEL_XP: Array = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000, 5000]
 const DEFAULT_FURNITURE: Array = [
-	{"uid": 1, "type": "case_small", "x": -3.5, "z": -4.55, "rot": 0},
-	{"uid": 2, "type": "case_small", "x": -1.0, "z": -4.55, "rot": 0},
+	{"uid": 1, "type": "case_small", "x": -3.5, "z": -2.0, "rot": 0},
+	{"uid": 2, "type": "case_small", "x": -1.0, "z": -2.0, "rot": 0},
 ]
 const LOT_COST := 25000
 const XP_BUY_FROM_SELLER := 15
@@ -50,6 +50,11 @@ var furniture: Array = []
 var expansion: int = 0
 ## Mejora de la caja fuerte (índice en Furn.SAFES).
 var safe_level: int = 0
+## Instalaciones abiertas (ids de Furn.ROOMS).
+var rooms: Array = []
+## Relojes usados que están en la caja fuerte (sus uid); los demás, en el cajón del mostrador.
+var vault: Array = []
+var last_robbery := -99  ## día del último robo
 ## Cajas sin abrir: [{"id", "count"}] y dónde están: "shelf" (hueco del almacén) o "x", "y", "z", "rot"
 ## (sin nada de eso, en la zona de entrega).
 var boxes: Array = []
@@ -60,7 +65,7 @@ var complaints: Array = []
 var next_uid: int = 3
 ## Encargos aceptados (ver jobs.gd). Sus relojes no son tuyos: no están en `used_inventory`.
 var jobs: Array = []
-## Contratados (ver staff.gd): [{"id": String, "role": String}], uno por puesto.
+## Contratados (ver staff.gd): [{"id": String, "role": String}], uno por puesto (dos cajeros con la segunda caja).
 var staff: Array = []
 ## Aspecto de la tienda (ver decor.gd), estilos pagados ("tipo:id") y nombre del cartel.
 var design: Dictionary = {}
@@ -86,6 +91,9 @@ func reset() -> void:
 	furniture = DEFAULT_FURNITURE.duplicate(true)
 	expansion = 0
 	safe_level = 0
+	rooms = []
+	vault = []
+	last_robbery = -99
 	boxes = []
 	used_inventory = []
 	complaints = []
@@ -237,6 +245,18 @@ func furniture_count(type: String) -> int:
 	return n
 
 
+## Los que están guardados en cajas.
+func packed_count(type: String) -> int:
+	return get_tree().get_nodes_in_group("furniture_boxes").filter(func(b): return b.type == type).size() if is_inside_tree() else 0
+
+
+## Devuelven el dinero de un mueble.
+func refund(cents: int) -> void:
+	money += cents
+	day_stats["spent"] -= cents
+	money_changed.emit(money)
+
+
 func has_workbench() -> bool:
 	return furniture_count("workbench") > 0
 
@@ -251,7 +271,7 @@ func furniture_error(type: String) -> String:
 		return "Mueble desconocido"
 	if level() < int(def["level"]):
 		return "Requiere nivel %d" % int(def["level"])
-	if def.has("max") and furniture_count(type) >= int(def["max"]):
+	if def.has("max") and furniture_count(type) + packed_count(type) >= int(def["max"]):
 		return "Ya tienes el máximo"
 	if money < int(def["cost"]):
 		return "Dinero insuficiente"
@@ -322,9 +342,74 @@ func buy_expansion() -> bool:
 	return true
 
 
-# ---------- Caja fuerte ----------
+# ---------- Instalaciones clausuradas ----------
 
-const SAFE_FULL := "La caja fuerte está llena: mejórala, o vende algún reloj usado."
+func has_room(id: String) -> bool:
+	return rooms.has(id)
+
+
+func room_error(id: String) -> String:
+	var r := Furn.get_room(id)
+	if r.is_empty():
+		return "Instalación desconocida"
+	if has_room(id):
+		return "Ya está abierta"
+	if expansion < Furn.ROOMS_FROM:
+		return "Primero compra la %s" % Furn.EXPANSIONS[Furn.ROOMS_FROM - 1]["name"]
+	if level() < int(r["level"]):
+		return "Requiere nivel %d" % int(r["level"])
+	if money < int(r["cost"]):
+		return "Dinero insuficiente"
+	return ""
+
+
+func buy_room(id: String) -> bool:
+	if room_error(id) != "":
+		return false
+	spend(int(Furn.get_room(id)["cost"]))
+	rooms.append(id)
+	inventory_changed.emit()
+	return true
+
+
+# ---------- Cajón del mostrador y caja fuerte ----------
+
+const DRAWER_SLOTS := 8
+const NO_ROOM := "No te queda sitio para más relojes usados: vende alguno, ponlo en una vitrina o consigue más caja fuerte."
+
+
+func safe_watches() -> Array:
+	return storage_watches().filter(func(w): return vault.has(w.uid)) if has_room("office") else []
+
+
+func drawer_watches() -> Array:
+	return storage_watches().filter(func(w): return not vault.has(w.uid)) if has_room("office") else storage_watches()
+
+
+func drawer_free() -> int:
+	return maxi(0, DRAWER_SLOTS - drawer_watches().size())
+
+
+## Cuántos relojes usados más se pueden comprar (los de las vitrinas no ocupan).
+func used_free() -> int:
+	return drawer_free() + safe_free()
+
+
+## Pasa un reloj del cajón a la caja fuerte, o al revés.
+func move_watch(w: WatchInstance, to_safe: bool) -> bool:
+	if not has_room("office") or vault.has(w.uid) == to_safe or (safe_free() if to_safe else drawer_free()) <= 0:
+		return false
+	if to_safe:
+		vault.append(w.uid)
+	else:
+		vault.erase(w.uid)
+	inventory_changed.emit()
+	return true
+
+
+## Dónde quedó un reloj recién comprado.
+func place_name(w: WatchInstance) -> String:
+	return "en la caja fuerte de la oficina" if has_room("office") and vault.has(w.uid) else "en el cajón del mostrador"
 
 
 func safe_def() -> Dictionary:
@@ -336,12 +421,13 @@ func next_safe() -> Dictionary:
 	return Furn.SAFES[safe_level + 1] if safe_level + 1 < Furn.SAFES.size() else {}
 
 
-## Cuántos relojes usados más caben (los de las vitrinas no cuentan).
 func safe_free() -> int:
-	return maxi(0, int(safe_def()["slots"]) - storage_watches().size())
+	return maxi(0, int(safe_def()["slots"]) - safe_watches().size()) if has_room("office") else 0
 
 
 func safe_error() -> String:
+	if not has_room("office"):
+		return "La oficina está clausurada"
 	var n := next_safe()
 	if n.is_empty():
 		return "Ya tienes la más grande"
@@ -366,8 +452,8 @@ func upgrade_safe() -> bool:
 func lot_error() -> String:
 	if not has_workbench():
 		return "Necesitas un banco de relojero"
-	if safe_free() <= 0:
-		return SAFE_FULL
+	if used_free() <= 0:
+		return NO_ROOM
 	if money < LOT_COST:
 		return "Dinero insuficiente"
 	return ""
@@ -387,6 +473,8 @@ func buy_lot(seed_value: int) -> WatchInstance:
 func add_used_watch(w: WatchInstance) -> void:
 	if w.list_price <= 0:
 		w.list_price = max(100, Valuation.estimate(w))
+	if not used_inventory.has(w) and drawer_free() <= 0 and safe_free() > 0 and not vault.has(w.uid):
+		vault.append(w.uid)
 	w.location = "storage"
 	if not used_inventory.has(w):
 		used_inventory.append(w)
@@ -395,6 +483,7 @@ func add_used_watch(w: WatchInstance) -> void:
 
 func remove_used_watch(w: WatchInstance) -> void:
 	used_inventory.erase(w)
+	vault.erase(w.uid)
 	w.location = "sold"
 	inventory_changed.emit()
 
@@ -621,6 +710,20 @@ func staff_in(role: String) -> String:
 	return ""
 
 
+## Todos los que están en ese puesto.
+func all_in(role: String) -> Array:
+	return staff.filter(func(s): return s["role"] == role).map(func(s): return s["id"])
+
+
+## Cuántos caben en ese puesto: con la segunda caja, dos cajeros.
+func role_seats(role: String) -> int:
+	return 2 if role == "cajero" and furniture_count("register2") > 0 else 1
+
+
+func role_full(role: String) -> bool:
+	return all_in(role).size() >= role_seats(role)
+
+
 func payroll() -> int:
 	var total := 0
 	for s in staff:
@@ -636,9 +739,11 @@ func hire_error(id: String, role: String) -> String:
 		return "Ya trabaja aquí"
 	if level() < int(p["level"]):
 		return "Requiere nivel %d" % int(p["level"])
+	if Staff.max_staff(level()) == 0:
+		return "Los empleados llegan en el nivel %d" % Staff.SEATS[0]
 	if staff.size() >= Staff.max_staff(level()):
 		return "Equipo completo para tu nivel"
-	if staff_in(role) != "":
+	if role_full(role):
 		return "Puesto ocupado"
 	if money < Staff.wage(id):
 		return "Dinero insuficiente"
@@ -660,8 +765,9 @@ func assign(id: String, role: String) -> bool:
 	var old := role_of(id)
 	if old == "" or old == role or not Staff.ROLES.has(role):
 		return false
+	var other := staff_in(role) if role_full(role) else ""
 	for s in staff:
-		if s["role"] == role:
+		if s["id"] == other:
 			s["role"] = old
 		elif s["id"] == id:
 			s["role"] = role
@@ -756,7 +862,7 @@ func to_dict() -> Dictionary:
 		"licenses": licenses, "equipment": equipment, "furniture": furniture,
 		"expansion": expansion, "boxes": boxes, "used": used, "complaints": complaints,
 		"next_uid": next_uid, "jobs": jobs.map(func(j): return Jobs.to_dict(j)), "staff": staff,
-		"design": design, "styles": styles, "store_name": store_name, "auction": _auction_to_dict(), "safe": safe_level}
+		"design": design, "styles": styles, "store_name": store_name, "auction": _auction_to_dict(), "safe": safe_level, "rooms": rooms, "vault": vault, "last_robbery": last_robbery}
 
 
 func save_game(path: String = SAVE_PATH) -> bool:
@@ -806,6 +912,14 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		expansion = clampi(_to_int(data.get("expansion"), 0), 0, Furn.EXPANSIONS.size())
 		safe_level = clampi(_to_int(data.get("safe"), 0), 0, Furn.SAFES.size() - 1)
 		furniture = _clean_furniture(data.get("furniture", []))
+		rooms = _clean_ids(data.get("rooms", []), func(id): return not Furn.get_room(id).is_empty())
+		if _to_int(data.get("version"), 1) < 4:
+			_convert_old_store()
+		if _to_int(data.get("version"), 1) < 5:
+			_widen_old_store()
+		for id in all_in("cajero").slice(role_seats("cajero")):  # dos cajeros, solo con dos cajas
+			staff = staff.filter(func(s): return s["id"] != id)
+		last_robbery = _to_int(data.get("last_robbery"), -99)
 		next_uid = max(_to_int(data.get("next_uid"), 3), 3)
 		for f in furniture:
 			next_uid = max(next_uid, int(f["uid"]) + 1)
@@ -815,6 +929,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				var w := WatchSerializer.from_dict(d)
 				if w and w.location != "sold":
 					used_inventory.append(w)
+		var own := used_inventory.map(func(w): return w.uid)
+		vault = _clean_ids(data.get("vault", []), func(id): return own.has(id))
 		var comp = data.get("complaints", [])
 		if typeof(comp) == TYPE_ARRAY:
 			for c in comp:
@@ -826,6 +942,27 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	staff_changed.emit()
 	design_changed.emit()
 	return true
+
+
+## Partidas de cuando la tienda empezaba con el tamaño de la ampliación 1: conserva sus metros. Quien ya
+## tenía el almacén o la oficina recibe la ampliación con la que ahora aparecen, y lo de dentro se corre.
+func _convert_old_store() -> void:
+	expansion = mini(expansion + 1, Furn.EXPANSIONS.size())
+	if rooms.is_empty() or expansion >= Furn.ROOMS_FROM:
+		return
+	expansion = Furn.ROOMS_FROM
+	for e in furniture + boxes:
+		if e.has("z") and float(e["z"]) < -5.0:
+			e["z"] = float(e["z"]) - 5.0
+
+
+## Partidas de cuando las ampliaciones solo daban fondo: el salón gana su ancho, y lo que estaba contra las
+## paredes de los lados sigue contra ellas.
+func _widen_old_store() -> void:
+	for e in furniture:
+		if float(e["z"]) > Furn.BACK_Z[expansion]:
+			var fp := Furn.footprint(Furn.size_of(Furn.get_def(e["type"])), Vector3(e["x"], 0, e["z"]), e["rot"])
+			e["x"] = clampf(e["x"] + Furn.side_shift(fp, 0, expansion), -9.0, 9.0)
 
 
 ## Experiencia de la tabla antigua a la nueva: mismo nivel y misma parte de la barra.
@@ -873,7 +1010,8 @@ static func _clean_staff(raw) -> Array:
 		var id := str(e.get("id", ""))
 		var role := str(e.get("role", ""))
 		if not Staff.person(id).is_empty() and Staff.ROLES.has(role) \
-				and not out.any(func(s): return s["id"] == id or s["role"] == role):
+				and not out.any(func(s): return s["id"] == id) \
+				and out.filter(func(s): return s["role"] == role).size() < (2 if role == "cajero" else 1):
 			out.append({"id": id, "role": role})
 	return out
 
@@ -900,8 +1038,11 @@ static func _clean_boxes(raw) -> Array:
 		if typeof(e) == TYPE_DICTIONARY:
 			var id := str(e.get("id", ""))
 			var c := _to_int(e.get("count"), 0)
-			if not Catalog.get_watch(id).is_empty() and c > 0:
+			var f := str(e.get("furniture", ""))
+			if not Furn.get_def(f).is_empty() or (not Catalog.get_watch(id).is_empty() and c > 0):
 				var b := {"id": id, "count": c}
+				if id == "" or Catalog.get_watch(id).is_empty():
+					b = {"furniture": f, "used": bool(e.get("used", true)) if e.get("used") is bool else true, "count": 1}
 				if _to_int(e.get("shelf"), -1) >= 0:
 					b["shelf"] = int(e["shelf"])
 				elif ["x", "y", "z", "rot"].all(func(k): return e.get(k) is float or e.get(k) is int):
@@ -926,7 +1067,7 @@ static func _clean_furniture(raw) -> Array:
 			continue
 		seen[uid] = true
 		var entry := {"uid": uid, "type": type,
-			"x": clampf(_to_float(e.get("x"), 0.0), -6.0, 6.0),
+			"x": clampf(_to_float(e.get("x"), 0.0), -9.0, 9.0),
 			"z": clampf(_to_float(e.get("z"), 0.0), -21.0, 5.0),
 			"rot": posmod(_to_int(e.get("rot"), 0), 4)}
 		var sid := str(e.get("stock_id", ""))

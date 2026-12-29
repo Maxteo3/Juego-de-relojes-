@@ -2,8 +2,9 @@ class_name AutoDoor
 extends Node3D
 ## Puerta automática de cristal de la entrada: dos hojas que se abren hacia los lados cuando
 ## el jugador o un cliente se acerca, y se cierran un momento después de que se alejan.
-## No tiene colisión: nunca corta el paso (se abre antes de que nadie llegue a ella).
+## Las hojas son sólidas, pero se abren antes de que nadie llegue a ellas.
 
+const Geo = preload("res://scripts/world/geo.gd")
 const RANGE := 2.3  ## a esta distancia (m) se abre
 const ALU := Color(0.66, 0.68, 0.71)
 const RUBBER := Color(0.07, 0.07, 0.08)
@@ -21,7 +22,9 @@ func setup(p_player: Node3D) -> void:
 	player = p_player
 	position = Vector3(0, 0, 5.16)
 	for side: float in [-1.0, 1.0]:
-		var leaf := Node3D.new()
+		var leaf := AnimatableBody3D.new()
+		leaf.sync_to_physics = false
+		Geo.box_shape(leaf, Vector3(LEAF.x, LEAF.y, 0.05), Vector3(0, LEAF.y / 2.0, 0))
 		leaf.name = "Hoja"
 		add_child(leaf)
 		_build_leaf(leaf, side)
@@ -79,7 +82,7 @@ func _build_header() -> void:
 	k.build(self)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var near := false
 	var who: Array = get_tree().get_nodes_in_group("customers") + get_tree().get_nodes_in_group("staff")
 	if player:

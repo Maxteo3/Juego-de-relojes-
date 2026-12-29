@@ -1,10 +1,16 @@
 extends StaticBody3D
-## Mostrador con caja registradora y la cola de clientes.
+## Mostrador con caja registradora y la cola de los que pagan. Quien trae un reloj (a vender o a arreglar)
+## espera aparte, a un costado, y no frena la cola. Los clientes están hacia -X y quien cobra, hacia +X.
 
 const Geo = preload("res://scripts/world/geo.gd")
 
-var queue_points: Array = []  # Vector3 globales, el primero es el que paga
+const Usable = preload("res://scripts/world/usable.gd")
+const FIT := Vector3(2.2, 1.3, 0.8)
+
+var queue_points: Array = []  ## en este nodo; el primero es el que paga
+var side_points: Array = []   ## dónde esperan los que traen un reloj
 var queue: Array = []
+var side: Array = []
 var on_checkout: Callable = func(_customer): pass
 var drawer: Node3D  ## cajón del dinero (null sin modelo realista)
 var top := 1.0      ## altura del tablero
@@ -13,6 +19,61 @@ var _drawer_closed_z := 0.0
 var _drawer_slide := 0.0
 var _drawer_far := 1.0  ## cuánto sale, respecto a lo normal
 var _drawer_tw: Tween
+var _spot = null
+
+
+## El mostrador con la máquina.
+func build() -> void:
+	# El modelo realista es largo en X y mira a +Z: se gira para que el frente dé a los clientes (-X).
+	var counter := ModelLibrary.instance("mostrador_caja", FIT, true)
+	if counter:
+		counter.rotation.y = -PI / 2
+		add_child(counter)
+		add_drawer(counter, "mostrador_caja", FIT)
+	else:
+		Geo.box_mesh(self, Vector3(0.8, 1.0, 2.2), Vector3(0, 0.5, 0), Color(0.3, 0.3, 0.35))
+		Geo.box_mesh(self, Vector3(0.4, 0.3, 0.4), Vector3(0.1, 1.15, 0.5), Color(0.15, 0.15, 0.15))
+
+
+## Sitio para los que traen un reloj, al costado del mostrador, con su alfombra y su cartel.
+func add_side() -> void:
+	side_points = [Vector3(-0.5, 0, 1.65), Vector3(-1.5, 0, 1.65)]
+	var k := ShapeKit.new()
+	k.rbox("alfombra", Vector3(0.95, 0.012, 0.75), side_points[0] + Vector3(0, 0.012, 0), Color(0.16, 0.27, 0.4), 0.003)
+	k.rbox("liso", Vector3(1.03, 0.008, 0.83), side_points[0] + Vector3(0, 0.01, 0), Color(0.8, 0.66, 0.4), 0.002)
+	k.rbox("madera", Vector3(0.7, 0.24, 0.02), Vector3(0, 0.72, 1.112), Color(0.3, 0.18, 0.12), 0.004)
+	k.rbox("liso", Vector3(0.65, 0.19, 0.006), Vector3(0, 0.72, 1.123), Color(0.95, 0.92, 0.84), 0.002)
+	k.build(self)
+	var l := Label3D.new()
+	l.text = "COMPRAMOS TU RELOJ\nReparaciones y encargos"
+	l.font_size = 40
+	l.pixel_size = 0.0012
+	l.outline_size = 0
+	l.modulate = Color(0.2, 0.13, 0.08)
+	l.position = Vector3(0, 0.72, 1.128)
+	add_child(l)
+	# Para atenderlo mirándolo a él: solo lo ve la mirada del jugador (capa 2), no estorba el paso.
+	var spot := Usable.new()
+	spot.position = side_points[0]
+	spot.prompt_fn = func() -> String: return "E: Atender" if side_ready() else ""
+	spot.on_use = func() -> void:
+		if side_ready():
+			on_checkout.call(side_ready())
+	add_child(spot)
+	Geo.box_shape(spot, Vector3(0.6, 1.85, 0.6), Vector3(0, 0.93, 0))
+	spot.collision_layer = 0
+	spot.collision_mask = 0
+	_spot = spot
+
+
+func _process(_delta: float) -> void:
+	if _spot:
+		_spot.collision_layer = 2 if side_ready() else 0
+
+
+## Dónde se pone quien cobra.
+func behind() -> Vector3:
+	return global_transform * Vector3(0.85, 0, 0)
 
 
 ## Cajón del dinero en la base de la caja registradora del modelo `model` (hijo del
@@ -102,26 +163,40 @@ func set_drawer(open: bool, far := 1.0) -> void:
 
 
 func join_queue(c) -> void:
-	queue.append(c)
-	_update_positions()
+	if c.is_seller() and not side_points.is_empty():
+		side.append(c)
+	else:
+		queue.append(c)
+	c.register = self
+	update_positions()
 
 
 func leave_queue(c) -> void:
 	queue.erase(c)
-	_update_positions()
+	side.erase(c)
+	update_positions()
 
 
-func _update_positions() -> void:
-	for i in queue.size():
-		var idx: int = min(i, queue_points.size() - 1)
-		queue[i].go_to_queue_spot(queue_points[idx])
+func update_positions() -> void:
+	for l in [[queue, queue_points], [side, side_points]]:
+		for i in l[0].size():
+			l[0][i].go_to_queue_spot(global_transform * l[1][mini(i, l[1].size() - 1)])
 
 
+## El primero de la cola, si ya puede pagar.
+func buyer_ready():
+	return queue[0] if not queue.is_empty() and queue[0].is_waiting_to_pay() else null
+
+
+## El primero de los que traen un reloj, si ya está en su sitio.
+func side_ready():
+	return side[0] if not side.is_empty() and side[0].is_waiting_to_pay() else null
+
+
+## A quién se atiende en el mostrador: antes a la cola.
 func front_ready():
-	if queue.is_empty():
-		return null
-	var c = queue[0]
-	return c if c.is_waiting_to_pay() else null
+	var c = buyer_ready()
+	return c if c else side_ready()
 
 
 func get_prompt(player) -> String:

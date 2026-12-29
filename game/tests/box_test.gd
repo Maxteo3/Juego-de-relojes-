@@ -74,6 +74,8 @@ func _run() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await create_timer(0.3).timeout
+	root.get_node("GameState").expansion = 1
+	main._on_expansion_bought()
 	var p = main.player
 	p.set_physics_process(false)  # se le coloca a mano
 	seed(7)
@@ -84,9 +86,9 @@ func _run() -> void:
 	var tries := 0
 	for n in 260:
 		var b = main._make_box("kronel_basic", 6)
-		var at := Vector3(randf_range(-5.55, 5.55), 0.02, randf_range(-4.5, 4.55))
+		var at := Vector3(randf_range(-6.55, 6.55), 0.02, randf_range(-4.5, 4.55))
 		if n % 2:  # pegado a una pared
-			at.x = 5.55 * signf(at.x)
+			at.x = 6.55 * signf(at.x)
 		p.position = at
 		p.rotation.y = randf_range(-PI, PI)
 		await physics_frame
@@ -107,7 +109,7 @@ func _run() -> void:
 		dropped += 1
 		await create_timer(0.23).timeout
 		await physics_frame
-		if inside_something(b) or absf(b.position.x) > 5.8 or b.position.z > 4.8:
+		if inside_something(b) or absf(b.position.x) > 6.8 or b.position.z > 4.8:
 			bad["atraviesa"] += 1
 		if not reachable(b):
 			bad["fuera de alcance"] += 1
@@ -123,13 +125,13 @@ func _run() -> void:
 		o.free()
 
 	# --- De frente a la pared
-	p.position = Vector3(-5.5, 0.02, 1.5)
+	p.position = Vector3(-6.5, 0.02, 1.5)
 	p.rotation.y = PI / 2.0
 	await physics_frame
 	var w = main._make_box("vantor_sport", 6)
 	p.pick_up(w)
 	p.drop_box()
-	check(w.resting().x > -5.7, "pegado a la pared, la caja queda dentro (x=%.2f)" % w.resting().x)
+	check(w.resting().x > -6.7, "pegado a la pared, la caja queda dentro (x=%.2f)" % w.resting().x)
 	await create_timer(0.7).timeout
 	p.pick_up(w)
 	check(p.held_box == w, "y se vuelve a coger")

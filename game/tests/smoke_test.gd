@@ -26,6 +26,7 @@ func _initialize() -> void:
 	gs = root.get_node("GameState")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(gs.SAVE_PATH))
 	main = load("res://scenes/main.tscn").instantiate()
+	main.robbery_chance = 0.0  # sin robos al azar en la prueba
 	root.add_child(main)
 	_t0 = Time.get_ticks_msec()
 
@@ -131,18 +132,18 @@ func _process(_delta: float) -> bool:
 func _step_furniture() -> void:
 	check(main.furniture_nodes().size() == 2 and main.cases().size() == 2, "empieza con 2 vitrinas pequeñas")
 	var small := Furn.get_def("case_small")
-	check(main.can_place(small, Vector3(-3.5, 0, -1.5), 0), "se puede colocar en un hueco libre")
+	check(main.can_place(small, Vector3(-3.5, 0, 0.25), 0), "se puede colocar en un hueco libre")
 	check(not main.can_place(small, Vector3(3.0, 0, 1.0), 0), "no se puede tapar el mostrador")
 	check(not main.can_place(small, Vector3(0, 0, 4.2), 0), "no se puede tapar la puerta")
-	check(not main.can_place(small, Vector3(-3.5, 0, -4.3), 0), "no se puede encima de otra vitrina")
+	check(not main.can_place(small, Vector3(-3.5, 0, -1.8), 0), "no se puede encima de otra vitrina")
 	check(not main.can_place(small, Vector3(-3.5, 0, -8.0), 0), "no se puede fuera del local")
 	var m: int = gs.money
 	main._on_buy_furniture("case_small")
 	check(main.placement.active, "modo colocar activo")
-	main.placement.set_target(Vector3(-3.5, 0, -1.5))
+	main.placement.set_target(Vector3(-3.5, 0, 0.25))
 	check(main.placement.valid and main.placement.confirm(), "coloca la vitrina")
 	check(not main.placement.active and main.cases().size() == 3, "hay 3 vitrinas")
-	check(gs.money == m - 12000, "la vitrina se paga al colocarla")
+	check(gs.money == m - 12000, "la vitrina se paga una sola vez")
 	var moved = main.cases()[2]
 	main.start_move(moved)
 	main.placement.set_target(Vector3(-3.5, 0, 0.5))
@@ -204,7 +205,7 @@ func _step_bench() -> void:
 
 func _step_used_case() -> void:
 	main._on_buy_furniture("case_used")
-	main.placement.set_target(Vector3(3.0, 0, -3.5))
+	main.placement.set_target(Vector3(2.0, 0, -1.85))
 	check(main.placement.confirm(), "coloca una vitrina de ocasión")
 	used_case = main.used_cases()[0]
 	main._open_used_case(used_case)
@@ -223,8 +224,8 @@ func _step_expansion() -> void:
 	var tab = main.computer_ui.expansion
 	tab._buy()
 	check(gs.expansion == 1, "compra la ampliación")
-	check(ShellScript.interior(1).has_point(Vector2(0, -8)), "la tienda tiene más fondo")
-	check(main.can_place(Furn.get_def("case_small"), Vector3(0, 0, -8), 0), "se puede amueblar la ampliación")
+	check(ShellScript.interior(1).has_point(Vector2(0, -4)), "la tienda tiene más fondo")
+	check(main.can_place(Furn.get_def("case_small"), Vector3(-4.5, 0, -4.5), 0), "se puede amueblar la ampliación")
 
 
 func _pay(ui) -> void:

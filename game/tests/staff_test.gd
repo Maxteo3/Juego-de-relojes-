@@ -104,9 +104,11 @@ func _shop() -> void:
 	# --- Reglas
 	check(Staff.stars("nico", "cajero") == 3 and Staff.stars("nico", "reparador") == 1, "estrellas por puesto")
 	check(gs.hire_error("lorenzo", "reparador").contains("nivel"), "los mejores piden nivel")
+	check(gs.hire_error("tobias", "repositor").contains("nivel 3"), "antes del nivel 3, ninguno")
+	gs.xp = gs.LEVEL_XP[2]
 	var before: int = gs.money
 	check(gs.hire("tobias", "repositor") and gs.money == before - Staff.wage("tobias"), "contratar paga el primer día")
-	check(not gs.hire("nico", "cajero"), "en el nivel 1 solo cabe uno")
+	check(not gs.hire("nico", "cajero"), "en el nivel 3 solo cabe uno")
 	var kinds := {}
 	for p in Staff.PEOPLE:
 		var l := Staff.look(p["id"], "cajero")
@@ -139,10 +141,10 @@ func _shop() -> void:
 	check(total == ordered, "no se pierde ni un reloj (%d de %d)" % [total, ordered])
 
 	# --- Cajero
-	gs.xp = gs.LEVEL_XP[6]
+	gs.xp = gs.LEVEL_XP[11]
 	check(gs.hire("nico", "cajero"), "contrata cajero")
 	var nico = main.employees["nico"]
-	check(await until(func(): return nico.position.distance_to(nico.IDLE["cajero"]) < 0.1, 60), "va detrás del mostrador")
+	check(await until(func(): return nico.position.distance_to(main.register.behind()) < 0.1, 60), "va detrás del mostrador")
 	main._open_store()
 	main._spawn_timer = 999.0
 	var c = main.spawn_customer("buyer")
@@ -213,13 +215,13 @@ func _shop() -> void:
 
 
 func _web() -> void:
-	gs.xp = gs.LEVEL_XP[6]
+	gs.xp = gs.LEVEL_XP[11]
 	gs.money = 90000
 	gs.jobs.clear()
 	gs.hire("nico", "cajero")
 	main._open_computer()
 	var ui = main.computer_ui
-	ui.tabs.current_tab = ui.staff.get_index()
+	ui.open_app("staff")
 	check(ui.tabs.get_tab_title(ui.staff.get_index()) == "Empleados", "hay una pestaña Empleados")
 	await create_timer(2.5).timeout
 	await shot("web_lista")

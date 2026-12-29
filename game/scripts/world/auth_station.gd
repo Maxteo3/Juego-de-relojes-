@@ -53,7 +53,7 @@ func spot(id: String) -> Vector3:
 
 
 func get_prompt(player) -> String:
-	return "" if player.held_box else "E: Examinar relojes · M: Mover"
+	return "" if player.held_box else "E: Examinar relojes · M: Mover · B: Guardar"
 
 
 func _text(text: String, pos: Vector3, h: float, color: Color) -> void:

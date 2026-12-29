@@ -6,14 +6,18 @@ const Pricing = preload("res://scripts/core/pricing.gd")
 const Furn = preload("res://scripts/core/furniture_catalog.gd")
 const PlayerScript = preload("res://scripts/player/player.gd")
 const BoxScript = preload("res://scripts/world/box.gd")
+const FurnitureBox = preload("res://scripts/world/furniture_box.gd")
+const ReturnUI = preload("res://scripts/ui/return_ui.gd")
 const FurnitureScript = preload("res://scripts/world/furniture.gd")
 const CaseScript = preload("res://scripts/world/display_case.gd")
 const UsedCaseScript = preload("res://scripts/world/used_case.gd")
+const SecondRegister = preload("res://scripts/world/second_register.gd")
 const UsableScript = preload("res://scripts/world/usable.gd")
 const SignScript = preload("res://scripts/world/open_sign.gd")
 const RegisterScript = preload("res://scripts/world/register.gd")
 const CustomerScript = preload("res://scripts/world/customer.gd")
 const ShellScript = preload("res://scripts/world/store_shell.gd")
+const DayLight = preload("res://scripts/world/day_light.gd")
 const Hood = preload("res://scripts/world/neighborhood.gd")
 const StreetLife = preload("res://scripts/world/street_life.gd")
 const TruckScript = preload("res://scripts/world/delivery_truck.gd")
@@ -25,6 +29,10 @@ const CardCheckout = preload("res://scripts/world/card_checkout.gd")
 const AuthView = preload("res://scripts/world/auth_view.gd")
 const AuthStation = preload("res://scripts/world/auth_station.gd")
 const BackRooms = preload("res://scripts/world/back_rooms.gd")
+const DrawerScript = preload("res://scripts/world/watch_drawer.gd")
+const Robbery = preload("res://scripts/world/robbery.gd")
+const RobberyUI = preload("res://scripts/ui/robbery_ui.gd")
+const RoomUI = preload("res://scripts/ui/room_ui.gd")
 const SafeView = preload("res://scripts/world/safe_view.gd")
 const PriceUIScript = preload("res://scripts/ui/price_ui.gd")
 const JobUIScript = preload("res://scripts/ui/job_offer_ui.gd")
@@ -47,9 +55,10 @@ const JOB_CHANCE := 0.15
 const FIRST_JOB_CHANCE := 0.35  ## si no tienes ningún encargo
 ## Zonas fijas donde no se pueden poner muebles (puerta, mostrador y cola, cartel). Las de la
 ## oficina y el almacén las da back_rooms.gd.
-const RESERVED: Array = [Rect2(-1.3, 3.3, 2.6, 1.7), Rect2(0.9, -0.3, 5.1, 3.6), Rect2(1.3, 4.1, 0.8, 0.8)]
-## Obstáculos fijos para los clientes (mostrador, cartel).
-const FIXED_OBSTACLES: Array = [Rect2(4.2, 0.1, 0.8, 2.2), Rect2(1.6, 4.4, 0.2, 0.2)]
+const RESERVED: Array = [Rect2(-1.3, 3.3, 2.6, 1.7), Rect2(1.3, 4.1, 0.8, 0.8)]
+const COUNTER_ZONE := Rect2(-3.7, -1.5, 5.1, 3.6)  ## alrededor del mostrador, que se corre al ensanchar
+const COUNTER_BODY := Rect2(-0.4, -1.1, 0.8, 2.2)
+const SIGN_BODY := Rect2(1.6, 4.4, 0.2, 0.2)
 const NAV_CELL := 0.25
 const NAV_MARGIN := 0.3
 
@@ -61,17 +70,24 @@ var door_outside := Vector3(0, 0, 5.8)
 const WALK_LANE := 0.45
 const DOOR_LANE := 0.35
 
-var register
+var register     ## la caja principal (ver registers())
 var open_sign
 var player
 var hud
-var computer_ui
+var computer_ui  ## la tablet (Tab)
+var office_ui    ## el ordenador de la oficina
 var cash         ## cobro en efectivo, sobre el mostrador
 var card         ## cobro con tarjeta, en el posnet
 var price_ui     ## precio, desde la vitrina
 var auth         ## examen en el puesto de autenticidad
-var safe_view    ## la caja fuerte abierta
+var safe_view    ## la caja fuerte o el cajón, abiertos
+var watch_drawer ## cajón de relojes comprados, detrás del mostrador
+var room_ui      ## compra de una instalación clausurada
+var robbery_ui
+var return_ui    ## devolver un mueble que está en su caja
+var robbery_chance := Robbery.CHANCE
 var back_rooms   ## oficina y almacén
+var day_light    ## el sol, el cielo y las farolas según la hora
 const CARD_CHANCE := 0.4
 var seller_ui
 var job_ui
@@ -81,6 +97,7 @@ var ui_layer: CanvasLayer
 var bench
 var placement
 var shell: Node3D
+var _built_for := 0  ## ampliación con la que están puestos los muebles y el mostrador
 var furniture_root: Node3D
 var truck = null
 var pending_deliveries: Array = []
@@ -164,14 +181,29 @@ func _add_key(action: String, key: Key) -> void:
 ## Va antes que el jugador: el modo colocar y la tecla M tienen prioridad.
 func _input(event: InputEvent) -> void:
 	if placement.active:
-		if placement.handle_input(event) or event.is_action_pressed("interact"):
+		if placement.handle_input(event) or event.is_action_pressed("interact") or event.is_action_pressed("drop"):
 			get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:  # saca la tablet (la guarda computer_ui.gd)
+		if not player.frozen and not bench.active and not _any_panel_open():
+			_open_computer()
+		get_viewport().set_input_as_handled()
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
 		if not player.frozen and player.held_box == null:
 			var f = player.looked_at
 			if f and f.is_in_group("furniture"):
 				start_move(f)
+				get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo and not player.frozen:
+		var at = player.looked_at if is_instance_valid(player.looked_at) else null
+		if event.keycode == KEY_B and player.held_box == null and at and at.is_in_group("furniture"):
+			pack(at)
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_X:
+			var b = player.held_box if player.held_box else at
+			if b and b.is_in_group("furniture_boxes"):
+				_open_panel()
+				return_ui.open_for(b)
 				get_viewport().set_input_as_handled()
 
 
@@ -188,7 +220,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _panels() -> Array:
-	return [computer_ui, cash, card, auth, safe_view, seller_ui, job_ui, used_case_ui, price_ui, summary_ui]
+	return [computer_ui, office_ui, cash, card, auth, safe_view, seller_ui, job_ui, used_case_ui, price_ui, summary_ui, room_ui, robbery_ui, return_ui]
 
 
 func _any_panel_open() -> bool:
@@ -203,22 +235,10 @@ func _any_panel_open() -> bool:
 # ---------- Construcción ----------
 
 func _build_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	sky.sky_material = ProceduralSkyMaterial.new()
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.9, 0.9, 1.0)
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 30, 0)
-	sun.light_energy = 0.8
-	add_child(sun)
+	day_light = DayLight.new()
+	day_light.name = "Luz"
+	day_light.time_fn = func() -> float: return 780.0 if bench and bench.active else clock  # en el banco, siempre luz de día
+	add_child(day_light)
 
 
 ## Pone el modelo realista `id` (largo en X y con el frente a +Z) llenando `fit` y girado
@@ -232,22 +252,41 @@ func _fixture_model(parent: Node3D, id: String, fit: Vector3) -> Node3D:
 	return m
 
 
-## Lo que no se mueve: mostrador, ordenador y cartel de abrir.
+## Dónde va el mostrador: a la misma distancia de la pared derecha, que se aleja al ampliar.
+func _counter_at() -> Vector3:
+	return Vector3(ShellScript.half(GameState.expansion) - 1.4, 0, 1.2)
+
+
+func _around_counter(r: Rect2) -> Rect2:
+	return Rect2(r.position + Vector2(register.position.x, register.position.z), r.size)
+
+
+func reserved() -> Array:
+	return RESERVED + [_around_counter(COUNTER_ZONE)] + back_rooms.reserved()
+
+
+## Obstáculos fijos para quien camina.
+func fixed_obstacles() -> Array:
+	return [_around_counter(COUNTER_BODY), SIGN_BODY] + back_rooms.obstacles()
+
+
+## Lo que no se mueve: mostrador, cartel de abrir y ordenador de la oficina.
 func _build_fixtures() -> void:
 	register = RegisterScript.new()
-	register.position = Vector3(4.6, 0, 1.2)
+	register.position = _counter_at()
+	_built_for = GameState.expansion
 	add_child(register)
-	# El modelo realista es largo en X y mira a +Z: se gira para que el frente dé a los clientes (-X).
-	var counter := _fixture_model(register, "mostrador_caja", Vector3(2.2, 1.3, 0.8))
-	if counter:
-		register.add_drawer(counter, "mostrador_caja", Vector3(2.2, 1.3, 0.8))
-	else:
-		Geo.box_mesh(register, Vector3(0.8, 1.0, 2.2), Vector3(0, 0.5, 0), Color(0.3, 0.3, 0.35))
-		Geo.box_mesh(register, Vector3(0.4, 0.3, 0.4), Vector3(0.1, 1.15, 0.5), Color(0.15, 0.15, 0.15))
+	register.build()
 	Geo.box_shape(register, Vector3(0.8, 1.3, 2.2), Vector3(0, 0.65, 0))
-	register.queue_points = [Vector3(3.7, 0, 1.2), Vector3(2.9, 0, 1.2), Vector3(2.1, 0, 1.2),
-		Vector3(1.3, 0, 1.2), Vector3(1.3, 0, 2.0), Vector3(1.3, 0, 2.8)]
+	register.queue_points = [Vector3(-0.9, 0, 0), Vector3(-1.7, 0, 0), Vector3(-2.5, 0, 0),
+		Vector3(-3.3, 0, 0), Vector3(-3.3, 0, 0.8), Vector3(-3.3, 0, 1.6)]
+	register.add_side()
 	register.on_checkout = _open_checkout
+	watch_drawer = DrawerScript.new()  # en la cara de atrás del mostrador, bajo el tablero
+	watch_drawer.position = Vector3(0.39, 0.77, -0.3)
+	watch_drawer.rotation.y = PI / 2.0
+	register.add_child(watch_drawer)
+	watch_drawer.on_use = _open_drawer
 	var pc = UsableScript.new()
 	# Mesa a 0,9 m: en el modelo la mesa está al 63 % del alto (encima va el monitor).
 	var desk := _fixture_model(pc, "escritorio_pc", Vector3(1.2, 0.9 / 0.63, 0.8))
@@ -262,7 +301,7 @@ func _build_fixtures() -> void:
 		Geo.box_mesh(pc, Vector3(0.02, 0.38, 0.62), Vector3(0.04, 1.15, 0), Color(0.3, 0.6, 0.95))
 	Geo.box_shape(pc, Vector3(0.8, 1.4, 1.2), Vector3(0, 0.7, 0))
 	pc.prompt_fn = _pc_prompt
-	pc.on_use = _open_computer
+	pc.on_use = _open_office
 	pc.rotation.y = PI / 2.0  # el modelo mira a -X; en la oficina, hacia la puerta
 	pc.position = BackRooms.DESK
 	open_sign = SignScript.new()
@@ -275,10 +314,10 @@ func _build_fixtures() -> void:
 	add_child(player)
 	back_rooms = BackRooms.new()
 	back_rooms.name = "Trastienda"
-	back_rooms.position.z = ShellScript.back_z(GameState.expansion)
 	add_child(back_rooms)
 	back_rooms.setup(self, player)
 	back_rooms.add_child(pc)
+	back_rooms.sync_expansion()
 	back_rooms.safe.on_use = _open_safe
 
 
@@ -297,16 +336,23 @@ func _build_ui() -> void:
 	ui_layer.add_child(hud)
 	computer_ui = ComputerUIScript.new()
 	ui_layer.add_child(computer_ui)
+	computer_ui.time_fn = func() -> float: return clock
 	computer_ui.message.connect(hud.toast)
+	office_ui = ComputerUIScript.new()
+	office_ui.office = true
+	office_ui.time_fn = computer_ui.time_fn
+	ui_layer.add_child(office_ui)
+	office_ui.message.connect(hud.toast)
 	computer_ui.buy_furniture.connect(_on_buy_furniture)
 	computer_ui.expansion_bought.connect(_on_expansion_bought)
+	computer_ui.expansion.room_bought.connect(_on_room_bought)
 	cash = CashCheckout.new()
 	cash.store = self
 	add_child(cash)
 	card = CardCheckout.new()
 	card.store = self
 	add_child(card)
-	card.place_terminal()
+	card.place_terminal(register)
 	auth = AuthView.new()
 	auth.store = self
 	add_child(auth)
@@ -322,10 +368,18 @@ func _build_ui() -> void:
 	ui_layer.add_child(price_ui)
 	used_case_ui = UsedCaseUIScript.new()
 	ui_layer.add_child(used_case_ui)
+	room_ui = RoomUI.new()
+	ui_layer.add_child(room_ui)
+	room_ui.bought.connect(_on_room_bought)
+	robbery_ui = RobberyUI.new()
+	ui_layer.add_child(robbery_ui)
+	return_ui = ReturnUI.new()
+	ui_layer.add_child(return_ui)
+	return_ui.returned.connect(_on_returned)
 	summary_ui = SummaryScript.new()
 	ui_layer.add_child(summary_ui)
 	summary_ui.next_day_pressed.connect(_start_next_day)
-	for p in [computer_ui, cash, card, auth, safe_view, seller_ui, job_ui, used_case_ui, price_ui]:
+	for p in [computer_ui, office_ui, cash, card, auth, safe_view, seller_ui, job_ui, used_case_ui, price_ui, room_ui, robbery_ui, return_ui]:
 		p.closed.connect(_on_panel_closed)
 	player.prompt_changed.connect(hud.set_prompt)
 
@@ -386,6 +440,8 @@ func spawn_furniture(entry: Dictionary):
 			f = UsedCaseScript.new()
 		"auth":
 			f = AuthStation.new()
+		"register":
+			f = SecondRegister.new()
 		_:
 			f = FurnitureScript.new()
 	f.position = Vector3(float(entry["x"]), 0, float(entry["z"]))
@@ -403,6 +459,9 @@ func spawn_furniture(entry: Dictionary):
 			f.on_use = _enter_bench
 		"auth":
 			f.on_use = _open_station
+		"register":
+			f.reg.on_checkout = _open_checkout
+			card.place_terminal(f.reg)
 	return f
 
 
@@ -417,18 +476,122 @@ func _on_buy_furniture(id: String) -> void:
 	if err != "":
 		hud.toast(err)
 		return
+	GameState.pay_furniture(id)
+	hud.toast("Has comprado: %s (%s)." % [Furn.get_def(id)["name"], Pricing.format_money(int(Furn.get_def(id)["cost"]))])
 	computer_ui.close_panel()
-	placement.start_new(Furn.get_def(id))
-	hud.set_mode("Clic: Colocar · R: Girar · Esc: Cancelar")
+	open_box(_box_up(id, false))
+
+
+# ---------- Muebles en cajas ----------
+
+## Una caja con el mueble `type`, en los brazos del jugador o, si ya lleva otra, a su lado.
+func _box_up(type: String, used: bool):
+	var b = FurnitureBox.new()
+	add_child(b)
+	b.setup_furniture(type, used)
+	b.position = player.global_position + Vector3(0, 0.6, 0) - player.global_basis.z * 0.8
+	if player.held_box == null:
+		player.pick_up(b)
+		return b
+	var at := drop_spot(player.rotation.y, b)
+	b.position = at["pos"] if not at.is_empty() else _free_box_spot(b)
+	b.rotation.y = at.get("turn", 0.0)
+	return b
+
+
+## Coloca lo que hay en la caja.
+func open_box(b) -> void:
+	placement.start_box(b)
+	hud.set_mode("Clic: Colocar · R: Girar · Esc: Dejar en la caja")
+
+
+## Guarda un mueble en una caja. Los relojes nuevos que tenga quedan en otra, ahí mismo; los usados van
+## al cajón o a la caja fuerte.
+func pack(f) -> bool:
+	var kind: String = f.def["kind"]
+	if kind == "register":
+		if not f.reg.queue.is_empty():
+			hud.toast("Hay clientes en esa caja: guárdala cuando se vayan.")
+			return false
+		if GameState.all_in("cajero").size() > 1:
+			hud.toast("Tienes dos cajeros: cambia a uno de puesto antes de guardar la segunda caja.", 5.0)
+			return false
+	if kind == "used_case" and f.displayed().size() > GameState.used_free():
+		hud.toast("No hay sitio en el cajón para los %d relojes de la vitrina." % f.displayed().size(), 5.0)
+		return false
+	var at: Vector3 = f.position
+	var turn: float = f.rotation.y
+	if kind == "used_case":
+		for i in f.capacity:
+			f.remove_at(i)
+		GameState.inventory_changed.emit()
+	elif kind == "register":
+		cash.forget(f.reg)
+		card.forget(f.reg)
+	# Que nadie se quede yendo a un mueble que ya no está.
+	for c in get_tree().get_nodes_in_group("customers"):
+		c.visited.erase(f)
+		if c.target_case == f:
+			c.target_case = null
+		if kind == "register" and c.register == f.reg:
+			c.register = null
+	for e in employees.values():
+		if e._case == f:
+			e._case = null
+		if kind == "register" and e.till == f.reg:
+			e.till = register
+	var watches := {"id": f.watch_id, "count": f.count} if kind == "case" and f.count > 0 else {}
+	furniture_root.remove_child(f)
+	f.queue_free()
+	_sync_furniture()
+	_rebuild_nav()
+	if not watches.is_empty():
+		var w = _make_box(watches["id"], watches["count"])
+		var spot := Vector3(at.x, BoxScript.SIZE.y / 2.0, at.z)
+		w.rotation.y = turn
+		w.fall_to(spot + Vector3(0, 0.5, 0), spot)
+	_box_up(f.type_id, true)
+	hud.toast("Guardaste en su caja: %s.%s" % [f.def["name"], " Los relojes quedaron en otra, en el suelo." if not watches.is_empty() else ""], 4.0)
+	return true
+
+
+func _remove_box(b) -> void:
+	player.release_box(b)
+	b.remove_from_group("boxes")
+	b.remove_from_group("furniture_boxes")
+	b.collision_layer = 0
+	b.queue_free()
+	settle_boxes.call_deferred()
+
+
+func _on_returned(b) -> void:
+	var cents: int = b.refund()
+	var title: String = b.def()["name"]
+	_remove_box(b)
+	GameState.refund(cents)
+	hud.toast("Devolviste: %s. Te dieron %s." % [title, Pricing.format_money(cents)], 4.0)
 
 
 func start_move(f) -> void:
+	if f.def["kind"] == "register" and not f.reg.queue.is_empty():
+		hud.toast("Hay clientes en esa caja: muévela cuando se vayan.")
+		return
 	placement.start_move(f)
-	hud.set_mode("Clic: Dejar · R: Girar · Esc: Cancelar")
+	hud.set_mode("Clic: Dejar · R: Girar · B: Guardar en caja · Esc: Cancelar")
 
 
 func _on_placement_finished() -> void:
 	hud.set_mode("")
+
+
+## Las partes de la tienda que puedes usar: el salón y, si las compraste, la oficina y el almacén.
+func open_zones() -> Array:
+	var out: Array = [ShellScript.interior(GameState.expansion)]
+	if GameState.has_room("office"):
+		out.append(ShellScript.office(GameState.expansion))
+	if GameState.has_room("storage"):
+		out.append(ShellScript.storage(GameState.expansion))
+	return out
 
 
 ## ¿Cabe un mueble aquí? Dentro del local, fuera de zonas reservadas, sin tocar otros muebles
@@ -436,17 +599,16 @@ func _on_placement_finished() -> void:
 func can_place(def: Dictionary, pos: Vector3, rot: int, ignore_uid := -1) -> bool:
 	var size := Furn.size_of(def)
 	var fp := Furn.footprint(size, pos, rot)
-	var fz := Furn.front_zone(size, pos, rot)
-	var needs_front: bool = def["kind"] != "decor"
-	var zones: Array = [ShellScript.interior(GameState.expansion)]
-	if def["kind"] not in ["case", "used_case"]:  # las vitrinas, solo en el salón: ahí no entran clientes
-		zones += [ShellScript.office(GameState.expansion), ShellScript.storage(GameState.expansion)]
-	if not zones.any(func(z): return z.encloses(fp) and (not needs_front or z.encloses(fz))):
+	var free := Furn.clear_zones(def, pos, rot)
+	var zones := open_zones()
+	if def["kind"] in ["case", "used_case", "register"]:  # vitrinas y cajas, solo en el salón: a las otras no entran clientes
+		zones = zones.slice(0, 1)
+	if not zones.any(func(z): return z.encloses(fp) and free.all(func(fz): return z.encloses(fz))):
 		return false
-	for r in RESERVED + back_rooms.reserved():
-		if r.intersects(fp):
+	for r in reserved():
+		if r.intersects(fp) or (def["kind"] == "register" and free.any(func(fz): return r.intersects(fz))):
 			return false
-	for b in _loose_boxes():  # no se tapa una caja con un mueble
+	for b in _loose_boxes().filter(func(b): return b != placement.box):  # no se tapa una caja con un mueble
 		var at: Vector3 = b.resting()
 		if fp.grow(0.2).has_point(Vector2(at.x, at.z)):
 			return false
@@ -459,15 +621,15 @@ func can_place(def: Dictionary, pos: Vector3, rot: int, ignore_uid := -1) -> boo
 		var ofp: Rect2 = f.footprint()
 		if ofp.grow(0.3).intersects(fp):
 			return false
-		if needs_front and ofp.intersects(fz):
+		if free.any(func(fz): return ofp.intersects(fz)):
 			return false
-		if f.def["kind"] != "decor" and f.front_zone().intersects(fp):
+		if f.clear_zones().any(func(fz): return fz.intersects(fp)):
 			return false
 	return true
 
 
-## Lo llama el modo colocar al confirmar. Cobra solo si el mueble es nuevo.
-func finish_placement(def: Dictionary, pos: Vector3, rot: int, moving) -> bool:
+## Lo llama el modo colocar al confirmar: mueve `moving` o saca el mueble de su caja `from`.
+func finish_placement(def: Dictionary, pos: Vector3, rot: int, moving, from) -> bool:
 	if not can_place(def, pos, rot, moving.uid if moving else -1):
 		return false
 	if moving:
@@ -478,26 +640,50 @@ func finish_placement(def: Dictionary, pos: Vector3, rot: int, moving) -> bool:
 		moving.settle()
 		hud.toast("%s movida." % def["name"])
 	else:
-		if not GameState.pay_furniture(def["id"]):
-			hud.toast(GameState.furniture_error(def["id"]))
-			return false
+		_remove_box(from)
 		spawn_furniture({"uid": GameState.new_uid(), "type": def["id"], "x": pos.x, "z": pos.z, "rot": rot}).settle()
-		hud.toast("Has comprado: %s (%s)." % [def["name"], Pricing.format_money(int(def["cost"]))])
 	_sync_furniture()
 	_rebuild_nav()
 	return true
 
 
 func _on_expansion_bought() -> void:
-	_push_back(ShellScript.back_z(GameState.expansion - 1), -ShellScript.DEPTH_PER_EXPANSION)
+	if ShellScript.has_rooms(GameState.expansion - 1):
+		var wall := ShellScript.back_z(GameState.expansion - 1)
+		_push_back(wall, ShellScript.back_z(GameState.expansion) - wall)
+	_spread_sides()
+	back_rooms.sync_expansion()
 	_rebuild_shell()
 	_rebuild_nav()
+	register.update_positions()
+
+
+## Al ensancharse, el mostrador y lo que estaba contra las paredes de los lados se corren con ellas.
+func _spread_sides() -> void:
+	var d: float = _counter_at().x - register.position.x
+	if d <= 0.0:
+		return
+	var was := _built_for
+	var wall := ShellScript.back_z(was)
+	for f in furniture_nodes():
+		if f.position.z > wall:
+			f.position.x += Furn.side_shift(f.footprint(), was, GameState.expansion)
+	# Quien esté detrás del mostrador (y las cajas que haya ahí) va con él.
+	for n in _loose_boxes() + employees.values() + [player]:
+		if n is BoxScript and n.spot.is_finite():
+			n.stay()
+		if n.position.x > register.position.x - 0.8 and absf(n.position.z - register.position.z) < 2.0:
+			n.position.x += d
+			if n is EmployeeScript:
+				n.path = []
+	register.position = _counter_at()
+	_built_for = GameState.expansion
+	_sync_furniture()
 
 
 ## Al ampliar, la oficina y el almacén (lo que está detrás de `wall`) se corren enteros hacia atrás,
 ## con sus muebles, sus cajas y quien esté dentro.
 func _push_back(wall: float, dz: float) -> void:
-	back_rooms.position.z += dz
 	var inside: Array = furniture_nodes() + _loose_boxes() + _shelved() + employees.values() + [player]
 	for n in inside:
 		if n is BoxScript and n.spot.is_finite():
@@ -519,10 +705,12 @@ func _rebuild_shell() -> void:
 
 func _rebuild_nav() -> void:
 	nav_version += 1
-	var far := ShellScript.back_z(GameState.expansion) - ShellScript.ROOM_DEPTH
-	_nav_origin = Vector2(-6.0, far)
+	var far := ShellScript.far_z(GameState.expansion)
+	var bz := ShellScript.back_z(GameState.expansion)
+	var half := ShellScript.half(GameState.expansion)
+	_nav_origin = Vector2(-half, far)
 	_nav = AStarGrid2D.new()
-	var w := int(ceil(12.0 / NAV_CELL))
+	var w := int(ceil(half * 2.0 / NAV_CELL))
 	var h := int(ceil((5.0 - _nav_origin.y) / NAV_CELL))
 	_nav.region = Rect2i(0, 0, w, h)
 	_nav.cell_size = Vector2(NAV_CELL, NAV_CELL)
@@ -530,8 +718,7 @@ func _rebuild_nav() -> void:
 	_nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_nav.update()
 	var blocked: Array = []
-	for r in FIXED_OBSTACLES + back_rooms.obstacles():
-		blocked.append(r)
+	blocked.append_array(fixed_obstacles())
 	var walls := ShellScript.inner_walls(GameState.expansion)
 	for f in furniture_nodes():
 		if f.visible:
@@ -539,7 +726,7 @@ func _rebuild_nav() -> void:
 	for x in w:
 		for y in h:
 			var c := _nav.offset + Vector2(x, y) * NAV_CELL
-			var solid := c.x < -5.75 or c.x > 5.75 or c.y < far + 0.35 or c.y > 4.85 \
+			var solid := absf(c.x) > (half if c.y > bz else ShellScript.ROOMS_HALF) - 0.25 or c.y < far + 0.35 or c.y > 4.85 \
 				or walls.any(func(r): return r.grow(0.25).has_point(c))
 			if not solid:
 				for r in blocked:
@@ -631,9 +818,12 @@ func _restore_world() -> void:
 
 ## Las cajas vuelven a donde las dejaste; las que no tengan sitio, a la zona de entrega.
 func _restore_box(b: Dictionary) -> void:
-	var box = BoxScript.new()
+	var box = FurnitureBox.new() if b.has("furniture") else BoxScript.new()
 	add_child(box)
-	box.setup(b["id"], int(b["count"]))
+	if b.has("furniture"):
+		box.setup_furniture(b["furniture"], b["used"])
+	else:
+		box.setup(b["id"], int(b["count"]))
 	var i := int(b.get("shelf", -1))
 	if i >= 0 and i < shelf_count() and box_on_shelf(i) == null:
 		box.shelf = i
@@ -655,18 +845,19 @@ func _open_floor(p: Vector3) -> bool:
 	var at := Vector2(p.x, p.z)
 	if p.z > 5.3:
 		return absf(p.x) < 20.0 and p.z < Hood.SIDEWALK_Z.y
-	var ex := GameState.expansion
-	var room := [ShellScript.interior(ex), ShellScript.office(ex), ShellScript.storage(ex)].any(func(r): return r.grow(-0.19).has_point(at))
-	var busy: Array = FIXED_OBSTACLES + back_rooms.obstacles() + furniture_nodes().map(func(f): return f.footprint())
-	return room and not busy.any(func(r): return r.grow(0.19).has_point(at))
+	var room := open_zones().any(func(r): return r.grow(-0.19).has_point(at))
+	var busy: Array = fixed_obstacles() + furniture_nodes().map(func(f): return f.footprint())
+	return room and not back_rooms.in_doorway(p) and not busy.any(func(r): return r.grow(0.19).has_point(at))
 
 
-## Partidas de antes de que hubiera oficina y almacén: aparta los muebles que tapen sus puertas.
+## Partidas anteriores: aparta los muebles que tapen las puertas, y saca los que hayan
+## quedado en una habitación clausurada.
 func _unblock_doors() -> void:
 	var inside := ShellScript.interior(GameState.expansion)
 	var moved := 0
 	for f in furniture_nodes():
-		if not back_rooms.reserved().any(func(r): return r.intersects(f.footprint())):
+		var fp: Rect2 = f.footprint()
+		if not reserved().any(func(r): return r.intersects(fp)) and open_zones().any(func(z): return z.grow(0.1).encloses(fp)):
 			continue
 		var best := Vector3.INF
 		var x := inside.position.x
@@ -690,7 +881,7 @@ func _collect_state() -> void:
 	GameState.boxes = []
 	for b in get_tree().get_nodes_in_group("boxes"):
 		if not b.is_queued_for_deletion() and b.count > 0:
-			var e := {"id": b.watch_id, "count": b.count}
+			var e: Dictionary = b.to_save()
 			if b.shelf >= 0:
 				e["shelf"] = b.shelf
 			elif b.get_parent() == self:  # las que lleva alguien vuelven a la zona de entrega
@@ -770,8 +961,9 @@ func _loose_boxes() -> Array:
 
 # ---------- Estanterías del almacén ----------
 
+## 0 mientras el almacén está clausurado.
 func shelf_count() -> int:
-	return back_rooms.racks.size() * back_rooms.RackScript.SLOTS
+	return back_rooms.racks.size() * back_rooms.RackScript.SLOTS if GameState.has_room("storage") else 0
 
 
 ## Centro del hueco `i`.
@@ -819,7 +1011,7 @@ func drop_spot(turn: float, box) -> Dictionary:
 			for d: float in [0.9, 0.75, 0.65, 0.57]:
 				var p := me + dir * d
 				p.y = rest_height(p, t, box)
-				if p.y < 1.1 and BoxScript.gap(p, t, me) > 0.32 and _box_clear(p, t, me):
+				if p.y < 1.1 and not back_rooms.in_doorway(p) and BoxScript.gap(p, t, me) > 0.32 and _box_clear(p, t, me):
 					return {"pos": p, "turn": t}
 	return {}
 
@@ -896,14 +1088,56 @@ func _sync_staff(arrive := true) -> void:
 		var e = EmployeeScript.new()
 		add_child(e)
 		e.setup(self, s["id"], s["role"])
-		e.position = Vector3(-14.0, 0, Hood.WALK_Z) if arrive else EmployeeScript.IDLE[s["role"]]
+		e.position = Vector3(-14.0, 0, Hood.WALK_Z) if arrive else EmployeeScript.IDLE.get(s["role"], register.behind())
 		employees[s["id"]] = e
 
 
-## El cajero, si está en su puesto (null si no hay).
-func cashier():
-	var id := GameState.staff_in("cajero")
-	return employees.get(id) if id != "" else null
+## Las cajas en uso: la principal y, si la compraste, la segunda.
+func registers() -> Array:
+	return [register] + furniture_nodes().filter(func(f): return f.def["kind"] == "register" and f.visible).map(func(f): return f.reg)
+
+
+## El cajero que atiende la caja `till` (null si no hay).
+func cashier(till):
+	for e in employees.values():
+		if e.role == "cajero" and e.till == till:
+			return e
+	return null
+
+
+func _player_at(till) -> bool:
+	return player.global_position.distance_to(till.global_position) < 2.2
+
+
+## A qué caja va un cliente: a la de la fila más corta; si nadie la atiende, solo si vale la pena.
+func best_register():
+	var best = register
+	var least := INF
+	for t in registers():
+		var n: float = t.queue.size() + (0.0 if cashier(t) or _player_at(t) else 1.5)
+		if n < least:
+			least = n
+			best = t
+	return best
+
+
+## La caja del cajero `e`: la primera, o la segunda si ya hay otro. Si está solo y en la suya no hay nadie,
+## va a la otra cuando tiene gente y tú no estás ahí.
+func till_for(e):
+	var all := registers()
+	var team := GameState.all_in("cajero")
+	var mine = all[clampi(team.find(e.id), 0, all.size() - 1)]
+	if team.size() == 1 and mine.queue.is_empty():
+		for t in all:
+			if not t.queue.is_empty() and not _player_at(t):
+				return t
+	return mine
+
+
+## ¿Hay un empleado cobrando en esa caja?
+func _charging(till) -> bool:
+	var e = cashier(till)
+	return e != null and e.client != null
 
 
 ## El banco de relojero de la tienda (null si no hay o se está moviendo).
@@ -954,20 +1188,36 @@ func _on_panel_closed() -> void:
 	if st:
 		st.sync_tools()  # por si se compró equipo
 	if not cash.active and not card.active and not seller_ui.visible and not job_ui.visible:
-		register.set_drawer(false)
+		for t in registers():
+			if not _charging(t):
+				t.set_drawer(false)
 	if not _any_panel_open() and not bench.active:
 		player.frozen = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+## La tablet: se lleva siempre encima.
 func _open_computer() -> void:
 	_open_panel()
 	computer_ui.open_panel()
 
 
+func _open_office() -> void:
+	_open_panel()
+	office_ui.open_panel()
+
+
+## Aviso que se ve aunque haya una pantalla abierta.
+func _tell(text: String, seconds: float) -> void:
+	hud.toast(text, seconds)
+	for ui in [computer_ui, office_ui]:
+		ui.notify(text)
+
+
 func _open_checkout(customer) -> void:
 	_open_panel()
-	register.set_drawer(true)
+	if not customer.is_seller():
+		customer.till().set_drawer(true)
 	if customer.is_job():
 		job_ui.open_for(customer)
 	elif customer.is_seller():
@@ -999,6 +1249,29 @@ func _open_safe() -> void:
 	safe_view.open_for(back_rooms.safe)
 
 
+func _open_drawer() -> void:
+	_open_panel()
+	safe_view.open_for(watch_drawer)
+
+
+## Desde la puerta de una instalación clausurada.
+func open_room_offer(id: String) -> void:
+	_open_panel()
+	room_ui.open_for(id)
+
+
+func _on_room_bought(id: String) -> void:
+	back_rooms.doors[id].unlock()
+	_rebuild_nav()
+	_tell("¡%s disponible! %s" % [Furn.get_room(id)["name"], Furn.get_room(id)["desc"]], 6.0)
+
+
+## Un reloj tuyo ya no está (te lo robaron): si estaba en el banco, se retira.
+func watch_gone(w: WatchInstance) -> void:
+	if bench.watch == w:
+		bench.set_watch(null)
+
+
 func _open_price(c) -> void:
 	_open_panel()
 	price_ui.open_for(c)
@@ -1014,7 +1287,7 @@ func _on_level_up(lv: int) -> void:
 	if bench.active:
 		bench.hud.toast(text, false, 7.0)
 	else:
-		hud.toast(text, 7.0)
+		_tell(text, 7.0)
 
 
 # ---------- Ciclo del día ----------
@@ -1093,8 +1366,13 @@ func _show_summary() -> void:
 func _start_next_day() -> void:
 	GameState.next_day()
 	var msgs: Array = GameState.process_complaints() + GameState.process_jobs() + GameState.pay_wages()
+	var stolen: Array = []
+	if Robbery.possible() and randf() < robbery_chance:
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		stolen = Robbery.run(self, rng)
 	if GameState.auction_error() == "":
-		msgs.append("Hoy hay subasta: entra desde el ordenador.")
+		msgs.append("Hoy hay subasta: entra desde la tablet (Tab).")
 	_collect_state()
 	GameState.save_game()
 	phase = Phase.PREP
@@ -1107,6 +1385,9 @@ func _start_next_day() -> void:
 	if not msgs.is_empty():
 		text = "\n".join(msgs) + "\n" + text
 	hud.toast(text, 8.0)
+	if not stolen.is_empty():
+		_open_panel()
+		robbery_ui.show_losses(stolen)
 
 
 func _update_status() -> void:

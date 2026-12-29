@@ -127,7 +127,7 @@ func open_bench() -> void:
 		set_watch(available[0] if not available.is_empty() else null)
 	set_active(true)
 	if watch == null:
-		hud.toast("No tienes relojes usados. Compra un lote en el ordenador o a un vendedor.", true, 5.0)
+		hud.toast("No tienes relojes usados. Compra un lote en la tablet o a un vendedor.", true, 5.0)
 
 
 func set_watch(w: WatchInstance) -> void:
@@ -209,7 +209,7 @@ func rate_error() -> String:
 	if watch == null:
 		return "El banco está vacío"
 	if not standalone and not GameState.has_equipment("timegrapher"):
-		return "Necesitas el cronocomparador (nivel 4, en el ordenador)"
+		return "Necesitas el cronocomparador (nivel 4, en la tablet)"
 	if not watch.is_running():
 		return "El reloj tiene que andar para medir su marcha"
 	return ""

@@ -39,6 +39,7 @@ func _ready() -> void:
 	camera.make_current()
 	ray = RayCast3D.new()
 	ray.target_position = Vector3(0, 0, -REACH)
+	ray.collision_mask = 3  # la 2: los que esperan a un costado del mostrador
 	ray.add_exception(self)
 	camera.add_child(ray)
 	hold_point = Node3D.new()
@@ -60,6 +61,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("place"):
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		elif held_box and not held_box.is_stock():
+			get_parent().open_box(held_box)
 		elif held_box and looked_at and looked_at.has_method("place_from_box"):
 			looked_at.place_from_box(held_box, self)
 	elif event.is_action_pressed("drop"):
@@ -115,7 +118,9 @@ func _update_look() -> void:
 	if not frozen:
 		if looked_at and looked_at.has_method("get_prompt"):
 			text = looked_at.get_prompt(self)
-		if held_box:
+		if held_box and not held_box.is_stock():
+			text += (" · " if text != "" else "") + "Clic: Colocar · X: Devolver · G: Soltar · %s" % held_box.def()["name"]
+		elif held_box:
 			text += (" · " if text != "" else "") + "G: Soltar"
 	if text != _last_prompt:
 		_last_prompt = text

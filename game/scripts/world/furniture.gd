@@ -84,8 +84,9 @@ func footprint() -> Rect2:
 	return Furn.footprint(size, position, rot_steps)
 
 
-func front_zone() -> Rect2:
-	return Furn.front_zone(size, position, rot_steps)
+## Lo que tiene que quedar libre a su alrededor.
+func clear_zones() -> Array:
+	return Furn.clear_zones(def, position, rot_steps)
 
 
 ## Donde se coloca un cliente para mirar el mueble.
@@ -103,8 +104,8 @@ func get_prompt(player) -> String:
 	if player.held_box:
 		return ""
 	if def.get("kind") == "workbench":
-		return "E: Restaurar · M: Mover"
-	return "M: Mover"
+		return "E: Restaurar · M: Mover · B: Guardar"
+	return "M: Mover · B: Guardar"
 
 
 func interact(_player) -> void:

@@ -158,9 +158,9 @@ func _screen() -> void:
 	gs.money = 100000000
 	main._open_computer()
 	var tab = main.computer_ui.auction
-	main.computer_ui.tabs.current_tab = 2
+	main.computer_ui.open_app("auction")
 	await process_frame
-	check(tab.is_visible_in_tree() and tab._root.get_child_count() == 6, "se ven los 3 lotes y el botón")
+	check(tab.is_visible_in_tree() and tab.cards.size() == 3, "se ven los 3 lotes")
 	tab.start_lot()
 	tab.set_process(false)
 	check(tab.live and not tab._next.visible, "empieza el primer lote")
