@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_k3k7s"]
+
+[resource]
+script = ExtResource("1_k3k7s")
+id = &"velquist_movement"
+display_name = "Platina del calibre VQ-24"
+category = 8
+base_value = 4500
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.704, 0.7128, 0.7392, 1)
+proto_roughness = 0.35

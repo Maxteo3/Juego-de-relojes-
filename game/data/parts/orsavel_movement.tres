@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_63tux"]
+
+[resource]
+script = ExtResource("1_63tux")
+id = &"orsavel_movement"
+display_name = "Platina del calibre OR-60"
+category = 8
+base_value = 8600
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.7392, 0.5984, 0.3168, 1)
+proto_roughness = 0.35

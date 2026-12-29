@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_wyc6n"]
+
+[resource]
+script = ExtResource("1_wyc6n")
+id = &"norvaltis_strap"
+display_name = "Brazalete de acero"
+category = 1
+base_value = 200
+proto_color = Color(0.76, 0.77, 0.79, 1)

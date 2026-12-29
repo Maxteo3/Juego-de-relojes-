@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_wnec5"]
+
+[resource]
+script = ExtResource("1_wnec5")
+id = &"drakmor_case"
+display_name = "Caja"
+base_value = 3900
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+proto_color = Color(0.1, 0.1, 0.11, 1)
+proto_roughness = 0.24

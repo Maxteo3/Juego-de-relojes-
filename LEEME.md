@@ -31,7 +31,7 @@ Simulador de relojería en primera persona, hecho con Godot 4.8.
 La luz sigue el reloj de la tienda: atardece desde las 17:30, a las 19:30 ya es de noche (farolas, vidriera, ventanas y
 estrellas) y a la mañana siguiente vuelve el sol. Las horas y colores están en `game/scripts/world/day_light.gd`.
 
-Controles: WASD, ratón, E usar, clic colocar, **M mover mueble**, **B guardarlo en una caja**, **X devolverlo** (si está en su caja), G soltar caja (busca sitio si hay una pared o un mueble delante), Esc menú o ratón.
+Controles: WASD, ratón, E usar, clic colocar o **agarrar un reloj**, **M mover mueble**, **B guardarlo en una caja**, **X devolverlo** (si está en su caja), G guardar el reloj o soltar la caja (busca sitio si hay una pared o un mueble delante), Esc menú o ratón.
 
 En pantalla no hay lista de controles: al apuntar a algo que se puede usar, el punto de mira se abre
 en un aro y debajo aparece, en chiquito, la tecla y lo que hace. En el banco, una ficha junto al
@@ -132,25 +132,48 @@ llega más gente y con menos paciencia. La lista completa está en la tablet, ap
 | 2 | Banco de relojero, planta, **llegan encargos** |
 | 3 | Ampliación 1, robos de noche, **1 empleado**, vitrina de ocasión, **puesto de autenticidad**, licencia de Brisal, **llegan vendedores** |
 | 4 | Cronocomparador, **segunda caja**, banco para clientes, licencia de Lumea |
-| 5 | Vitrina mediana (8), ampliación 2, almacén, encargos con 2 pedidos |
+| 5 | Vitrina mediana (8), ampliación 2, almacén, encargos con 2 pedidos, licencia de Telmaro |
 | 6 | Kit de autenticidad, licencia de Atria |
-| 7 | Vitrina de pared (12), lámpara de pie, **subastas** |
+| 7 | Vitrina de pared (12), lámpara de pie, **subastas**, licencia de Norvaltis |
 | 8 | Oficina, **2 empleados**, licencia de Corvane, 3 encargos a la vez |
-| 9 | Publicidad en el barrio (llega más gente) |
+| 9 | Publicidad en el barrio (llega más gente), licencia de Ilvane |
 | 10 | Licencia de Solenne, encargos con 3 pedidos |
-| 11 | Ampliación 3, reloj de pie |
+| 11 | Ampliación 3, reloj de pie, licencia de Quorvex |
 | 12 | Licencia de Ondara, **3 empleados**, subastas con 4 lotes |
-| 13 | Isla de lujo (los clientes pagan un 15 % más) |
-| 14 | Analizador de calibre, sofá |
+| 13 | Isla de lujo (los clientes pagan un 15 % más), licencia de Drakmor |
+| 14 | Analizador de calibre, sofá, licencia de Velquist |
 | 15 | Licencia de Maréva, 4 encargos a la vez |
-| 16 | Acuerdo mayorista (cajas un 10 % más baratas), encargos con 4 pedidos |
+| 16 | Acuerdo mayorista (cajas un 10 % más baratas), encargos con 4 pedidos, licencia de Sovrane |
 | 17 | Licencia de Haldric, subastas con 5 lotes |
-| 18 | Diploma de maestro relojero (los encargos pagan un 25 % más) |
+| 18 | Diploma de maestro relojero (los encargos pagan un 25 % más), licencia de Orsavel |
 | 19 | Licencia de Astrelle |
 | 20 | Licencia de Obrion |
 
 Cada tipo de decoración distinto hace que los clientes acepten un 1 % más de precio.
 La tabla de experiencia es `LEVEL_XP`, en `game/scripts/core/game_state.gd`.
+
+## Relojes y rareza
+Hay **23 relojes** (20 con licencia y 3 usados). Cuanto más raro, menos sale en las subastas y con los vendedores,
+más experiencia da al venderlo y más pagan los encargos. Si está con todas sus piezas originales, además vale más.
+
+| Rareza | Sale | Experiencia y encargos | Valor si es original | Relojes |
+|---|---|---|---|---|
+| Común | 40 | ×1 | igual | Kronel, Vantor, Brisal |
+| Poco común | 30 | ×1,1 | +5 % | Lumea, Telmaro, Atria, Corvane, Vellmont, Marlowe |
+| Raro | 17 | ×1,2 | +10 % | Norvaltis, Ilvane, Solenne, Quorvex, Ondara, Nautel |
+| Épico | 9 | ×1,35 | +20 % | Drakmor, Velquist, Maréva, Sovrane, Haldric |
+| Legendario | 4 | ×1,5 | +35 % | Orsavel, Astrelle, Obrion |
+
+Al darlos vuelta en el banco, el **rotor sale lanzado**, se frena solo y queda con el contrapeso hacia abajo.
+
+Ocho se **desarman enteros por dentro** (16 piezas; 15 el Quorvex) y tienen una función que se prueba con **G** en el banco:
+Telmaro (reserva de marcha), Norvaltis (segundo huso), Ilvane (fases de la luna), Quorvex (esqueleto), Drakmor
+(cronógrafo con fecha grande), Velquist (hora mundial), Sovrane (calendario perpetuo) y Orsavel (toca la hora).
+Al tener su licencia hay una muestra en el banco para practicar.
+
+- Rareza: `game/scripts/core/rarity.gd`. Funciones: `game/workshop/complications.gd`. Interior: `calibre_builder.gd`.
+- Emblemas: `brand_logo.gd` (en 3D) y `scripts/ui/brand_mark.gd` (en pantalla).
+- Las piezas y los modelos los genera `game/tools/crear_relojes.gd`.
 
 ## Encargos
 Con el banco comprado, algunos clientes te dejan **su** reloj para que lo arregles. En el mostrador ves qué
@@ -229,6 +252,20 @@ Pon los relojes usados en una **vitrina de ocasión** (E sobre ella) con el prec
 Si vendes una réplica como si fuera original, el cliente puede volver al día siguiente a
 **reclamar**: le devuelves el dinero y pierdes experiencia.
 
+## Llevar relojes en la mano
+
+- **Clic** sobre un reloj de una vitrina (nueva o de ocasión) o del banco: lo agarras. Del cajón o
+  de la caja fuerte, con el botón «Llevar en la mano».
+- En el banco, **E** lo apoya y lo abre; **clic** solo lo deja encima. Hay sitio para uno: el que
+  estuviera se guarda en el cajón o en la caja fuerte. También se puede llevar al puesto de autenticidad.
+- Se deja con **clic** en una vitrina, con **E** en el cajón o en la caja fuerte, o con **G**, que lo devuelve a la
+  vitrina de donde salió (o al cajón si ya no cabe).
+- Todos los modelos de la tienda se pueden abrir: los sencillos tienen 9 piezas. Un reloj nuevo
+  vuelve a su vitrina solo si está montado e impecable; si no, se vende en la de ocasión.
+- Con un reloj en la mano no se cargan cajas. Si guardas la partida así, aparece en el cajón o en la caja fuerte.
+
+Está en `game/scripts/world/watch_carry.gd`; las fichas salen de `game/tools/crear_relojes.gd`.
+
 ## Banco de relojero (restaurar relojes)
 Cómpralo en la tablet (nivel 2), colócalo y pulsa E sobre él. También puedes abrir
 `game/workshop/workbench.tscn` en el editor y pulsar **F6** para probar solo el banco.
@@ -237,6 +274,8 @@ Cómpralo en la tablet (nivel 2), colócalo y pulsa E sobre él. También puedes
 - **Clic izquierdo** en una pieza: la desmonta (va a la bandeja). Clic en una pieza de la bandeja: la monta.
 - Cada pieza pide su herramienta y un **orden**. El panel derecho te dice qué falta.
 - **Lupa (6):** inspecciona una pieza y descubre **defectos ocultos**.
+- **Destornillador (0):** abre el interior de los relojes con fondo de cristal (rotor, puentes, volante, barrilete…).
+  Esas piezas van a su propia bandeja azul. **G:** probar la función del reloj.
 - **WASD:** moverte por la mesa · **V:** cambiar de vista (libre, cenital, frontal, lateral, bandeja, herramientas)
 - **Clic derecho + arrastrar:** girar · **Rueda:** zoom · **Doble clic:** enfocar · **F:** centrar
 - **C:** elegir otro reloj de tu almacén · **Autenticidad:** botón del panel izquierdo (solo la lupa)
@@ -283,6 +322,7 @@ Si falta un modelo, el juego usa el de siempre. Necesita Node (ya instalado).
 | `reloj_diver_1968.glb` | Nautel Abyss 300 entero | ya no se usa: el del juego tiene agujas y letras de verdad |
 | `reloj_dress_1975.glb`, `reloj_field_1962.glb` | Vellmont y Marlowe enteros | opcional (el juego ya los dibuja) |
 | `reloj_kronel_basic.glb`, `reloj_vantor_sport.glb`, `reloj_lumea_rose.glb`, `reloj_atria_chrono.glb`, `reloj_solenne_classic.glb`, `reloj_mareva_tourbillon.glb` | Relojes nuevos de las vitrinas | opcional (el juego ya los dibuja) |
+| `reloj_rotor_<marca>.glb` (8), `reloj_bisel_sovrane.glb`, `reloj_bisel_orsavel.glb`, `reloj_jaula.glb`, `reloj_volante.glb`, `reloj_barrilete.glb` | Piezas de los 8 relojes desarmables (las coloca `ai_part.gd`; 10 000 triángulos y textura de 512, biseles 1024) | ✔ hecho |
 | `mueble_case_small.glb`, `mueble_case_used.glb`, `mueble_case_medium.glb`, `mueble_case_wall.glb`, `mueble_case_island.glb` | Vitrinas | ✔ hecho |
 | `mueble_workbench.glb`, `mueble_plant.glb`, `mueble_customer_bench.glb` | Banco de relojero, planta, banco de clientes | ✔ hecho |
 | `mueble_sofa.glb`, `mueble_floor_lamp.glb`, `mueble_floor_clock.glb` | Sofá, lámpara y reloj de pie | ✔ hecho (con `game/tools/crear_muebles.gd`) |
@@ -363,6 +403,7 @@ de cada objeto en una sola malla. Las texturas las dibuja `node tools/crear_text
 `tests/clientes_shots.gd` (con ventana) fotografía a los clientes.
 `tests/walk_sheet.gd` (con ventana) hace hojas del paso en `fotos_modelos/andar` y mide si patinan
 los pies; `tests/watch_studio.gd` fotografía los nueve relojes en `fotos_modelos`.
+`tests/watch_closeup.gd -- <carpeta> [zoom x z]` hace primeros planos de la esfera y el fondo de los ocho desarmables.
 `tests/playtest.gd -- tienda` prueba en medio minuto solo vitrinas, muebles, cartel y taller.
 `tests/playtest.gd` (con ventana) juega unos 5 minutos de partida de verdad (camión, clientes,
 vendedor, caja, cajas) y guarda tiras de fotogramas seguidos en `fotos_modelos/partida`; al final
@@ -380,6 +421,7 @@ Para ver láminas de todo: `tests/object_studio.gd -- herramientas`, `-- interio
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/progression_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/test_watch.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/restore_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/full_watch_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/smoke_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/web_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/card_test.gd
@@ -388,6 +430,7 @@ Para ver láminas de todo: `tests/object_studio.gd -- herramientas`, `-- interio
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/auth_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/box_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --fixed-fps 60 --path game -s res://tests/rooms_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --fixed-fps 60 --path game -s res://tests/carry_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/remodel_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/door_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --fixed-fps 30 --path game -s res://tests/crowd_test.gd
@@ -401,3 +444,19 @@ Las capturas se guardan en `%APPDATA%\Godot\app_userdata\Tic Tac Store\`.
 ## Siguientes fases (no incluidas aún)
 Arte 3D final, sonido y música,
 menú principal, y Steam (cuenta de Steamworks + plugin GodotSteam).
+
+## Arranque y memoria
+
+- El juego abre con una pantalla de carga (`scenes/boot.tscn`) que lee la tienda en segundo plano.
+- Los relojes expuestos, el camión y la planta van ya calculados en `assets/prebaked`. Si cambias
+  `part_builder.gd`, `calibre_builder.gd`, `watch_display.gd`, `truck_rig.gd`, `auto_rig.gd`, `data/` o esos modelos, el
+  juego los calcula en el momento (abre más lento y avisa) hasta que los rehagas:
+
+```
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/bake_props.gd
+```
+
+- `tests/prebaked_test.gd` avisa si se quedaron viejos; `tests/startup_test.gd` (con ventana) mide el
+  arranque, la memoria de vídeo y lo que tarda cada pestaña del ordenador.
+- Solo hay sitio para 2 sondas de reflejos (`reflection_count` en `project.godot`; cada una gasta
+  4 MB de vídeo). Si añades más `ReflectionProbe`, súbelo.

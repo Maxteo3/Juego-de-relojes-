@@ -13,12 +13,13 @@ const FELT := Color(0.10, 0.27, 0.19)
 
 ## `tray` y `strap`: centros de las bandejas; `mat`: alfombrilla de las herramientas; `lamp`:
 ## dónde está la luz y `aim` hacia dónde apunta.
-static func build(tray: Vector3, strap: Vector3, tools: Vector3, lamp: Vector3, aim: Vector3) -> MeshInstance3D:
+static func build(tray: Vector3, inner: Vector3, strap: Vector3, tools: Vector3, lamp: Vector3, aim: Vector3) -> MeshInstance3D:
 	var k := ShapeKit.new()
 	_table(k)
 	_surroundings(k)
 	_work_mat(k)
 	_tray(k, tray)
+	_inner_tray(k, inner)
 	_strap_tray(k, strap)
 	_tool_mat(k, tools)
 	_holder(k)
@@ -101,6 +102,18 @@ static func _work_mat(k: ShapeKit) -> void:
 
 static func _line(c: Vector3, w: float, l: float) -> Array:
 	return [c + Vector3(-w / 2, 0, -l / 2), c + Vector3(w / 2, 0, -l / 2), c + Vector3(w / 2, 0, l / 2), c + Vector3(-w / 2, 0, l / 2)]
+
+
+## Bandeja chica para el interior del movimiento: ocho pocitos (como _tray_pos).
+static func _inner_tray(k: ShapeKit, at: Vector3) -> void:
+	var c := at + Vector3(0.0675, 0.0, 0.021)
+	k.rbox("goma", Vector3(0.182, 0.005, 0.086), c + Vector3(0, -0.0025, 0), Color(0.12, 0.17, 0.3), 0.001)
+	for s: float in [-1.0, 1.0]:
+		k.rbox("madera", Vector3(0.194, 0.010, 0.006), c + Vector3(0, 0.0010, s * 0.0445), DARKWOOD, 0.0015)
+		k.rbox("madera", Vector3(0.006, 0.010, 0.095), c + Vector3(s * 0.0940, 0.0010, 0), DARKWOOD, 0.0015)
+	for i in 3:
+		k.rbox("madera", Vector3(0.0018, 0.0036, 0.084), c + Vector3((i - 1) * 0.045, 0.0017, 0), DARKWOOD, 0.0005)
+	k.rbox("madera", Vector3(0.182, 0.0036, 0.0018), c + Vector3(0, 0.0017, 0), DARKWOOD, 0.0005)
 
 
 ## Bandeja de piezas: madera con fondo de fieltro y nueve casillas (como _tray_pos).

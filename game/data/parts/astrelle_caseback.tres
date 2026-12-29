@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_jky33"]
+
+[resource]
+script = ExtResource("1_jky33")
+id = &"astrelle_caseback"
+display_name = "Fondo de acero"
+category = 2
+base_value = 4100
+tool_required = &"caseback_wrench"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+proto_color = Color(0.13, 0.13, 0.15, 1)
+proto_roughness = 0.25

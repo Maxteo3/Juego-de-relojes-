@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_rcokn"]
+
+[resource]
+script = ExtResource("1_rcokn")
+id = &"astrelle_dial"
+display_name = "Esfera"
+category = 7
+base_value = 10900
+proto_color = Color(0.03, 0.04, 0.09, 1)
+proto_metallic = 0.0
+proto_roughness = 0.4

@@ -69,13 +69,27 @@ func refresh() -> void:
 			_show(i, "")
 
 
+func take_watch(player) -> void:
+	player.carry.take_used(self, aimed(player, func(i): return slots[i] != null))
+
+
+func place_watch(player) -> void:
+	player.carry.put_used(self, aimed(player, func(i): return slots[i] == null))
+
+
 func get_prompt(player) -> String:
 	attend(player)
 	if player.held_box:
 		return ""
-	return "E: Gestionar · M: Mover · B: Guardar · %d/%d" % [displayed().size(), capacity]
+	if player.held_watch:
+		var err: String = player.carry.used_case_error(self)
+		return "Clic: Colocar" if err == "" else err
+	var i := aimed(player, func(k): return slots[k] != null)
+	if i < 0:
+		return "E: Gestionar · M: Mover · B: Guardar · 0/%d" % capacity
+	return "Clic: Agarrar · E: Gestionar · M: Mover · B: Guardar · %s · %d/%d" % [slots[i].display_name(), displayed().size(), capacity]
 
 
-func interact(_player) -> void:
-	if on_open.is_valid():
+func interact(player) -> void:
+	if player.held_watch == null and on_open.is_valid():
 		on_open.call(self)

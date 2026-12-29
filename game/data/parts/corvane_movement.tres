@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_mjb8m"]
+
+[resource]
+script = ExtResource("1_mjb8m")
+id = &"corvane_auto_movement"
+display_name = "Calibre automático C-26"
+category = 8
+base_value = 3100
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.7, 0.71, 0.72, 1)
+proto_roughness = 0.33

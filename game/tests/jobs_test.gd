@@ -32,7 +32,7 @@ func _curve() -> void:
 	for n in range(1, GS.LEVEL_XP.size() + 1):
 		check(not Unlocks.for_level(n).is_empty(), "el nivel %d trae algo nuevo" % n)
 	for w in Catalog.WATCHES:
-		check(WatchDisplay.NEW_WATCHES.has(w["id"]) and int(w["market"]) > int(w["cost"]), "reloj %s con modelo y margen" % w["id"])
+		check(WatchDisplay.has(w["id"]) and int(w["market"]) > int(w["cost"]), "reloj %s con modelo y margen" % w["id"])
 	for i in GS.OLD_LEVEL_XP.size():
 		for extra in [0, 40]:
 			var gs = GS.new()
@@ -54,7 +54,7 @@ func _curve() -> void:
 
 ## Arregla de verdad un reloj con las reglas del banco.
 func _fix(w: WatchInstance) -> void:
-	var order := [&"strap", &"caseback", &"crown", &"bezel", &"crystal", &"hands", &"dial", &"movement"]
+	var order := _take_apart(w)
 	for s in order:
 		check(w.remove(s), "se desmonta " + s)
 	for d in w.model.slots:
@@ -134,7 +134,7 @@ func _rate() -> void:
 		var r := WatchFactory.create(w.model, i, 0.0)
 		worst = maxf(worst, maxf(absf(r.rate) / Timegrapher.RATE_RANGE, absf(r.beat) / Timegrapher.BEAT_RANGE))
 	check(worst < 0.95, "siempre se puede ajustar")
-	for s in [&"strap", &"caseback", &"crown", &"bezel", &"crystal", &"hands", &"dial", &"movement"]:
+	for s in _take_apart(w):
 		w.remove(s)
 	Restoration.replace(w, &"movement", true)
 	check(not w.regulated and w.precision == 0.0, "movimiento nuevo: hay que ajustarlo otra vez")
@@ -213,3 +213,16 @@ func _run_bench() -> void:
 	check(main.summary_ui._text.text.contains("Encargos entregados: 1"), "sale en el resumen")
 	print("RESULTADO: %d fallos" % bad)
 	quit(1 if bad else 0)
+
+
+## En qué orden se puede desmontar este reloj (unos tienen 9 piezas y otros 16).
+func _take_apart(w: WatchInstance) -> Array[StringName]:
+	var order: Array[StringName] = []
+	var left := w.model.slots.filter(func(d): return d.removable)
+	while not left.is_empty():
+		var next = left.filter(func(d): return d.blocked_by.all(func(b): return order.has(b)))
+		if next.is_empty():
+			return order
+		order.append(next[0].slot)
+		left.erase(next[0])
+	return order

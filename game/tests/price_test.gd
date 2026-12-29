@@ -88,7 +88,7 @@ func _run() -> void:
 	main._spawn_timer = 9999.0
 
 	# Desde la vitrina.
-	check(vitrina.get_prompt(main.player).begins_with("E: Precio"), "la vitrina ofrece cambiar el precio")
+	check(vitrina.get_prompt(main.player).contains("E: Precio"), "la vitrina ofrece cambiar el precio")
 	vitrina.interact(main.player)
 	var ui = main.price_ui
 	check(ui.visible and main.player.frozen, "se abre la ventana del precio")

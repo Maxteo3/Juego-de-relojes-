@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_0cema"]
+
+[resource]
+script = ExtResource("1_0cema")
+id = &"vantor_caseback"
+display_name = "Fondo de acero"
+category = 2
+base_value = 100
+tool_required = &"caseback_wrench"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+proto_color = Color(0.76, 0.77, 0.79, 1)
+proto_roughness = 0.25

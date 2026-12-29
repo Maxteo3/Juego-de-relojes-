@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_bcp5k"]
+
+[resource]
+script = ExtResource("1_bcp5k")
+id = &"quorvex_movement"
+display_name = "Platina del calibre QX-0"
+category = 8
+base_value = 2600
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.176, 0.1848, 0.2024, 1)
+proto_roughness = 0.35

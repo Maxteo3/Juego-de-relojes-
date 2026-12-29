@@ -1,6 +1,6 @@
 class_name WorkTools
 extends RefCounted
-## Herramientas del banco (teclas 1–9). Las tres últimas son máquinas de restauración.
+## Herramientas del banco (teclas 1–9 y 0). Las que dicen "machine" son máquinas de restauración.
 
 const HAND := "hand"
 const LOUPE := "loupe"
@@ -15,6 +15,7 @@ const ALL: Array = [
 	{"id": "cleaner", "name": "Limpiador ultrasónico", "hint": "Quita la suciedad de una pieza desmontada", "machine": true},
 	{"id": "polisher", "name": "Pulidora", "hint": "Quita arañazos (la pieza tiene que estar limpia)", "machine": true},
 	{"id": "oiler", "name": "Aceitera", "hint": "Lubrica movimiento y corona (limpios)", "machine": true},
+	{"id": "screwdriver", "name": "Destornillador", "hint": "Suelta puentes, rotor, volante y módulos"},
 ]
 
 

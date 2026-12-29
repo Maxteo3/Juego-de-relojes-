@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_nbtbk"]
+
+[resource]
+script = ExtResource("1_nbtbk")
+id = &"vantor_auto_movement"
+display_name = "Calibre automático V-21"
+category = 8
+base_value = 800
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.78, 0.79, 0.82, 1)
+proto_roughness = 0.33

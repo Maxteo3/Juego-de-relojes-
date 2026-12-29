@@ -110,6 +110,14 @@ func place_from_box(box, player) -> void:
 		box.vanish()
 
 
+func take_watch(player) -> void:
+	player.carry.take_new(self)
+
+
+func place_watch(player) -> void:
+	player.carry.put_new(self)
+
+
 func refresh() -> void:
 	for i in _holders.size():
 		_show(i, watch_id if i < count else "", Catalog.watch_color(watch_id))
@@ -133,13 +141,16 @@ func get_prompt(player) -> String:
 		if player.held_box.count <= 0:
 			return ""
 		return "Llena" if count >= capacity else "Tiene otro modelo"
+	if player.held_watch:
+		var err: String = player.carry.new_case_error(self)
+		return "Clic: Colocar" if err == "" else err
 	if count == 0:
 		return "M: Mover · B: Guardar"
 	var p := GameState.get_price(watch_id)
-	return "E: Precio · M: Mover · B: Guardar · %s · %s (%s) · %d/%d" % [Catalog.watch_name(watch_id), Pricing.format_money(p),
+	return "Clic: Agarrar · E: Precio · M: Mover · B: Guardar · %s · %s (%s) · %d/%d" % [Catalog.watch_name(watch_id), Pricing.format_money(p),
 		Pricing.versus(p, int(Catalog.get_watch(watch_id)["market"])), count, capacity]
 
 
 func interact(player) -> void:
-	if count > 0 and player.held_box == null and on_price.is_valid():
+	if count > 0 and player.held_box == null and player.held_watch == null and on_price.is_valid():
 		on_price.call(self)

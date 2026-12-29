@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_5s7ay"]
+
+[resource]
+script = ExtResource("1_5s7ay")
+id = &"ilvane_hands"
+display_name = "Juego de agujas"
+category = 6
+base_value = 300
+tool_required = &"hand_levers"
+proto_color = Color(0.88, 0.6, 0.48, 1)
+proto_metallic = 0.6
+proto_roughness = 0.25

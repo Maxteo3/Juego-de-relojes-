@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_nbog7"]
+
+[resource]
+script = ExtResource("1_nbog7")
+id = &"quorvex_crown"
+display_name = "Corona con emblema"
+category = 3
+base_value = 400
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.36, 0.37, 0.39, 1)
+proto_roughness = 0.2

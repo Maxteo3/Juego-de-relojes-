@@ -49,7 +49,7 @@ static func create(rng: RandomNumberGenerator, level: int, day: int, gear := {})
 			pool.erase("deep")
 	if needs.has("defect") and level >= int(NEEDS["original"]["level"]) and rng.randf() < 0.5:
 		needs.append("original")
-	var w := SellerFactory.used_watch(rng, 1.0 if needs.has("defect") else 0.0)
+	var w := SellerFactory.used_watch(rng, 1.0 if needs.has("defect") else 0.0, level)
 	var mv := w.part(&"movement")
 	if mv:
 		mv.condition.lubrication = rng.randf_range(0.0, 8.0) if needs.has("run") else rng.randf_range(35.0, 70.0)
@@ -59,7 +59,7 @@ static func create(rng: RandomNumberGenerator, level: int, day: int, gear := {})
 	for id in needs:
 		pay += NEEDS[id]["pay"]
 		xp += NEEDS[id]["xp"]
-	pay *= 1.0 + 0.06 * level
+	pay *= (1.0 + 0.06 * level) * float(Rarity.tier(w.model.id)["job"])
 	xp *= 1.0 + 0.15 * (level - 1)
 	if gear.get("school", false):
 		pay *= 1.25

@@ -20,6 +20,14 @@ const WEIGHT_MARGIN := 3.0  ## gramos
 const SPECS := {
 	"diver_1968": {"weight": 142.0, "ticks": 5, "year": 68, "serial": [2000, 4999], "rubies": 9, "calibre": "NT-22", "glow": 0.25, "glow_text": "Brillo tenue y verdoso, gastado por los años."},
 	"dress_1975": {"weight": 58.0, "ticks": 6, "year": 75, "serial": [1000, 3999], "rubies": 8, "calibre": "V-75", "glow": 0.0, "glow_text": "No lleva pintura luminosa: no brilla nada."},
+	"telmaro_reserva": {"weight": 76.0, "ticks": 6, "year": 21, "serial": [1000, 4999], "rubies": 7, "calibre": "TM-72", "glow": 0.00, "glow_text": "No lleva pintura luminosa: no brilla nada."},
+	"norvaltis_gmt": {"weight": 151.0, "ticks": 6, "year": 22, "serial": [2000, 6999], "rubies": 8, "calibre": "NV-24", "glow": 0.45, "glow_text": "Brillo verde parejo en agujas y puntos."},
+	"ilvane_luna": {"weight": 71.0, "ticks": 5, "year": 23, "serial": [100, 1999], "rubies": 9, "calibre": "IL-29", "glow": 0.00, "glow_text": "No lleva pintura luminosa: no brilla nada."},
+	"quorvex_abierto": {"weight": 88.0, "ticks": 6, "year": 24, "serial": [1, 999], "rubies": 6, "calibre": "QX-0", "glow": 0.35, "glow_text": "Brillan solo las puntas naranjas de las agujas."},
+	"drakmor_flyback": {"weight": 129.0, "ticks": 6, "year": 23, "serial": [100, 1499], "rubies": 9, "calibre": "DK-13", "glow": 0.40, "glow_text": "Brillo parejo en las dos agujas grandes."},
+	"velquist_mundi": {"weight": 83.0, "ticks": 5, "year": 24, "serial": [1, 799], "rubies": 8, "calibre": "VQ-24", "glow": 0.00, "glow_text": "No lleva pintura luminosa: no brilla nada."},
+	"sovrane_perpetuo": {"weight": 112.0, "ticks": 5, "year": 25, "serial": [1, 499], "rubies": 7, "calibre": "SV-1461", "glow": 0.00, "glow_text": "No lleva pintura luminosa: no brilla nada."},
+	"orsavel_sonata": {"weight": 138.0, "ticks": 5, "year": 25, "serial": [1, 99], "rubies": 9, "calibre": "OR-60", "glow": 0.00, "glow_text": "No lleva pintura luminosa: no brilla nada."},
 	"field_1962": {"weight": 74.0, "ticks": 5, "year": 62, "serial": [5000, 7999], "rubies": 7, "calibre": "M-6", "glow": 0.18, "glow_text": "Brillo muy tenue, casi apagado."},
 }
 

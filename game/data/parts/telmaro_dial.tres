@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_22s10"]
+
+[resource]
+script = ExtResource("1_22s10")
+id = &"telmaro_dial"
+display_name = "Esfera"
+category = 7
+base_value = 400
+proto_color = Color(0.02, 0.2, 0.12, 1)
+proto_metallic = 0.0
+proto_roughness = 0.4

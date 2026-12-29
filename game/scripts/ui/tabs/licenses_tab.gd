@@ -7,6 +7,7 @@ const Pricing = preload("res://scripts/core/pricing.gd")
 const Sites = preload("res://scripts/core/brand_sites.gd")
 const Preview = preload("res://scripts/ui/preview_3d.gd")
 const Motif = preload("res://scripts/ui/web_motif.gd")
+const Mark = preload("res://scripts/ui/brand_mark.gd")
 const Kit = preload("res://scripts/ui/ui_kit.gd")
 const FILTERS := ["Todas", "Disponibles", "Con licencia", "Bloqueadas"]
 const PAY_SECONDS := 1.6
@@ -327,6 +328,7 @@ func _tile(grid: Node, w: Dictionary, ink: Color) -> void:
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(info.get_parent() as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_say(info, w["name"], 18, ink, Sites.font(s["font"], true), false, false)
+	_say(info, Rarity.name_of(id), 13, Rarity.color_of(id).darkened(0.35), null, false, false)
 	_say(info, s["url"], 12, accent.darkened(0.25) if accent.get_luminance() > 0.35 else accent, null, false, false)
 	match _status(id):
 		"Con licencia":
@@ -392,6 +394,7 @@ func _short() -> String:
 func _nav(v: Node) -> void:
 	var p := _panel(v, _box(Color.html(_site["panel"]), 0, Color(0, 0, 0, 0), 10))
 	var r := _row(p, 10)
+	r.add_child(Mark.make(brand, 30.0, _accent()))
 	var logo := _say(r, _short().to_upper(), 22, _accent(), _title_font(), false, false)
 	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for e in [["Inicio", "inicio"], ["El reloj", "modelo"], ["Licencia", "licencia"]]:
@@ -474,6 +477,11 @@ func _model_page(v: Node) -> void:
 	_say(c, w["name"], 34, _ink(), _title_font())
 	_say(c, _site["lead"], 15, _ink(0.85))
 	_line(c, "Gama", w["tier"])
+	_line(c, "Rareza", Rarity.name_of(brand))
+	var look: Dictionary = PartBuilder.LOOKS[brand.get_slice("_", 0)]
+	if look.has("extras"):
+		_line(c, "Función", Complications.NAMES[look["extras"][-1]][0])
+		_line(c, "Por dentro", "Se desarma en %d piezas" % (load("res://data/watches/%s.tres" % brand) as WatchModel).slots.size())
 	_line(c, "Precio habitual de venta", Pricing.format_money(int(w["market"])))
 	_line(c, "Te cuesta cada uno", Pricing.format_money(int(w["cost"])))
 	_line(c, "Relojes por caja", str(int(w["box"])))
@@ -492,7 +500,7 @@ func _license_page(v: Node) -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var a := _column(left, 8)
 	_say(a, "Qué incluye", 20, _accent(), _title_font())
-	for t in ["Vender %s en tu tienda, para siempre." % w["name"], "Pedir cajas de %d en el mayorista." % int(w["box"]), "Elegir tu propio precio de venta."]:
+	for t in ["Vender %s en tu tienda, para siempre." % w["name"], "Pedir cajas de %d en el mayorista." % int(w["box"]), "Elegir tu propio precio de venta."] + (["Una muestra en el banco, para desarmarla entera."] if WatchDisplay.FULL_WATCHES.has(brand) else []):
 		_say(a, "•  " + t, 15, _ink(0.9))
 	_line(a, "Una caja completa cuesta", Pricing.format_money(GameState.box_cost(brand)))
 	_line(a, "Vendida entera deja", Pricing.format_money((int(w["market"]) - int(w["cost"])) * int(w["box"])))
@@ -567,6 +575,9 @@ func _receipt_page(v: Node) -> void:
 	var inner := _panel(frame, _box(Color(0, 0, 0, 0), 2, Color(_accent(), 0.6), 22))
 	var c := _column(inner, 8)
 	_say(c, "CERTIFICADO DE DISTRIBUIDOR", 14, _ink(0.7), null, true)
+	var seal := CenterContainer.new()
+	c.add_child(seal)
+	seal.add_child(Mark.make(brand, 56.0, _accent()))
 	_say(c, _short(), 44, _accent(), _title_font(), true)
 	_say(c, "La casa autoriza a %s a vender el modelo" % GameState.store_name, 16, _ink(0.85), null, true)
 	_say(c, w["name"], 26, _ink(), _title_font(), true)

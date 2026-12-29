@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_x3f4y"]
+
+[resource]
+script = ExtResource("1_x3f4y")
+id = &"norvaltis_bridge"
+display_name = "Puentes"
+category = 11
+base_value = 300
+tool_required = &"screwdriver"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+proto_color = Color(0.62, 0.64, 0.68, 1)
+proto_roughness = 0.24

@@ -1,0 +1,95 @@
+[gd_resource type="Resource" script_class="WatchModel" format=3]
+
+[ext_resource type="Script" path="res://data/defs/watch_model.gd" id="1_a1op8"]
+[ext_resource type="Script" path="res://data/defs/slot_def.gd" id="2_phetx"]
+[ext_resource type="Resource" path="res://data/parts/lumea_case.tres" id="3_uxlx6"]
+[ext_resource type="Resource" path="res://data/parts/lumea_strap.tres" id="4_8bffl"]
+[ext_resource type="Resource" path="res://data/parts/lumea_caseback.tres" id="5_y3ls4"]
+[ext_resource type="Resource" path="res://data/parts/lumea_crown.tres" id="6_8dbxp"]
+[ext_resource type="Resource" path="res://data/parts/lumea_bezel.tres" id="7_katv8"]
+[ext_resource type="Resource" path="res://data/parts/lumea_crystal.tres" id="8_nw3m1"]
+[ext_resource type="Resource" path="res://data/parts/lumea_hands.tres" id="9_5qcyd"]
+[ext_resource type="Resource" path="res://data/parts/lumea_dial.tres" id="10_alswj"]
+[ext_resource type="Resource" path="res://data/parts/lumea_movement.tres" id="11_5mmcb"]
+
+[sub_resource type="Resource" id="Resource_wvxmc"]
+script = ExtResource("2_phetx")
+slot = &"case"
+default_part = ExtResource("3_uxlx6")
+removable = false
+explode_offset = Vector3(0, 0, 0)
+
+[sub_resource type="Resource" id="Resource_eemfd"]
+script = ExtResource("2_phetx")
+slot = &"strap"
+default_part = ExtResource("4_8bffl")
+explode_offset = Vector3(0, -0.012, 0)
+
+[sub_resource type="Resource" id="Resource_kkfox"]
+script = ExtResource("2_phetx")
+slot = &"caseback"
+default_part = ExtResource("5_y3ls4")
+blocked_by = Array[StringName]([&"strap"])
+local_position = Vector3(0, -0.0057, 0)
+explode_offset = Vector3(0, -0.024, 0)
+
+[sub_resource type="Resource" id="Resource_b07gw"]
+script = ExtResource("2_phetx")
+slot = &"crown"
+default_part = ExtResource("6_8dbxp")
+blocked_by = Array[StringName]([&"caseback"])
+required_to_run = true
+local_position = Vector3(0.0215, 0, 0)
+explode_offset = Vector3(0.018, 0, 0)
+
+[sub_resource type="Resource" id="Resource_fhld1"]
+script = ExtResource("2_phetx")
+slot = &"bezel"
+default_part = ExtResource("7_katv8")
+local_position = Vector3(0, 0.0052, 0)
+explode_offset = Vector3(0, 0.016, 0)
+
+[sub_resource type="Resource" id="Resource_2nscv"]
+script = ExtResource("2_phetx")
+slot = &"crystal"
+default_part = ExtResource("8_nw3m1")
+blocked_by = Array[StringName]([&"bezel"])
+local_position = Vector3(0, 0.0063, 0)
+explode_offset = Vector3(0, 0.028, 0)
+
+[sub_resource type="Resource" id="Resource_qg1w0"]
+script = ExtResource("2_phetx")
+slot = &"hands"
+default_part = ExtResource("9_5qcyd")
+blocked_by = Array[StringName]([&"crystal"])
+required_to_run = true
+local_position = Vector3(0, 0.005, 0)
+explode_offset = Vector3(0, 0.011, 0)
+
+[sub_resource type="Resource" id="Resource_ri1ld"]
+script = ExtResource("2_phetx")
+slot = &"dial"
+default_part = ExtResource("10_alswj")
+blocked_by = Array[StringName]([&"hands"])
+local_position = Vector3(0, 0.0044, 0)
+explode_offset = Vector3(0, 0.005, 0)
+
+[sub_resource type="Resource" id="Resource_psjc3"]
+script = ExtResource("2_phetx")
+slot = &"movement"
+default_part = ExtResource("11_5mmcb")
+blocked_by = Array[StringName]([&"caseback", &"crown", &"dial"])
+required_to_run = true
+local_position = Vector3(0, 0.001, 0)
+explode_offset = Vector3(0, -0.011, 0)
+
+[resource]
+script = ExtResource("1_a1op8")
+id = &"lumea_rose"
+brand = "Lumea"
+model_name = "Rose"
+kind = 0
+movement = 1
+year = 2022
+mint_value = 7900
+slots = Array[ExtResource("2_phetx")]([SubResource("Resource_wvxmc"), SubResource("Resource_eemfd"), SubResource("Resource_kkfox"), SubResource("Resource_b07gw"), SubResource("Resource_fhld1"), SubResource("Resource_2nscv"), SubResource("Resource_qg1w0"), SubResource("Resource_ri1ld"), SubResource("Resource_psjc3")])

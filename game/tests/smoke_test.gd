@@ -194,7 +194,7 @@ func _step_bench() -> void:
 	check(lot_watch != null, "compra un lote sorpresa")
 	main._enter_bench()
 	check(main.bench.watch == lot_watch and lot_watch.location == "bench", "el lote aparece en el banco")
-	check(main.bench.tool_props.size() == 8, "herramientas y máquinas sobre la mesa")
+	check(main.bench.tool_props.size() == 9, "herramientas y máquinas sobre la mesa")
 	main.bench.select_tool("loupe")
 	check(not main.bench.tool_props["loupe"].visible and main.bench._held != null, "la lupa pasa a la mano")
 	main.bench.next_view()

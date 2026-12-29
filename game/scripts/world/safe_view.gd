@@ -17,6 +17,7 @@ var _facts: Label
 var _nav: HBoxContainer
 var _to_case: Button
 var _move: Button  ## entre el cajón y la caja fuerte
+var _to_hand: Button
 var _next: Label
 var _upgrade: Button
 var _msg: Label
@@ -61,6 +62,7 @@ func _ready() -> void:
 	Kit.button(_nav, "Anterior", step.bind(-1))
 	Kit.button(_nav, "Siguiente", step.bind(1))
 	_to_case = Kit.button(_nav, "Poner en la vitrina", put_in_case)
+	_to_hand = Kit.button(v, "Llevar en la mano", take_in_hand)
 	_move = Kit.button(v, "", move_watch)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -138,6 +140,7 @@ func _refresh() -> void:
 	if not _is_safe():
 		safe.mark(selected)
 	_nav.visible = w != null
+	_to_hand.visible = w != null
 	_move.visible = w != null and GameState.has_room("office")
 	_move.text = "Pasar al cajón del mostrador" if in_safe else "Pasar a la caja fuerte"
 	_move.disabled = (GameState.drawer_free() if in_safe else GameState.safe_free()) <= 0
@@ -146,7 +149,7 @@ func _refresh() -> void:
 		_preview.show_watch(w.model_key())
 		if _marker.visible:
 			_marker.global_transform = safe.global_transform * Transform3D(Basis.IDENTITY, safe.slots[selected])
-		_name.text = w.display_name()
+		_name.text = "%s · %s" % [w.display_name(), Rarity.name_of(w.model.id)]
 		var state := "Funciona" if w.is_running() else ("Le faltan piezas" if not w.is_complete() else "No funciona")
 		_facts.text = "%s%s\nAutenticidad: %s\nVale aprox. %s\nTu precio de venta: %s" % [state, " · En el banco de relojero" if w.location == "bench" else "",
 			Authenticity.status_text(w), Pricing.format_money(Valuation.estimate(w)), Pricing.format_money(w.list_price)]
@@ -205,6 +208,16 @@ func put_in_case() -> void:
 	GameState.inventory_changed.emit()
 	_msg.text = "%s está en la vitrina." % w.display_name()
 	_reload()
+
+
+## Lo coges del estante y la caja fuerte se cierra.
+func take_in_hand() -> void:
+	var w := current()
+	if w == null:
+		return
+	var at: Transform3D = safe.global_transform * Transform3D(Basis.IDENTITY, safe.slots[mini(selected, safe.slots.size() - 1)])
+	close_panel()
+	store.carry.take_stored(w, at)
 
 
 func upgrade() -> void:

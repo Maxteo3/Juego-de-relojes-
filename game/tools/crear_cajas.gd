@@ -5,6 +5,7 @@ extends SceneTree
 
 const OUT := "res://assets/textures/cajas/"
 const S := Vector2i(1152, 1024)
+const Mark = preload("res://scripts/ui/brand_mark.gd")
 
 
 func _initialize() -> void:
@@ -54,6 +55,7 @@ func _face(v: Node, id: String, site: Dictionary, name: String, r: Rect2) -> voi
 	art.face = name
 	art.sites = load("res://scripts/core/brand_sites.gd")
 	art.brand = load("res://scripts/core/catalog.gd").watch_name(id)
+	art.family = id
 	art.size = r.size
 	box.add_child(art)
 	if name == "frente":
@@ -70,6 +72,7 @@ class Art:
 	var site: Dictionary
 	var face := ""
 	var brand := ""
+	var family := ""
 	var sites
 	var ink: Color
 	var accent: Color
@@ -129,7 +132,8 @@ class Art:
 		# Barra de arriba, como el menú de la web.
 		draw_rect(Rect2(0, 0, w, 76), panel)
 		draw_rect(Rect2(0, 76, w, 3), accent)
-		_line(brand.get_slice(" ", 0).to_upper(), Vector2(28, 38), 330, 44, accent, title)
+		Mark.paint(self, family, Vector2(54, 38), 25, accent)
+		_line(brand.get_slice(" ", 0).to_upper(), Vector2(94, 38), 270, 44, accent, title)
 		_line(site["url"], Vector2(w - 28, 38), 200, 19, Color(ink, 0.8), plain, 1.0)
 		match site["layout"]:
 			"centro":
@@ -194,7 +198,8 @@ class Art:
 	func _top() -> void:
 		var w := size.x
 		var h := size.y
-		_line(brand.get_slice(" ", 0).to_upper(), Vector2(w / 2, 108), w - 90, 100, ink, title, 0.5)
+		Mark.paint(self, family, Vector2(w / 2, 52), 34, accent)
+		_line(brand.get_slice(" ", 0).to_upper(), Vector2(w / 2, 142), w - 90, 84, ink, title, 0.5)
 		_line(site["motto"], Vector2(w / 2, h - 104), w - 80, 40, accent, title, 0.5)
 		# Junta de las solapas y la cinta que las cierra, con la marca repetida.
 		draw_rect(Rect2(0, h / 2 - 55, w, 110), accent)

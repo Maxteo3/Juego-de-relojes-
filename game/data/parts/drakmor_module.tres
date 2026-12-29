@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_r03fx"]
+
+[resource]
+script = ExtResource("1_r03fx")
+id = &"drakmor_module"
+display_name = "Módulo de cronógrafo"
+category = 15
+base_value = 3900
+tool_required = &"screwdriver"
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.7, 0.71, 0.74, 1)

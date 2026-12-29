@@ -85,6 +85,27 @@ func _shine(g: ShapeKit, at: Vector3, area: Vector2) -> void:
 			Vector3.BACK, Color(1, 1, 1, 0.07))
 
 
+## Dónde está ahora el reloj del hueco `i`, en el mundo.
+func watch_xf(i: int) -> Transform3D:
+	return _watches[i].global_transform if _watches[i] else _holders[i].global_transform
+
+
+## El hueco al que apunta `player` entre los que cumplen `ok` (-1 si ninguno).
+func aimed(player, ok: Callable) -> int:
+	var eye: Vector3 = to_local(player.camera.global_position)
+	var dir := (to_local(player.camera.to_global(Vector3.FORWARD)) - eye).normalized()
+	var best := -1
+	var best_d := INF
+	for i in _holders.size():
+		if ok.call(i):
+			var to: Vector3 = _holders[i].position + Vector3(0, 0.07, 0) - eye
+			var d := (to - dir * to.dot(dir)).length()
+			if d < best_d:
+				best_d = d
+				best = i
+	return best
+
+
 func _add_holder(pos: Vector3) -> void:
 	var h := Node3D.new()
 	h.position = pos

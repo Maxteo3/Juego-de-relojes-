@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_ue05n"]
+
+[resource]
+script = ExtResource("1_ue05n")
+id = &"astrelle_bezel"
+display_name = "Bisel"
+category = 4
+base_value = 5800
+tool_required = &"bezel_knife"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+proto_color = Color(0.16, 0.16, 0.18, 1)
+proto_roughness = 0.15

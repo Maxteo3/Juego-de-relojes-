@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_8lxxt"]
+
+[resource]
+script = ExtResource("1_8lxxt")
+id = &"lumea_caseback"
+display_name = "Fondo de acero"
+category = 2
+base_value = 200
+tool_required = &"caseback_wrench"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+proto_color = Color(0.9, 0.6, 0.5, 1)
+proto_roughness = 0.25

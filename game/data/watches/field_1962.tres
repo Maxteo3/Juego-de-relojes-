@@ -111,5 +111,4 @@ kind = 4
 movement = 2
 year = 1962
 mint_value = 42000
-rarity = 0.25
 slots = Array[ExtResource("2_slot")]([SubResource("s_case"), SubResource("s_strap"), SubResource("s_caseback"), SubResource("s_crown"), SubResource("s_bezel"), SubResource("s_crystal"), SubResource("s_hands"), SubResource("s_dial"), SubResource("s_movement")])

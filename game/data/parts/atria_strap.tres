@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_n5h66"]
+
+[resource]
+script = ExtResource("1_n5h66")
+id = &"atria_strap"
+display_name = "Brazalete de acero"
+category = 1
+base_value = 200
+proto_color = Color(0.72, 0.73, 0.75, 1)

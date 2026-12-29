@@ -157,6 +157,7 @@ func _lot_card(row: Control, a: Dictionary, i: int, left: int) -> PanelContainer
 	v.add_child(p)
 	p.show_watch(w.model_key())
 	_wrap(v, w.display_name(), 17, Color.WHITE)
+	Kit.label(v, Rarity.name_of(w.model.id), 13, Rarity.color_of(w.model.id))
 	_wrap(v, "%s · parece valer %s" % ["Anda" if w.is_running() else "No anda", Pricing.format_money(Valuation.estimate(w))], 14, Color(1, 1, 1, 0.75))
 	var seen: bool = a["seen"].has(i)
 	if seen:
@@ -227,6 +228,7 @@ func _build_live(w: WatchInstance, i: int, a: Dictionary) -> void:
 	card.add_child(v)
 	Kit.label(v, "LOTE %d DE %d" % [i + 1, a["lots"].size()], 15, GOLD)
 	Kit.label(v, w.display_name(), 17)
+	Kit.label(v, Rarity.name_of(w.model.id), 14, Rarity.color_of(w.model.id))
 	Kit.label(v, "Parece valer %s" % Pricing.format_money(Valuation.estimate(w)), 15, Color(1, 1, 1, 0.8))
 	var t := GameState.auction_report(w) if a["seen"].has(i) else ["No lo revisaste", Color(1, 1, 1, 0.5)]
 	var info := _wrap(v, t[0], 14, t[1])

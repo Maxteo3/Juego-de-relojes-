@@ -56,6 +56,7 @@ func _fill_detail(box: VBoxContainer, item: Dictionary) -> void:
 	var has := GameState.has_license(id)
 	_text(box, w["name"], 20, Catalog.watch_color(id).lightened(0.3))
 	_text(box, "Gama %s · caja de %d" % [w["tier"], int(w["box"])], 13, Color(1, 1, 1, 0.7))
+	_text(box, Rarity.name_of(w["id"]), 13, Rarity.color_of(w["id"]))
 	if not has:
 		_text(box, "Necesitas la licencia (nivel %d). Se paga en la web de la marca." % int(w["license_level"]), 14, Color(1, 0.6, 0.5))
 		Kit.button(box, "Ir a la web de la marca", func(): open_license.emit(id)).custom_minimum_size = Vector2(0, 38)

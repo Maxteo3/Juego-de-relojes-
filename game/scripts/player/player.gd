@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 signal prompt_changed(text: String)
 
+const Geo = preload("res://scripts/world/geo.gd")
 const SPEED := 4.0
 const MOUSE_SENS := 0.0025
 const REACH := 3.0
@@ -11,6 +12,9 @@ var camera: Camera3D
 var ray: RayCast3D
 var hold_point: Node3D
 var held_box: Node = null
+var carry = null  ## WatchCarry: coger y dejar relojes
+var held_watch: WatchInstance:  ## el reloj que lleva en la mano (null si ninguno)
+	get: return carry.watch if carry else null
 var frozen := false
 var looked_at: Node = null
 var _last_prompt := ""
@@ -22,6 +26,12 @@ var _pick_tw: Tween
 var _hold_z := HOLD.z  ## la caja en brazos se acerca al cuerpo si hay una pared delante
 const EYE := Vector3(0, 1.6, 0)
 const HOLD := Vector3(0.35, -0.4, -0.75)
+## El reloj, cerca de la cara y con la esfera hacia ti.
+const WATCH_HOLD := Vector3(0.17, -0.15, -0.36)
+const WATCH_TURN := Vector3(0.95, -0.25, 0.12)
+var watch_point: Node3D
+var _watch_node: Node3D
+var _watch_tw: Tween
 
 
 func _ready() -> void:
@@ -45,6 +55,9 @@ func _ready() -> void:
 	hold_point = Node3D.new()
 	hold_point.position = HOLD
 	camera.add_child(hold_point)
+	watch_point = Node3D.new()
+	watch_point.position = WATCH_HOLD
+	camera.add_child(watch_point)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -56,17 +69,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera.rotation.x = _pitch
 		_lag = (_lag + event.relative * 0.0009).limit_length(0.12)
 	elif event.is_action_pressed("interact"):
-		if looked_at and looked_at.has_method("interact"):
+		if held_watch and looked_at and looked_at.is_in_group("boxes"):
+			pass  # con el reloj en la mano no se cargan cajas
+		elif looked_at and looked_at.has_method("interact"):
 			looked_at.interact(self)
 	elif event.is_action_pressed("place"):
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		elif held_box and not held_box.is_stock():
-			get_parent().open_box(held_box)
-		elif held_box and looked_at and looked_at.has_method("place_from_box"):
-			looked_at.place_from_box(held_box, self)
+		else:
+			click()
 	elif event.is_action_pressed("drop"):
-		drop_box()
+		if held_watch:
+			carry.put_back()
+		else:
+			drop_box()
+
+
+## Clic: colocar lo que llevas (un reloj de la caja o el de la mano) o coger el reloj que miras.
+func click() -> void:
+	if held_box and not held_box.is_stock():  # un mueble en su caja
+		get_parent().open_box(held_box)
+		return
+	if looked_at == null:
+		return
+	if held_box:
+		if looked_at.has_method("place_from_box"):
+			looked_at.place_from_box(held_box, self)
+	elif held_watch:
+		if looked_at.has_method("place_watch"):
+			looked_at.place_watch(self)
+	elif carry and looked_at.has_method("take_watch"):
+		looked_at.take_watch(self)
 
 
 func _physics_process(delta: float) -> void:
@@ -104,6 +137,9 @@ func _process(delta: float) -> void:
 	camera.position = EYE + Vector3(0.010 * sin(ph), 0.016 * cos(2.0 * ph) * 1.0, 0) * _bob_amt
 	hold_point.position = Vector3(HOLD.x, HOLD.y, _hold_z) + Vector3(0.018 * sin(ph - 0.5), 0.022 * cos(2.0 * ph - 0.7), 0) * _bob_amt \
 		+ Vector3(-_lag.x, _lag.y, 0)
+	watch_point.visible = not frozen
+	watch_point.position = WATCH_HOLD + Vector3(0.007 * sin(ph - 0.5), 0.009 * cos(2.0 * ph - 0.7), 0) * _bob_amt + Vector3(-_lag.x, _lag.y, 0) * 0.35
+	watch_point.rotation = Vector3(-_lag.y * 0.8, -_lag.x * 1.5, 0.04 * sin(ph - 0.5) * _bob_amt)
 	hold_point.rotation = Vector3(-_lag.y * 0.8, -_lag.x * 1.5, 0.03 * sin(ph - 0.5) * _bob_amt)
 
 
@@ -122,13 +158,15 @@ func _update_look() -> void:
 			text += (" · " if text != "" else "") + "Clic: Colocar · X: Devolver · G: Soltar · %s" % held_box.def()["name"]
 		elif held_box:
 			text += (" · " if text != "" else "") + "G: Soltar"
+		elif held_watch:
+			text += (" · " if text != "" else "") + "G: Guardar"
 	if text != _last_prompt:
 		_last_prompt = text
 		prompt_changed.emit(text)
 
 
 func pick_up(box: Node) -> void:
-	if held_box:
+	if held_box or held_watch:
 		return
 	held_box = box
 	box.set_held(true)
@@ -137,6 +175,39 @@ func pick_up(box: Node) -> void:
 	_pick_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_pick_tw.tween_property(box, "position", Vector3.ZERO, 0.32)
 	_pick_tw.tween_property(box, "rotation", Vector3.ZERO, 0.32)
+
+
+## El reloj vuela desde `from` hasta la mano.
+func hold_watch(w: WatchInstance, from: Transform3D) -> void:
+	_watch_node = Geo.watch_model(watch_point, w.case_color(), w.model_key())
+	_watch_node.global_position = from.origin
+	_watch_node.rotation = Vector3(0.45, 0, 0)
+	var n := _watch_node
+	var start := n.position
+	var go := func(t: float) -> void:
+		n.position = start.lerp(Vector3.ZERO, t) + Vector3(0, 0.10 * sin(PI * t), 0)
+		n.rotation = Vector3(0.45, 0, 0).lerp(WATCH_TURN, t)
+	_watch_tw = n.create_tween()
+	_watch_tw.tween_method(go, 0.0, 1.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func hand_position() -> Vector3:
+	return watch_point.global_position
+
+
+## Quita el reloj de la mano. `shrink`: baja como al guardarlo; si no, quien lo recibe ya lo anima.
+func release_watch(shrink := false) -> void:
+	var n := _watch_node
+	_watch_node = null
+	if n == null:
+		return
+	_watch_tw.kill()
+	if not shrink:
+		n.queue_free()
+		return
+	var tw := n.create_tween()
+	tw.tween_property(n, "position", n.position + Vector3(0, -0.28, 0.08), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(n.queue_free)
 
 
 func drop_box() -> void:

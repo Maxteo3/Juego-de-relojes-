@@ -30,11 +30,19 @@ const PLACES := {
 	PartDef.Category.DIAL: Vector3(0, 0.0044, 0),
 }
 ## Lo que baja la correa cerrada desde el centro de la caja, y tamaño al que se exponen.
+## Los que además se desarman enteros: salen de su ficha en data/watches.
+const FULL_WATCHES := ["telmaro_reserva", "norvaltis_gmt", "ilvane_luna", "quorvex_abierto", "drakmor_flyback",
+	"velquist_mundi", "sovrane_perpetuo", "orsavel_sonata"]
 const DROP := 0.064
 const SCALE := 1.3
 
 static var _cache := {}
 static var _mats := {}
+static var _asked := false
+
+
+static func all_ids() -> Array:
+	return NEW_WATCHES.keys() + FULL_WATCHES + ["diver_1968", "dress_1975", "field_1962"]
 
 
 static func has(id: String) -> bool:
@@ -43,8 +51,34 @@ static func has(id: String) -> bool:
 
 ## Construye ahora los del catálogo (al cargar la tienda) para que no haya tirones después.
 static func warm(ids: Array) -> void:
+	_load_ready()
 	for id in ids:
 		_template(id)
+
+
+## Trae los que ya están calculados (ver Prebaked).
+static func _load_ready() -> void:
+	if _asked:
+		return
+	_asked = true
+	var saved := Prebaked.fetch("watches")
+	for id in saved:
+		var t: Dictionary = saved[id].duplicate()
+		t["labels"] = t["labels"].map(func(s: PackedScene) -> Node: return s.instantiate())
+		_cache[id] = t
+
+
+## Los relojes calculados, listos para guardar (los rótulos son nodos: van como escenas).
+static func pack() -> Dictionary:
+	var out := {}
+	for id in all_ids():
+		var t: Dictionary = _template(id).duplicate()
+		t["labels"] = t["labels"].map(func(l: Node) -> PackedScene:
+			var s := PackedScene.new()
+			s.pack(l)
+			return s)
+		out[id] = t
+	return out
 
 
 static func _stand_xf() -> Transform3D:
@@ -95,9 +129,11 @@ static func create(id: String, stand := false) -> Node3D:
 
 
 static func _template(id: String) -> Dictionary:
+	_load_ready()
 	if _cache.has(id):
 		return _cache[id]
 	var parts: Array[PartDef] = []
+	var places := {}
 	if NEW_WATCHES.has(id):
 		var c: Array = NEW_WATCHES[id]
 		var steel: bool = PartBuilder.LOOKS[c[0]]["strap"] == "steel"
@@ -113,9 +149,13 @@ static func _template(id: String) -> Dictionary:
 		]
 	else:
 		for s in (load("res://data/watches/%s.tres" % id) as WatchModel).slots:
-			if PLACES.has(s.default_part.category):
+			var cat: int = s.default_part.category
+			# De los esqueletos también se ve el interior.
+			if PLACES.has(cat) or (cat >= PartDef.Category.MOVEMENT and cat != PartDef.Category.ROTOR and PartBuilder.LOOKS[PartBuilder.style_of(s.default_part)].get("open", false)):
 				parts.append(s.default_part)
+				places[s.default_part] = s.local_position
 	PartBuilder.loop_strap = true
+	AiPart.far = true
 	var still := {}   # material -> SurfaceTool
 	var moving := {}  # "aguja|material" -> [SurfaceTool, material, aguja, base, eje]
 	var labels: Array = []
@@ -123,7 +163,7 @@ static func _template(id: String) -> Dictionary:
 		var slot := SlotDef.new()
 		slot.slot = &"expuesto"
 		var n := PartBuilder.build(PartInstance.new(d), slot)
-		var at: Vector3 = PLACES[d.category]
+		var at: Vector3 = places.get(d, PLACES.get(d.category, Vector3.ZERO))
 		var hand_of := {}
 		for h in n.get_meta("agujas", []):
 			hand_of[h[0]] = h
@@ -137,15 +177,14 @@ static func _template(id: String) -> Dictionary:
 			elif c is MeshInstance3D:
 				var src: StandardMaterial3D = c.material_override
 				var mat := _shared(src)
-				if hand_of.has(c):
+				if hand_of.has(c):  # cada aguja gira sobre su propio eje
 					var h: Array = hand_of[c]
-					_add(moving, "%d|%d" % [h[1], mat.get_instance_id()], c, Vector3.ZERO, src, mat, [h[1], h[2], at])
-				elif c.has_meta("gira"):  # la jaula del tourbillon da una vuelta por minuto
-					_add(moving, "t|%d" % mat.get_instance_id(), c, -c.position, src, mat, [2, 0.0, at + c.position])
+					_add(moving, "%d|%s|%.3f|%d" % [h[1], c.position + at, h[2], mat.get_instance_id()], c, -c.position, src, mat, [h[1], h[2], at + c.position])
 				else:
 					_add(still, str(mat.get_instance_id()), c, at, src, mat, [])
 		n.free()
 	PartBuilder.loop_strap = false
+	AiPart.far = false
 	var out := {"still": [], "moving": [], "labels": labels}
 	for k in still:
 		out["still"].append(_finish(still[k]))
@@ -173,7 +212,7 @@ static func _shared(src: StandardMaterial3D) -> StandardMaterial3D:
 	var glass := src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 	var metal := src.metallic > 0.5
 	var gloss := src.roughness < 0.24
-	var key := "%s|%s|%s|%s|%s" % [tex != null, src.normal_texture if grain else null, src.albedo_color if glass else null, metal, gloss]
+	var key := "%s|%s|%s|%s|%s" % [tex.get_instance_id() if tex else 0, src.normal_texture if grain else null, src.albedo_color if glass else null, metal, gloss]
 	if _mats.has(key):
 		return _mats[key]
 	var m := StandardMaterial3D.new()
@@ -207,7 +246,9 @@ static func _add(into: Dictionary, key: String, mi: MeshInstance3D, at: Vector3,
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var uv = a[Mesh.ARRAY_TEX_UV]
-	for i in v.size():
+	# Las piezas hechas con código traen los triángulos sueltos; las de Triverse, con índices.
+	var idx = a[Mesh.ARRAY_INDEX]
+	for i in (idx if idx != null and not idx.is_empty() else range(v.size())):
 		dst.set_color(Color(src.albedo_color, 1.0))
 		dst.set_normal(nr[i])
 		dst.set_uv(uv[i] if uv != null else Vector2.ZERO)

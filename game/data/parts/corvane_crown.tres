@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_hjp70"]
+
+[resource]
+script = ExtResource("1_hjp70")
+id = &"corvane_crown"
+display_name = "Corona"
+category = 3
+base_value = 300
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.5, 0.51, 0.52, 1)
+proto_roughness = 0.2

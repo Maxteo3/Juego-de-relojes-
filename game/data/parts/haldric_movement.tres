@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_rcprx"]
+
+[resource]
+script = ExtResource("1_rcprx")
+id = &"haldric_auto_movement"
+display_name = "Calibre automático H-72"
+category = 8
+base_value = 20900
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+proto_color = Color(0.88, 0.72, 0.4, 1)
+proto_roughness = 0.33

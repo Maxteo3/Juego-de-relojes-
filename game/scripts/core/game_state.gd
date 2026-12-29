@@ -32,6 +32,7 @@ const DEFAULT_FURNITURE: Array = [
 	{"uid": 2, "type": "case_small", "x": -1.0, "z": -2.0, "rot": 0},
 ]
 const LOT_COST := 25000
+const LOT_MIN_VALUE := 40000  ## en un lote no vienen relojes más baratos que esto
 const XP_BUY_FROM_SELLER := 15
 const XP_DETECT_REPLICA := 20
 const XP_FIND_DEFECT := 5
@@ -141,8 +142,9 @@ func add_xp(amount: int) -> void:
 		level_up.emit(level())
 
 
-static func sale_xp(cents: int) -> int:
-	return 10 + cents / 1000
+## Lo que enseña una venta: más si el reloj es raro.
+static func sale_xp(cents: int, id := "") -> int:
+	return roundi((10 + cents / 1000) * float(Rarity.tier(id)["xp"]))
 
 
 # ---------- Dinero ----------
@@ -156,12 +158,12 @@ func spend(cents: int) -> bool:
 	return true
 
 
-func record_sale(_id: String, cents: int) -> void:
+func record_sale(id: String, cents: int) -> void:
 	money += cents
 	day_stats["sales"] += 1
 	day_stats["revenue"] += cents
 	money_changed.emit(money)
-	add_xp(sale_xp(cents))
+	add_xp(sale_xp(cents, id))
 
 
 ## `by_price`: se fue porque le pareció caro.
@@ -465,7 +467,7 @@ func buy_lot(seed_value: int) -> WatchInstance:
 		return null
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var w := SellerFactory.used_watch(rng, 0.6)
+	var w := SellerFactory.used_watch(rng, 0.6, level(), LOT_MIN_VALUE)
 	add_used_watch(w)
 	return w
 

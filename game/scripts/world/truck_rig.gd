@@ -134,6 +134,9 @@ func _rest_y() -> float:
 static func _bake() -> Dictionary:
 	if _data.has("ok"):
 		return _data if _data["ok"] else {}
+	_data = Prebaked.fetch("truck")
+	if not _data.is_empty():
+		return _data
 	_data = {"ok": false}
 	var src := AutoRig.mesh_in_root("camion", FIT)
 	if src.is_empty():

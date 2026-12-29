@@ -1,0 +1,162 @@
+[gd_resource type="Resource" script_class="WatchModel" format=3]
+
+[ext_resource type="Script" path="res://data/defs/watch_model.gd" id="1_2e2gp"]
+[ext_resource type="Script" path="res://data/defs/slot_def.gd" id="2_fnlsp"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_case.tres" id="3_qcnxo"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_strap.tres" id="4_67ane"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_caseback.tres" id="5_4iec6"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_crown.tres" id="6_gvru5"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_bezel.tres" id="7_adbrp"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_crystal.tres" id="8_h8k8j"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_hands.tres" id="9_26131"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_dial.tres" id="10_s5gau"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_module.tres" id="11_1pso1"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_movement.tres" id="12_yvhr3"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_barrel.tres" id="13_npbfr"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_gears.tres" id="14_rbwrh"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_bridge.tres" id="15_egm10"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_escapement.tres" id="16_ru14q"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_balance.tres" id="17_xbh2t"]
+[ext_resource type="Resource" path="res://data/parts/drakmor_rotor.tres" id="18_k748f"]
+
+[sub_resource type="Resource" id="Resource_oaiuq"]
+script = ExtResource("2_fnlsp")
+slot = &"case"
+default_part = ExtResource("3_qcnxo")
+removable = false
+explode_offset = Vector3(0, 0, 0)
+
+[sub_resource type="Resource" id="Resource_sf6os"]
+script = ExtResource("2_fnlsp")
+slot = &"strap"
+default_part = ExtResource("4_67ane")
+explode_offset = Vector3(0, -0.012, 0)
+
+[sub_resource type="Resource" id="Resource_37mmr"]
+script = ExtResource("2_fnlsp")
+slot = &"caseback"
+default_part = ExtResource("5_4iec6")
+blocked_by = Array[StringName]([&"strap"])
+local_position = Vector3(0, -0.0057, 0)
+explode_offset = Vector3(0, -0.044, 0)
+
+[sub_resource type="Resource" id="Resource_x1p50"]
+script = ExtResource("2_fnlsp")
+slot = &"crown"
+default_part = ExtResource("6_gvru5")
+blocked_by = Array[StringName]([&"caseback"])
+required_to_run = true
+local_position = Vector3(0.0215, 0, 0)
+explode_offset = Vector3(0.018, 0, 0)
+
+[sub_resource type="Resource" id="Resource_7kaq5"]
+script = ExtResource("2_fnlsp")
+slot = &"bezel"
+default_part = ExtResource("7_adbrp")
+local_position = Vector3(0, 0.0052, 0)
+explode_offset = Vector3(0, 0.022, 0)
+
+[sub_resource type="Resource" id="Resource_l3ua6"]
+script = ExtResource("2_fnlsp")
+slot = &"crystal"
+default_part = ExtResource("8_h8k8j")
+blocked_by = Array[StringName]([&"bezel"])
+local_position = Vector3(0, 0.0063, 0)
+explode_offset = Vector3(0, 0.032, 0)
+
+[sub_resource type="Resource" id="Resource_kjg26"]
+script = ExtResource("2_fnlsp")
+slot = &"hands"
+default_part = ExtResource("9_26131")
+blocked_by = Array[StringName]([&"crystal"])
+required_to_run = true
+local_position = Vector3(0, 0.005, 0)
+explode_offset = Vector3(0, 0.017, 0)
+
+[sub_resource type="Resource" id="Resource_p0ewg"]
+script = ExtResource("2_fnlsp")
+slot = &"dial"
+default_part = ExtResource("10_s5gau")
+blocked_by = Array[StringName]([&"hands"])
+local_position = Vector3(0, 0.0044, 0)
+explode_offset = Vector3(0, 0.011, 0)
+
+[sub_resource type="Resource" id="Resource_l4qmj"]
+script = ExtResource("2_fnlsp")
+slot = &"module"
+default_part = ExtResource("11_1pso1")
+blocked_by = Array[StringName]([&"dial"])
+local_position = Vector3(0, 0.0032, 0)
+explode_offset = Vector3(0, 0.005, 0)
+
+[sub_resource type="Resource" id="Resource_ebg03"]
+script = ExtResource("2_fnlsp")
+slot = &"movement"
+default_part = ExtResource("12_yvhr3")
+blocked_by = Array[StringName]([&"caseback", &"crown", &"dial", &"module", &"rotor", &"balance", &"escapement", &"bridge", &"gears", &"barrel"])
+required_to_run = true
+local_position = Vector3(0, 0.001, 0)
+explode_offset = Vector3(0, -0.006, 0)
+
+[sub_resource type="Resource" id="Resource_ewvbn"]
+script = ExtResource("2_fnlsp")
+slot = &"barrel"
+default_part = ExtResource("13_npbfr")
+blocked_by = Array[StringName]([&"bridge"])
+required_to_run = true
+local_position = Vector3(-0.007, -0.0011, 0.0055)
+explode_offset = Vector3(0, -0.012, 0)
+
+[sub_resource type="Resource" id="Resource_1khsr"]
+script = ExtResource("2_fnlsp")
+slot = &"gears"
+default_part = ExtResource("14_rbwrh")
+blocked_by = Array[StringName]([&"bridge"])
+required_to_run = true
+local_position = Vector3(0.004, -0.0011, 0.0012)
+explode_offset = Vector3(0, -0.012, 0)
+
+[sub_resource type="Resource" id="Resource_207dt"]
+script = ExtResource("2_fnlsp")
+slot = &"bridge"
+default_part = ExtResource("15_egm10")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+required_to_run = true
+local_position = Vector3(0, -0.0025, 0)
+explode_offset = Vector3(0, -0.018, 0)
+
+[sub_resource type="Resource" id="Resource_sqktc"]
+script = ExtResource("2_fnlsp")
+slot = &"escapement"
+default_part = ExtResource("16_ru14q")
+blocked_by = Array[StringName]([&"balance"])
+required_to_run = true
+local_position = Vector3(0.0022, -0.0011, -0.0076)
+explode_offset = Vector3(0, -0.015, 0)
+
+[sub_resource type="Resource" id="Resource_igp4w"]
+script = ExtResource("2_fnlsp")
+slot = &"balance"
+default_part = ExtResource("17_xbh2t")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+required_to_run = true
+local_position = Vector3(-0.0068, -0.0011, -0.0078)
+explode_offset = Vector3(0, -0.022, 0)
+
+[sub_resource type="Resource" id="Resource_w35tx"]
+script = ExtResource("2_fnlsp")
+slot = &"rotor"
+default_part = ExtResource("18_k748f")
+blocked_by = Array[StringName]([&"caseback"])
+local_position = Vector3(0, -0.0037, 0)
+explode_offset = Vector3(0, -0.031, 0)
+
+[resource]
+script = ExtResource("1_2e2gp")
+id = &"drakmor_flyback"
+brand = "Drakmor"
+model_name = "Flyback"
+kind = 2
+year = 2023
+mint_value = 54900
+slots = Array[ExtResource("2_fnlsp")]([SubResource("Resource_oaiuq"), SubResource("Resource_sf6os"), SubResource("Resource_37mmr"), SubResource("Resource_x1p50"), SubResource("Resource_7kaq5"), SubResource("Resource_l3ua6"), SubResource("Resource_kjg26"), SubResource("Resource_p0ewg"), SubResource("Resource_l4qmj"), SubResource("Resource_ebg03"), SubResource("Resource_ewvbn"), SubResource("Resource_1khsr"), SubResource("Resource_207dt"), SubResource("Resource_sqktc"), SubResource("Resource_igp4w"), SubResource("Resource_w35tx")])

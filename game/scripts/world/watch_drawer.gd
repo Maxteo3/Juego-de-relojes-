@@ -58,6 +58,8 @@ func _prompt() -> String:
 
 
 func get_prompt(player) -> String:
+	if player.held_watch:
+		return "E: Guardar"
 	return "" if player.held_box else _prompt()
 
 
