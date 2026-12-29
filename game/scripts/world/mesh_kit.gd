@@ -15,6 +15,8 @@ const MATS := {
 	"pintura": ["", 1.0, 0.22, 0.25],
 	"goma": ["", 1.0, 0.95, 0.0],
 	"vidrio": ["", 1.0, 0.08, 0.3],
+	"ventana": ["", 1.0, 0.08, 0.3],        # de noche se encienden (day_light.gd)
+	"ventana_tarde": ["", 1.0, 0.08, 0.3],
 	"transparente": ["", 1.0, 0.05, 0.1],
 	"luz": ["", 1.0, 1.0, 0.0],
 	"ladrillo": ["ladrillo", 1.0, 0.9, 0.0],
@@ -73,6 +75,10 @@ static func material(id: String) -> StandardMaterial3D:
 			m.albedo_texture = load("res://assets/models/mueble_sofa_cuero_albedo.webp")
 			m.normal_enabled = true
 			m.normal_texture = load("res://assets/models/mueble_sofa_cuero_normal.webp")
+		"ventana", "ventana_tarde":
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.74, 0.4) if id == "ventana" else Color(1.0, 0.86, 0.62)
+			m.emission_energy_multiplier = 0.0
 		"luz":
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			m.albedo_color = Color(2.6, 2.6, 2.6)  # más que blanco, para que se vea encendida

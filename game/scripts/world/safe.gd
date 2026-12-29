@@ -123,7 +123,29 @@ func _door(s: Vector3, legs: float, color: Color) -> void:
 func get_prompt(player) -> String:
 	if player.held_watch:
 		return "E: Guardar"
-	return "" if player.held_box else "E: Abrir la caja fuerte · %d de %d" % [GameState.storage_watches().size(), GameState.safe_def()["slots"]]
+	return "" if player.held_box else "E: Abrir la caja fuerte · %d de %d" % [list().size(), GameState.safe_def()["slots"]]
+
+
+func list() -> Array:
+	return GameState.safe_watches()
+
+
+func title() -> String:
+	return "%s · %d de %d" % [_def["name"], list().size(), _def["slots"]]
+
+
+## Desde dónde se mira: [ojo, a dónde, campo de visión].
+func view() -> Array:
+	var s := size()
+	var mid: float = _def["stand"] + s.y / 2.0
+	var far := maxf(s.y * 1.25, s.x * 1.35) + 0.35
+	var side := far * 0.3  # sitio para el panel
+	return [Vector3(side, mid + 0.18, s.z + far), Vector3(side, mid, s.z), 48.0]
+
+
+## Zona que se pulsa del hueco `i`.
+func click_xf(i: int) -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT, PI / 2.0), slots[i] + Vector3(0, 0.05, 0.03))
 
 
 ## Pone en los estantes los relojes `list` (los que no quepan no se ven, pero están en la lista).

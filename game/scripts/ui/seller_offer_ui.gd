@@ -117,14 +117,14 @@ func _refresh() -> void:
 	_check_btn.text = "Mirarlo con la lupa"
 	var station := GameState.has_auth_station()
 	_station_btn.disabled = not station or w.auth_detected
-	_station_btn.tooltip_text = "" if station else "Compra el puesto de autenticidad (nivel 3) en el ordenador, Muebles y equipo."
+	_station_btn.tooltip_text = "" if station else "Compra el puesto de autenticidad (nivel 3) en la tablet, Muebles y equipo."
 	_check_btn.disabled = _checked_now
 	_auth.text = "Autenticidad: " + Authenticity.status_text(w)
 	_auth.modulate = Color(1, 0.5, 0.4) if w.auth_detected else Color(1, 1, 1, 0.85)
 	_buy_btn.text = "Comprar por %s" % Pricing.format_money(asking)
-	var full := GameState.safe_free() <= 0
+	var full := GameState.used_free() <= 0
 	_buy_btn.disabled = GameState.money < asking or full
-	_buy_btn.tooltip_text = GameState.SAFE_FULL if full else ""
+	_buy_btn.tooltip_text = GameState.NO_ROOM if full else ""
 	var left := MAX_COUNTERS - int(customer.offer["counters"])
 	_counter_btn.disabled = left <= 0
 	_counter_btn.text = "Contraofertar (%d)" % left
@@ -192,8 +192,8 @@ func _on_counter_pressed() -> void:
 func counter(cents: int) -> bool:
 	if customer == null:
 		return false
-	if GameState.safe_free() <= 0:
-		_reply.text = GameState.SAFE_FULL
+	if GameState.used_free() <= 0:
+		_reply.text = GameState.NO_ROOM
 		return false
 	var asking: int = customer.offer["asking"]
 	if cents >= asking:
@@ -215,8 +215,8 @@ func counter(cents: int) -> bool:
 func buy() -> bool:
 	if customer == null:
 		return false
-	if GameState.safe_free() <= 0:
-		_reply.text = GameState.SAFE_FULL
+	if GameState.used_free() <= 0:
+		_reply.text = GameState.NO_ROOM
 		return false
 	var asking: int = customer.offer["asking"]
 	if not GameState.spend(asking):

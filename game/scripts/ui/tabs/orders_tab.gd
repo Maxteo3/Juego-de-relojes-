@@ -99,5 +99,5 @@ func _order(id: String) -> void:
 func _buy_lot() -> void:
 	var w := GameState.buy_lot(randi())
 	if w:
-		message.emit("Lote comprado: %s. Está en la caja fuerte de tu oficina." % w.display_name())
+		message.emit("Lote comprado: %s. Está %s." % [w.display_name(), GameState.place_name(w)])
 	refresh()

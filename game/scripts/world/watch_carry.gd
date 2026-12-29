@@ -76,7 +76,7 @@ func _hold(w: WatchInstance, at: Transform3D, from) -> void:
 	_from = weakref(from) if from else null
 	store.player.hold_watch(w, at)
 	if not GameState.has_workbench():
-		store.hud.toast("Para abrirlo te hace falta un banco de relojero (en el ordenador, Muebles).", 4.0)
+		store.hud.toast("Para abrirlo te hace falta un banco de relojero (en la tablet, Muebles).", 4.0)
 
 
 ## La mano queda vacía. Devuelve el reloj; `shrink`: se guarda en el bolsillo.
@@ -105,6 +105,7 @@ func put_new(case_node) -> bool:
 	var at: Vector3 = store.player.hand_position()
 	var w := _release()
 	GameState.used_inventory.erase(w)
+	GameState.vault.erase(w.uid)
 	w.location = "sold"
 	case_node.add_one(w.model_key(), at)
 	GameState.inventory_changed.emit()
@@ -141,7 +142,7 @@ func put_on_bench(then := Callable()) -> bool:
 	if before:
 		_leave_bench(before)
 		if GameState.used_inventory.has(before):
-			store.hud.toast("%s pasa a la caja fuerte." % before.display_name())
+			store.hud.toast("%s queda %s." % [before.display_name(), GameState.place_name(before)])
 	if store.bench.watch:  # una muestra de la marca, por ejemplo
 		store.bench.set_watch(null)
 	var w := _release()
@@ -164,10 +165,18 @@ func put_on_bench(then := Callable()) -> bool:
 	return true
 
 
-func put_in_safe() -> WatchInstance:
+## Al cajón del mostrador o, con la oficina, a la caja fuerte: donde se diga (`to_safe`) o de donde vino;
+## si ahí no cabe, al otro.
+func put_in_safe(to_safe = null) -> WatchInstance:
 	if watch == null:
 		return null
 	var w := _release(true)
+	var safe: bool = GameState.vault.has(w.uid) if to_safe == null else to_safe
+	if (GameState.safe_free() if safe else GameState.drawer_free()) <= 0 and GameState.used_free() > 0:
+		safe = not safe
+	GameState.vault.erase(w.uid)
+	if safe and GameState.has_room("office"):
+		GameState.vault.append(w.uid)
 	w.location = "storage"
 	GameState.inventory_changed.emit()
 	return w
@@ -184,7 +193,7 @@ func put_back() -> void:
 		if c.is_in_group("used_cases") and put_used(c, -1):
 			return
 	var w := put_in_safe()
-	store.hud.toast("%s está en la caja fuerte." % w.display_name())
+	store.hud.toast("%s está %s." % [w.display_name(), GameState.place_name(w)])
 
 
 # ---------- El reloj sobre el banco ----------

@@ -26,6 +26,7 @@ func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await create_timer(0.5).timeout
+	root.get_node("GameState").expansion = 1  # las cámaras están puestas para ese salón
 	root.get_node("GameState").design = {"floor": "damero"}
 	main._rebuild_shell()
 	for f in main.furniture_nodes():

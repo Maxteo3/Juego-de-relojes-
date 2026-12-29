@@ -38,6 +38,15 @@ func setup(id: String, qty: int) -> void:
 	Geo.box_shape(self, SIZE)
 
 
+## Trae relojes para vender (si no, es un mueble guardado: furniture_box.gd).
+func is_stock() -> bool:
+	return true
+
+
+func to_save() -> Dictionary:
+	return {"id": watch_id, "count": count}
+
+
 static func _material(id: String) -> StandardMaterial3D:
 	if not _mats.has(id):
 		var m := StandardMaterial3D.new()

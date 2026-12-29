@@ -1,6 +1,6 @@
 extends "res://scripts/world/counter_view.gd"
-## Con la caja fuerte abierta: se ven tus relojes usados en los estantes y, a la derecha, el que elijas
-## de cerca, con sus datos, y la mejora siguiente.
+## Con la caja fuerte o el cajón del mostrador abiertos (`safe`): se ven tus relojes usados y, a la
+## derecha, el que elijas de cerca, con sus datos, y la mejora siguiente de la caja fuerte.
 
 const Kit = preload("res://scripts/ui/ui_kit.gd")
 const Preview = preload("res://scripts/ui/preview_3d.gd")
@@ -16,6 +16,7 @@ var _name: Label
 var _facts: Label
 var _nav: HBoxContainer
 var _to_case: Button
+var _move: Button  ## entre el cajón y la caja fuerte
 var _to_hand: Button
 var _next: Label
 var _upgrade: Button
@@ -62,6 +63,7 @@ func _ready() -> void:
 	Kit.button(_nav, "Siguiente", step.bind(1))
 	_to_case = Kit.button(_nav, "Poner en la vitrina", put_in_case)
 	_to_hand = Kit.button(v, "Llevar en la mano", take_in_hand)
+	_move = Kit.button(v, "", move_watch)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(gap)
@@ -100,7 +102,7 @@ func open_for(p_safe) -> void:
 
 ## Vuelve a llenar los estantes (al abrir, al sacar un reloj o al mejorarla).
 func _reload() -> void:
-	_list = GameState.storage_watches()
+	_list = safe.list()
 	safe.fill(_list)
 	for c in _clicks:
 		c["node"].queue_free()
@@ -108,13 +110,10 @@ func _reload() -> void:
 	for i in safe.watches.size():
 		var n := Node3D.new()
 		add_child(n)
-		n.global_transform = Transform3D(safe.global_basis * Basis(Vector3.RIGHT, PI / 2.0), safe.to_global(safe.slots[i] + Vector3(0, 0.05, 0.03)))
+		n.global_transform = safe.global_transform * safe.click_xf(i)
 		_clicks.append({"node": n, "half": Vector2(0.06, 0.07), "call": select.bind(i), "stage": "estantes", "lift": false})
-	var s: Vector3 = safe.size()
-	var mid: float = safe._def["stand"] + s.y / 2.0
-	var far := maxf(s.y * 1.25, s.x * 1.35) + 0.35
-	var side := far * 0.3  # sitio para el panel
-	_move_camera(safe.to_global(Vector3(side, mid + 0.18, s.z + far)), safe.to_global(Vector3(side, mid, s.z)), 48.0)
+	var look: Array = safe.view()
+	_move_camera(safe.to_global(look[0]), safe.to_global(look[1]), look[2])
 	select(clampi(selected, 0, maxi(_list.size() - 1, 0)))
 
 
@@ -133,17 +132,23 @@ func current() -> WatchInstance:
 
 
 func _refresh() -> void:
-	var d := GameState.safe_def()
-	_title.text = "%s · %d de %d" % [d["name"], _list.size(), d["slots"]]
+	var in_safe := _is_safe()
+	_title.text = safe.title()
 	var w := current()
 	_preview.visible = w != null
-	_marker.visible = w != null and selected < safe.watches.size()
+	_marker.visible = _is_safe() and w != null and selected < safe.watches.size()
+	if not _is_safe():
+		safe.mark(selected)
 	_nav.visible = w != null
 	_to_hand.visible = w != null
+	_move.visible = w != null and GameState.has_room("office")
+	_move.text = "Pasar al cajón del mostrador" if in_safe else "Pasar a la caja fuerte"
+	_move.disabled = (GameState.drawer_free() if in_safe else GameState.safe_free()) <= 0
+	_move.tooltip_text = "No queda sitio" if _move.disabled else ""
 	if w:
 		_preview.show_watch(w.model_key())
 		if _marker.visible:
-			_marker.global_transform = Transform3D(safe.global_basis, safe.to_global(safe.slots[selected]))
+			_marker.global_transform = safe.global_transform * Transform3D(Basis.IDENTITY, safe.slots[selected])
 		_name.text = "%s · %s" % [w.display_name(), Rarity.name_of(w.model.id)]
 		var state := "Funciona" if w.is_running() else ("Le faltan piezas" if not w.is_complete() else "No funciona")
 		_facts.text = "%s%s\nAutenticidad: %s\nVale aprox. %s\nTu precio de venta: %s" % [state, " · En el banco de relojero" if w.location == "bench" else "",
@@ -154,8 +159,12 @@ func _refresh() -> void:
 	else:
 		_name.text = "Está vacía"
 		_facts.text = "Aquí se guardan los relojes usados que compras a vendedores, en lotes y en subastas."
-	var n := GameState.next_safe()
+	var n := GameState.next_safe() if in_safe else {}
 	_upgrade.visible = not n.is_empty()
+	if not in_safe:
+		_next.text = "Aquí los relojes están a mano de los ladrones. En la caja fuerte de la oficina, no." if GameState.has_room("office") \
+			else "Con la oficina (nivel 22) tendrás una caja fuerte: más sitio y a salvo de los ladrones."
+		return
 	if n.is_empty():
 		_next.text = "Es la caja fuerte más grande."
 		return
@@ -163,6 +172,17 @@ func _refresh() -> void:
 	_next.text = "Mejora: %s, para %d relojes%s" % [n["name"], n["slots"], ". %s." % err if err != "" else ""]
 	_upgrade.text = "Mejorar por %s" % Pricing.format_money(int(n["cost"]))
 	_upgrade.disabled = err != ""
+
+
+func _is_safe() -> bool:
+	return safe == store.back_rooms.safe
+
+
+func move_watch() -> void:
+	var w := current()
+	if w and GameState.move_watch(w, not _is_safe()):
+		_msg.text = "%s está %s." % [w.display_name(), GameState.place_name(w)]
+		_reload()
 
 
 ## Vitrina de ocasión con sitio (null si no hay).
@@ -201,7 +221,7 @@ func take_in_hand() -> void:
 
 
 func upgrade() -> void:
-	if not GameState.upgrade_safe():
+	if not _is_safe() or not GameState.upgrade_safe():
 		return
 	safe.sync_level()
 	store._rebuild_nav()

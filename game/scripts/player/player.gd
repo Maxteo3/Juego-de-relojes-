@@ -49,6 +49,7 @@ func _ready() -> void:
 	camera.make_current()
 	ray = RayCast3D.new()
 	ray.target_position = Vector3(0, 0, -REACH)
+	ray.collision_mask = 3  # la 2: los que esperan a un costado del mostrador
 	ray.add_exception(self)
 	camera.add_child(ray)
 	hold_point = Node3D.new()
@@ -86,6 +87,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Clic: colocar lo que llevas (un reloj de la caja o el de la mano) o coger el reloj que miras.
 func click() -> void:
+	if held_box and not held_box.is_stock():  # un mueble en su caja
+		get_parent().open_box(held_box)
+		return
 	if looked_at == null:
 		return
 	if held_box:
@@ -150,7 +154,9 @@ func _update_look() -> void:
 	if not frozen:
 		if looked_at and looked_at.has_method("get_prompt"):
 			text = looked_at.get_prompt(self)
-		if held_box:
+		if held_box and not held_box.is_stock():
+			text += (" · " if text != "" else "") + "Clic: Colocar · X: Devolver · G: Soltar · %s" % held_box.def()["name"]
+		elif held_box:
 			text += (" · " if text != "" else "") + "G: Soltar"
 		elif held_watch:
 			text += (" · " if text != "" else "") + "G: Guardar"

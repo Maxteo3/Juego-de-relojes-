@@ -49,6 +49,8 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while main.register.front_ready() == null and Time.get_ticks_msec() - t0 < 40000:
 		await process_frame
+		if get_nodes_in_group("customers").is_empty():  # el anterior no se convenció
+			main.spawn_customer("buyer")
 	Engine.time_scale = 1.0
 	var c = main.register.front_ready()
 	check(c != null, "el cliente llega a la caja")
@@ -109,8 +111,8 @@ func _run() -> void:
 	if out != "":
 		main._open_computer()
 		var pc = main.computer_ui
-		pc.tabs.current_tab = pc.furniture.get_index()
-		pc.furniture._chips.get_child(4).button_pressed = true
+		pc.open_app("furniture")
+		pc.furniture._chips.get_child(5).button_pressed = true
 		pc.furniture._set_category("Equipo")
 		for e in Furn.EQUIPMENT:
 			pc.furniture.select(e["id"])

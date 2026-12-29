@@ -84,8 +84,9 @@ func footprint() -> Rect2:
 	return Furn.footprint(size, position, rot_steps)
 
 
-func front_zone() -> Rect2:
-	return Furn.front_zone(size, position, rot_steps)
+## Lo que tiene que quedar libre a su alrededor.
+func clear_zones() -> Array:
+	return Furn.clear_zones(def, position, rot_steps)
 
 
 ## Donde se coloca un cliente para mirar el mueble.
@@ -106,8 +107,8 @@ func get_prompt(player) -> String:
 	if player.held_watch:
 		return "E: Abrir el reloj · Clic: Apoyar" if bench else ""
 	if bench:
-		return ("Clic: Agarrar · " if player.carry and player.carry.can_take_bench() else "") + "E: Restaurar · M: Mover"
-	return "M: Mover"
+		return ("Clic: Agarrar · " if player.carry and player.carry.can_take_bench() else "") + "E: Restaurar · M: Mover · B: Guardar"
+	return "M: Mover · B: Guardar"
 
 
 ## Clic con las manos libres o con un reloj: solo hace algo en el banco (las vitrinas lo cambian).

@@ -13,17 +13,23 @@ var pieces: Array = []  ## piezas del cambio sobre la bandeja: {value, node}
 
 var _money: Node3D  ## lo que tiende el cliente
 var _mat: Node3D    ## bandeja del cambio y teclas
-var _built := false
+var _built := {}    ## caja -> su bandeja
+
+
+func forget(reg) -> void:
+	super(reg)
+	_built.erase(reg)
+	_mat = _built.get(store.register)
 
 
 func open_for(c) -> void:
-	_build_drawer()
 	_begin(c, "recibir")
+	_build_drawer()
 	paid = Pricing.cash_offered(total)
 	_clear_given()
 	_show_money()
-	var at: Vector3 = c.global_position + Vector3(0.45, 1.16, 0)
-	_move_camera(at + Vector3(1.0, 0.4, -0.12), at, 48.0)
+	var at: Vector3 = c.global_position + _w(Vector3(0.45, 1.16, 0))
+	_move_camera(at + _w(Vector3(1.0, 0.4, -0.12)), at, 48.0)
 	_refresh()
 
 
@@ -32,7 +38,7 @@ func receive() -> void:
 	if not active or stage != "recibir":
 		return
 	stage = "cajon"
-	var register = store.register
+	var register = till
 	register.set_drawer(true, 1.05)
 	var open_xf: Transform3D = register.drawer_open_transform()
 	_drop_clicks("recibir")
@@ -44,7 +50,7 @@ func receive() -> void:
 	tw.tween_callback(money.queue_free)
 	_mat.visible = true
 	var target := open_xf * Vector3(-0.03, 0, 0)
-	_move_camera(target + Vector3(0.27, 0.62, 0), target, 46.0, 0.25)
+	_move_camera(target + _w(Vector3(0.27, 0.62, 0)), target, 46.0, 0.25)
 	_refresh()
 
 
@@ -71,6 +77,7 @@ func _end() -> void:
 func _show_money() -> void:
 	_money = Node3D.new()
 	add_child(_money)
+	_money.global_basis = till.global_basis
 	_follow_hand()
 	var rest := paid
 	var values: Array = Pricing.BILLS.duplicate()
@@ -95,8 +102,8 @@ func _show_money() -> void:
 ## El dinero va en la mano del cliente mientras estira el brazo.
 func _follow_hand() -> void:
 	var rig = customer.get("_rig")
-	var at: Vector3 = rig.hand.global_position if rig else customer.global_position + Vector3(0.4, 1.12, 0)
-	_money.global_position = at + Vector3(0.09, 0.085, 0)
+	var at: Vector3 = rig.hand.global_position if rig else customer.global_position + _w(Vector3(0.4, 1.12, 0))
+	_money.global_position = at + _w(Vector3(0.09, 0.085, 0))
 
 
 func _process(_delta: float) -> void:
@@ -106,12 +113,12 @@ func _process(_delta: float) -> void:
 
 # ---------- Cajón ----------
 
-## Llena el cajón (una sola vez) con un hueco por cada billete y moneda.
+## Llena el cajón de esta caja (una sola vez) con un hueco por cada billete y moneda.
 func _build_drawer() -> void:
-	if _built:
+	if _built.has(till):
+		_mat = _built[till]
 		return
-	_built = true
-	var drawer: Node3D = store.register.ensure_drawer()
+	var drawer: Node3D = till.ensure_drawer()
 	var bills := [500, 1000, 2000, 5000]
 	for i in 4:
 		var x := 0.121 - 0.0807 * i  # de izquierda a derecha visto desde el cajero
@@ -131,6 +138,7 @@ func _build_drawer() -> void:
 	# A la derecha, la bandeja del cambio; a la izquierda, las teclas.
 	_mat = Node3D.new()
 	drawer.add_child(_mat)
+	_built[till] = _mat
 	Geo.box_mesh(_mat, Vector3(0.2, 0.012, 0.38), Vector3(-0.275, -0.035, 0), Color(0.08, 0.25, 0.17))
 	_key("ENTREGAR", Color(0.15, 0.6, 0.3), Vector3(0.235, -0.01, 0.05), _confirm_cash)
 	_key("VACIAR", Color(0.7, 0.22, 0.18), Vector3(0.235, -0.01, -0.08), _clear_given)

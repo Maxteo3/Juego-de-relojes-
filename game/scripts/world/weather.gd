@@ -45,8 +45,8 @@ func _ready() -> void:
 	add_child(_drops)
 
 
-func set_roof(back: float) -> void:
-	_mat.set_shader_parameter("roof", Vector4(-6.2, back, 6.2, 6.3))
+func set_roof(half: float, back: float) -> void:
+	_mat.set_shader_parameter("roof", Vector4(-half, back, half, 6.3))
 
 
 func apply_quality() -> void:

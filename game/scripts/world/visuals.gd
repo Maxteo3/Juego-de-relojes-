@@ -13,15 +13,9 @@ const MAX_SPOTS := 96
 const TUFTS := 1100
 const INDOOR := 0.5  ## luz ambiente dentro del local
 const MIRROR_SCALE := 0.4  ## tamaño del reflejo respecto a la ventana
-## hora: [sol, color del sol, luz ambiente, color ambiente, cielo arriba, horizonte]
-const DAY := [
-	[9.0, 0.8, Color(1, 1, 1), 0.55, Color(0.9, 0.9, 1.0), Color(0.385, 0.454, 0.55), Color(0.646, 0.656, 0.671)],
-	[16.5, 0.8, Color(1, 0.98, 0.94), 0.55, Color(0.9, 0.9, 1.0), Color(0.36, 0.44, 0.56), Color(0.68, 0.67, 0.66)],
-	[19.0, 0.6, Color(1, 0.74, 0.47), 0.48, Color(0.95, 0.87, 0.9), Color(0.3, 0.35, 0.52), Color(0.9, 0.62, 0.44)],
-	[21.0, 0.1, Color(0.7, 0.75, 1), 0.36, Color(0.75, 0.8, 1.0), Color(0.05, 0.07, 0.16), Color(0.24, 0.22, 0.34)],
-]
 
 var main: Node3D
+var day: Node3D  ## day_light.gd
 var env: Environment
 var sun: DirectionalLight3D
 var sky: ProceduralSkyMaterial
@@ -45,11 +39,13 @@ var _inside := false
 var hide_neighbours := true  ## (se apaga solo para medir cuánto ahorra)
 
 
-func setup(p_main: Node3D, p_env: Environment, p_sun: DirectionalLight3D, p_sky: ProceduralSkyMaterial) -> void:
+func setup(p_main: Node3D, p_day: Node3D) -> void:
 	main = p_main
-	env = p_env
-	sun = p_sun
-	sky = p_sky
+	day = p_day
+	day.set_process(false)  # la mueve _light
+	env = day._env
+	sun = day.sun
+	sky = day._sky
 	var n := FastNoiseLite.new()
 	n.seed = 5
 	n.frequency = 0.02
@@ -63,7 +59,7 @@ func setup(p_main: Node3D, p_env: Environment, p_sun: DirectionalLight3D, p_sky:
 	_build_env()
 	_build_spots()
 	_build_grass()
-	_build_shafts()
+	_build_cones()
 	_build_mirror()
 	_build_blur()
 	shell_changed()
@@ -93,10 +89,10 @@ func apply() -> void:
 
 ## El local se volvió a montar: cambian el piso y el fondo.
 func shell_changed() -> void:
-	var back := Shell.back_z(GameState.expansion) - Shell.ROOM_DEPTH
-	weather.set_roof(back - 0.2)
-	if is_inside_tree():
-		_materials()
+	weather.set_roof(Shell.half(GameState.expansion) + 0.2, Shell.far_z(GameState.expansion) - 0.2)
+	_build_shafts()
+	_materials()
+	_light(true)
 
 
 # ---------- Construcción ----------
@@ -184,14 +180,16 @@ func _build_grass() -> void:
 		_grass.multimesh.set_instance_custom_data(i, Color(r.randf(), 0, 0))
 
 
-## Haces del sol por los escaparates y conos de las farolas al anochecer.
+## Haces del sol por los escaparates (cambian de ancho al ampliar).
 func _build_shafts() -> void:
+	if _shafts:
+		_shafts.free()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var dir := -Basis.from_euler(Vector3(deg_to_rad(-50), deg_to_rad(30), 0)).z
 	dir = Vector3(dir.x, dir.y * 0.62, dir.z).normalized()  # algo más tendido: pasa bajo el toldo
 	for s in [-1.0, 1.0]:
-		var hx := Shell._hole_x(s)
+		var hx := Shell._hole_x(s, Shell.half(GameState.expansion))
 		for i in 7:
 			var x := lerpf(hx.x + 0.15, hx.y - 0.15, i / 6.0)
 			var lo := Vector3(x, Shell.HOLE_Y.x, 4.88)
@@ -204,7 +202,11 @@ func _build_shafts() -> void:
 			var l2: float = (y - 0.02) / -dir.y
 			_sheet(st, a, b, a + dir * l2, b + dir * l2, 0.7)
 	_shafts = _light_mesh(st, "Haces")
-	st = SurfaceTool.new()
+
+
+## Conos de las farolas al anochecer.
+func _build_cones() -> void:
+	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for x in [-28.0, -8.0, 8.0, 28.0]:
 		var top := Vector3(x, 3.42, 9.1)
@@ -338,7 +340,7 @@ func _hide_neighbours() -> void:
 	if cam == null:
 		return
 	var p := cam.global_position
-	var inside := hide_neighbours and (p.z < 4.85 and absf(p.x) < 5.9 or p.x > 100.0)  # o en el banco, que está aparte
+	var inside := hide_neighbours and (p.z < 4.85 and absf(p.x) < Shell.half(GameState.expansion) - 0.1 or p.x > 100.0)  # o en el banco, que está aparte
 	if inside != _inside:
 		_inside = inside
 		_light(true)
@@ -346,43 +348,38 @@ func _hide_neighbours() -> void:
 			n.visible = not inside
 
 
-## Luz de la hora. El cielo se redibuja solo cada tanto: cambiarlo cuesta.
+## La luz de la hora (day_light.gd) con el clima y la de dentro encima. Se rehace cada tres minutos
+## del juego: cambiar el cielo cuesta.
 func _light(force := false) -> void:
-	var h := hour()
-	var key := int(h * 6.0) * 100 + int(weather.strength * 8.0)
+	var key := int(main.clock / 3.0) * 100 + int(weather.strength * 8.0)
 	if key == _light_key and not force:
 		return
 	_light_key = key
-	var i := 0
-	while i < DAY.size() - 2 and h > DAY[i + 1][0]:
-		i += 1
-	var a: Array = DAY[i]
-	var b: Array = DAY[i + 1]
-	var t := smoothstep(a[0], b[0], h)
+	day.refresh(true)
 	var rain := weather.strength
-	var dusk := smoothstep(18.7, 20.3, h)
-	sun.light_energy = lerpf(a[1], b[1], t) * (1.0 - 0.7 * rain)
-	sun.light_color = a[2].lerp(b[2], t)
-	env.ambient_light_energy = lerpf(a[3], b[3], t) * (1.0 - 0.12 * rain)
-	env.ambient_light_color = a[4].lerp(b[4], t)
+	var bright := sun.light_energy * (1.0 - 0.7 * rain)
+	sun.light_energy = bright
+	env.ambient_light_energy *= 1.0 - 0.12 * rain
 	if _inside:  # luz que rebota en las paredes, no la del cielo; a los muebles y la gente casi no les da el sol
 		sun.light_energy *= 0.6
 		env.ambient_light_energy = INDOOR
 		env.ambient_light_color = Color(1.0, 0.95, 0.89)
-	var grey := lerpf(1.0, 0.3, dusk)
-	sky.sky_top_color = (a[5].lerp(b[5], t) as Color).lerp(Color(0.4, 0.43, 0.47) * grey, rain * 0.85)
-	sky.sky_horizon_color = (a[6].lerp(b[6], t) as Color).lerp(Color(0.58, 0.61, 0.65) * grey, rain * 0.85)
+	var grey := lerpf(1.0, 0.3, day.night)
+	sky.sky_top_color = sky.sky_top_color.lerp(Color(0.4, 0.43, 0.47) * grey, rain * 0.85)
+	sky.sky_horizon_color = sky.sky_horizon_color.lerp(Color(0.58, 0.61, 0.65) * grey, rain * 0.85)
 	sky.ground_horizon_color = sky.sky_horizon_color
+	sky.sky_cover_modulate *= 1.0 - rain  # nublado no hay estrellas
 	env.fog_enabled = rain > 0.05
 	env.fog_density = 0.012 * rain
 	env.fog_light_energy = grey
 	var on := Graphics.on("shafts")
-	_shafts.visible = on and lerpf(a[1], b[1], t) * (1.0 - 0.7 * rain) > 0.3
+	_shafts.visible = on and bright > 0.3
 	_shafts.material_override.set_shader_parameter("tint", sun.light_color.lerp(Color(1, 0.86, 0.62), 0.5))
-	_shafts.material_override.set_shader_parameter("power", 0.17 * smoothstep(0.3, 0.8, lerpf(a[1], b[1], t) * (1.0 - 0.7 * rain)))
-	_cones.visible = on and maxf(dusk, rain * 0.5) > 0.05
+	_shafts.material_override.set_shader_parameter("power", 0.17 * smoothstep(0.3, 0.8, bright))
+	var lamps := maxf(day.night, rain * 0.5)
+	_cones.visible = on and lamps > 0.05
 	_cones.material_override.set_shader_parameter("tint", Color(1, 0.85, 0.6))
-	_cones.material_override.set_shader_parameter("power", 0.55 * maxf(dusk, rain * 0.5))
+	_cones.material_override.set_shader_parameter("power", 0.55 * lamps)
 	var e := _mirror_cam.environment
 	e.ambient_light_color = env.ambient_light_color
 	e.ambient_light_energy = env.ambient_light_energy

@@ -160,7 +160,7 @@ func run_test(id: String) -> void:
 		return
 	var t := AuthTests.get_test(id)
 	if int(t["tool"]) > GameState.auth_level():
-		_reply.text = "Para esta prueba necesitas: %s (en el ordenador, Muebles y equipo)." % AuthTests.NEEDS[int(t["tool"])][1]
+		_reply.text = "Para esta prueba necesitas: %s (en la tablet, Muebles y equipo)." % AuthTests.NEEDS[int(t["tool"])][1]
 		return
 	test = id
 	if not done.has(id):

@@ -8,15 +8,15 @@ Simulador de relojería en primera persona, hecho con Godot 4.8.
   `.\Godot_v4.8-stable_win64.exe --path game`
 
 ## Cómo se juega un día
-1. Ve al **ORDENADOR**, en la **oficina** (puerta de la derecha, al fondo), y pulsa E. Tiene nueve pantallas:
-   - **Pedidos y precios:** pide cajas de las marcas con licencia, ajusta precios y compra lotes de relojes usados.
+1. Pulsa **Tab** para sacar la **tablet**. En su escritorio hay nueve apps (Esc vuelve al escritorio, Tab la guarda):
+   - **Mayorista:** pide cajas de las marcas con licencia, ajusta precios y compra lotes de relojes usados.
    - **Encargos:** los relojes que te dejaron para arreglar, con su plazo.
    - **Subastas:** relojes usados y ediciones especiales, día por medio.
    - **Licencias:** un navegador. Cada marca tiene su propia página web y ahí se paga su licencia con el
      dinero de la tienda. Las marcas caras piden más nivel. En la barra puedes escribir el nombre de la marca.
    - **Muebles y equipo:** vitrinas, banco de relojero, puesto de autenticidad, decoración y herramientas.
      Todo se desbloquea por nivel y los muebles se compran **tantas veces como quieras**.
-   - **Ampliación:** amplía el local 5 m hacia el fondo (pide nivel).
+   - **Ampliación:** maqueta 3D para agrandar el local y abrir el almacén y la oficina (piden nivel).
    - **Empleados:** contrata gente (ver más abajo).
    - **Remodelar:** paredes, pisos, luz, fachada, letrero y nombre de la tienda.
    - **Niveles:** qué trae cada nivel y cuánto falta.
@@ -28,7 +28,10 @@ Simulador de relojería en primera persona, hecho con Godot 4.8.
      escribe el importe en el **posnet** (con el ratón o el teclado; las dos últimas cifras son los céntimos) y pulsa OK.
 6. A las 21:00 la tienda cierra. Verás el resumen del día y la partida se guarda.
 
-Controles: WASD, ratón, E usar, clic colocar o **agarrar un reloj**, **M mover mueble**, G guardar el reloj o soltar la caja (busca sitio si hay una pared o un mueble delante), Esc menú o ratón.
+La luz sigue el reloj de la tienda: atardece desde las 17:30, a las 19:30 ya es de noche (farolas, vidriera, ventanas y
+estrellas) y a la mañana siguiente vuelve el sol. Las horas y colores están en `game/scripts/world/day_light.gd`.
+
+Controles: WASD, ratón, E usar, clic colocar o **agarrar un reloj**, **M mover mueble**, **B guardarlo en una caja**, **X devolverlo** (si está en su caja), G guardar el reloj o soltar la caja (busca sitio si hay una pared o un mueble delante), Esc menú o ratón.
 
 En pantalla no hay lista de controles: al apuntar a algo que se puede usar, el punto de mira se abre
 en un aro y debajo aparece, en chiquito, la tecla y lo que hace. En el banco, una ficha junto al
@@ -45,7 +48,7 @@ De los relojes de lujo se llevan menos de una vez. El resumen del día dice cuá
 Las tablas están en `game/scripts/core/pricing.gd` (`APPEAL` y `MORE`).
 
 ## Empleados
-En el ordenador, pantalla **Empleados** (la web TicTalento), contratas gente. Cada persona tiene de 1 a 5
+En la tablet (o en el ordenador de la oficina), app **Empleados** (la web TicTalento), contratas gente. Cada persona tiene de 1 a 5
 estrellas en cada puesto, y puedes ponerla en cualquiera de los tres:
 - **Cajero:** cobra la cola. Con pocas estrellas tarda y a veces da vuelto de más. Si alguien trae un reloj
   para vender o arreglar, te avisa: eso lo decides tú.
@@ -53,7 +56,7 @@ estrellas en cada puesto, y puedes ponerla en cualquiera de los tres:
 - **Reparador:** arregla en el banco los encargos y tus relojes usados (los materiales los pagas tú). Con 1
   estrella limpia y pule, con 2 lubrica, con 3 cambia piezas y con 4 ajusta la marcha y pone originales.
 
-Hay sitio para 1 empleado al empezar, 2 en el nivel 3 y 3 en el nivel 8, uno por puesto. (Las plazas son `SEATS`.) El primer día se
+Puedes tener 1 empleado desde el nivel 3, 2 desde el nivel 8 y 3 desde el nivel 12, uno por puesto (dos cajeros si tienes la segunda caja). (Las plazas son `SEATS`.) El primer día se
 paga al contratar y los demás, cada mañana; quien no cobra se va. Los mejores piden una tienda de más nivel.
 La gente, los sueldos y las reglas están en `game/scripts/core/staff.gd`; los uniformes los dibuja
 `game/tools/crear_uniformes.gd` (con ventana).
@@ -63,29 +66,57 @@ Cada caja va impresa como la web de su marca (colores, letras, lema y reloj). Lo
 `game/assets/textures/cajas` y los crea `game/tools/crear_cajas.gd` (con ventana) a partir de `brand_sites.gd`.
 
 ## Las tres partes de la tienda
-- **Salón:** donde entran los clientes, con las vitrinas y la caja. Es lo que crece con las ampliaciones.
-- **Oficina** (puerta marrón): el ordenador y la **caja fuerte**, donde quedan los relojes usados que compras.
-  Ábrela con E para verlos, elegir uno, pasarlo a una vitrina de ocasión o mejorarla. Llena, no puedes comprar más.
-- **Almacén** (puerta azul): 27 huecos en las estanterías para guardar cajas **con sus relojes dentro** (E con la
-  caja en brazos), y suelo libre. Las cajas se guardan donde las dejes. El repositor lleva ahí lo que sobra y lo
-  trae cuando falta en las vitrinas.
+- **Salón:** donde entran los clientes, con las vitrinas y la caja. Empieza chico (90 m²) y crece con las ampliaciones.
+  Detrás del mostrador hay un **cajón** (E) con los relojes usados que compras: caben 8.
+  Quien trae un reloj, para venderlo o arreglarlo, espera **a un costado del mostrador** (la alfombra azul) y no frena
+  la fila: míralo y pulsa E.
+- **Segunda caja** (Muebles, nivel 5, 600 €): otro mostrador con su fila, su cajón y su posnet. La gente va a la fila más
+  corta. La atiendes tú o un segundo cajero; con un solo cajero, él va a la que tenga gente (`second_register.gd`).
+- **Almacén** (puerta azul, nivel 10, 900 €): 27 huecos en las estanterías para guardar cajas **con sus relojes
+  dentro** (E con la caja en brazos), y suelo libre. Las cajas se guardan donde las dejes. El repositor lleva ahí
+  lo que sobra y lo trae cuando falta en las vitrinas.
+- **Oficina** (puerta marrón, nivel 22, 3000 €): la **caja fuerte**, donde los relojes usados están a salvo de los
+  ladrones. Ábrela con E para verlos, pasarlos al cajón o a una vitrina de ocasión, o mejorarla.
+  También está el **ordenador**, solo con Subastas, Licencias y Empleados (`OFFICE_APPS` en `computer_ui.gd`).
 
-En la oficina y en el almacén caben el banco, el puesto de autenticidad y la decoración, pero no las vitrinas.
-Todo se arma en `game/scripts/world/back_rooms.gd` y `store_shell.gd`.
+Las puertas del almacén y la oficina aparecen, **clausuradas**, con la **segunda ampliación**: se pagan con E en la
+puerta o desde la tablet (`ROOMS` y `ROOMS_FROM` en `game/scripts/core/furniture_catalog.gd`). Se abren hacia
+donde caminas y la hoja es sólida (`swing_door.gd`). Con el cajón y la caja fuerte llenos no puedes comprar más usados.
+En los dos caben el banco, el puesto de autenticidad y la decoración, pero no las vitrinas. Todo se arma en
+`game/scripts/world/back_rooms.gd` y `store_shell.gd`; el cajón, en `watch_drawer.gd`.
+
+| Ampliación | Nivel | Precio | Salón |
+|---|---|---|---|
+| 1 | 3 | 800 € | 14 × 10 m (140 m²) |
+| 2 (aparecen las puertas) | 5 | 2500 € | 16 × 15 m (240 m²) |
+| 3 | 11 | 8000 € | 18 × 20 m (360 m²) |
+
+Cada una suma fondo y un metro a cada lado (`BACK_Z` y `HALF_WIDTH` en `furniture_catalog.gd`). La caja y los
+muebles que estaban contra las paredes de los lados se corren con ellas.
+
+En la pantalla **Ampliación** hay una maqueta 3D de tu tienda, con tus muebles: se gira arrastrando, se elige una
+parte con un clic y se ve cómo quedaría antes de pagar (`game/scripts/ui/store_model.gd`). La sala de **Subastas**
+está en `game/scripts/ui/auction_room.gd`. Las partidas anteriores conservan su salón y ganan el ancho nuevo.
 
 | Caja fuerte | Nivel | Relojes | Precio |
 |---|---|---|---|
-| Pequeña | 1 | 6 | viene con la tienda |
-| De oficina | 4 | 12 | 400 € |
-| De joyería | 8 | 20 | 1500 € |
-| Blindada | 12 | 32 | 4500 € |
-| Cámara acorazada | 16 | 48 | 12 000 € |
+| Pequeña | 8 | 6 | viene con la oficina |
+| De oficina | 9 | 12 | 400 € |
+| De joyería | 11 | 20 | 1500 € |
+| Blindada | 14 | 32 | 4500 € |
+| Cámara acorazada | 17 | 48 | 12 000 € |
+
+## Robos
+Desde el nivel 3, cada noche hay un 12 % de posibilidades de que entren a robar (después de un robo, 3 días de
+calma). Se llevan una o dos cosas: entre el 8 y el 20 % del dinero, hasta 3 relojes de una vitrina, uno del cajón
+o una caja que quedó en la vereda. La caja fuerte y el almacén están a salvo. Se ajusta en
+`game/scripts/world/robbery.gd`.
 
 ## Remodelar
-En el ordenador, pantalla **Remodelar**, eliges paredes, pisos, luz, fachada y letrero. Al pulsar un estilo lo
+En la tablet, app **Remodelar**, eliges paredes, pisos, luz, fachada y letrero. Al pulsar un estilo lo
 ves en la maqueta antes de pagar. Cada uno pide un nivel y se paga una vez: después lo cambias gratis. El color
-de las letras y el **nombre de la tienda** (hasta 22 letras) son gratis; el nombre sale en el letrero, el
-ordenador, el posnet, los tickets y las licencias. Los estilos y precios están en `game/scripts/core/decor.gd`, los
+de las letras y el **nombre de la tienda** (hasta 22 letras) son gratis; el nombre sale en el letrero, la
+tablet, el posnet, los tickets y las licencias. Los estilos y precios están en `game/scripts/core/decor.gd`, los
 letreros en `store_sign.gd` y las texturas las dibuja `game/tools/crear_decorado.gd`.
 
 ## Niveles
@@ -94,22 +125,22 @@ Al subir de nivel se desbloquean muebles, equipo, licencias y ampliaciones (lueg
 
 Hay 85 niveles. Los relojes nuevos llegan en los niveles 1, 1, 3, 6, 10 y
 desde ahí cada 5; en los del medio se desbloquea lo demás, con diez relojes extra. Además hay dos por cada una de las 8 rarezas, en el nivel donde esa rareza aparece por primera vez. Los primeros salen en minutos y cada uno pide más experiencia que el anterior; también
-llega más gente y con menos paciencia. La lista completa está en el ordenador, pantalla **Niveles**.
+llega más gente y con menos paciencia. La lista completa está en la tablet, app **Niveles**.
 
 | Nivel | Se desbloquea |
 |---|---|
-| 1 | 1 plaza de empleado, Licencia Kronel Basic, Licencia Vantor Sport, Licencia Tibrel Uno, Licencia Juncal Eco, Vitrina pequeña, Remodelar: Verde salvia, Celeste, Tablas claras |
+| 1 | Licencia Kronel Basic, Licencia Vantor Sport, Licencia Tibrel Uno, Licencia Juncal Eco, Vitrina pequeña, Remodelar: Verde salvia, Celeste, Tablas claras |
 | 2 | Encargos: clientes que te dejan su reloj para arreglar, Licencia Nimbo Pop, Banco de relojero, Planta, Candidato: Abel Quiroga (reparador, 2 de 5 estrellas), Remodelar: Terracota, Tablas de nogal, Tenue y dorada, Verde inglés, Tabla de madera |
-| 3 | Vendedores que traen relojes usados, 2 plazas de empleado, Licencia Brisal Mini, Vitrina de ocasión, Puesto de autenticidad, Remodelar: Papel a rayas, Cemento alisado, Burdeos |
+| 3 | Vendedores que traen relojes usados, robos de noche, 1 empleado, Ampliación 1, Licencia Brisal Mini, Vitrina de ocasión, Puesto de autenticidad, Remodelar: Papel a rayas, Cemento alisado, Burdeos |
 | 4 | Licencia Bauro Cuadro, Banco para clientes, Cronocomparador, Remodelar: Azul noche |
-| 5 | Caja fuerte de oficina, Candidato: Bautista Roldán (repositor, 4 de 5 estrellas), Remodelar: Damero |
+| 5 | Segunda caja, Candidato: Bautista Roldán (repositor, 4 de 5 estrellas), Remodelar: Damero |
 | 6 | Licencia Lumea Rose, Licencia Florvena Brisa, Licencia Cuprano Bronce, Remodelar: Blanca de joyería, Letras con volumen |
 | 7 | Vitrina mediana, Remodelar: Ladrillo visto |
-| 8 | Encargos con 2 pedidos a la vez, Licencia Casteline Perla, 3 plazas de empleado, Remodelar: Cartel luminoso |
-| 9 | Ampliación 1, Candidato: Ramón Ibarra (cajero, 4 de 5 estrellas), Remodelar: Turquesa |
-| 10 | Licencia Telmaro Reserva |
+| 8 | Encargos con 2 pedidos a la vez, Licencia Casteline Perla, 2 empleados, Remodelar: Cartel luminoso |
+| 9 | Ampliación 2, Candidato: Ramón Ibarra (cajero, 4 de 5 estrellas), Remodelar: Turquesa |
+| 10 | Licencia Telmaro Reserva, Almacén |
 | 11 | Kit de autenticidad |
-| 12 | Candidato: Evaristo Pons (reparador, 4 de 5 estrellas), Remodelar: Parqué en espiga |
+| 12 | 3 empleados, Candidato: Evaristo Pons (reparador, 4 de 5 estrellas), Remodelar: Parqué en espiga |
 | 13 | Encargos de limpieza completa: pagan más |
 | 14 | Remodelar: Papel de engranajes |
 | 15 | Licencia Atria Chrono |
@@ -119,11 +150,11 @@ llega más gente y con menos paciencia. La lista completa está en el ordenador,
 | 19 | Remodelar: Blanca, Neón |
 | 20 | Licencia Norvaltis Rumbo, Licencia Argentel Plata, Licencia Krevast Polar |
 | 21 | Candidato: Gael Medrano (repositor, 5 de 5 estrellas) |
-| 22 | Caja fuerte de joyería |
+| 22 | Oficina con caja fuerte |
 | 23 | Hasta 3 encargos a la vez |
 | 24 | Remodelar: Paneles de nogal, Alfombra burdeos |
 | 25 | Licencia Corvane Aero |
-| 26 | Publicidad en el barrio |
+| 26 | Publicidad en el barrio, Caja fuerte de oficina |
 | 27 | Licencia Malkor Octa, Remodelar: Verde bosque |
 | 28 | Remodelar: Marquesina de teatro |
 | 29 | Remodelar: Tablas grises |
@@ -131,10 +162,10 @@ llega más gente y con menos paciencia. La lista completa está en el ordenador,
 | 31 | Encargos con 3 pedidos a la vez |
 | 32 | Remodelar: Negra y dorada |
 | 33 | Candidato: Octavio Serra (cajero, 5 de 5 estrellas) |
-| 34 | Remodelar: Papel a rayas azul |
+| 34 | Caja fuerte de joyería, Remodelar: Papel a rayas azul |
 | 35 | Licencia Solenne Classic |
 | 36 | Reloj de pie |
-| 37 | Licencia Edevane Salto, Ampliación 2 |
+| 37 | Licencia Edevane Salto, Ampliación 3 |
 | 38 | Remodelar: Papel art déco |
 | 39 | Remodelar: Mostaza |
 | 40 | Licencia Quorvex Esqueleto |
@@ -250,11 +281,11 @@ Las reglas están en `game/workshop/modes.gd` y la ventana en `game/ui/modes_pan
 ## Encargos
 Con el banco comprado, algunos clientes te dejan **su** reloj para que lo arregles. En el mostrador ves qué
 piden, el plazo y lo que pagan. Aparece en el banco (**C**, elegir reloj), donde una línea dice qué falta.
-Al terminar, entrégalo ahí mismo o en el ordenador, pantalla **Encargos**. Si se pasa el plazo, el cliente
+Al terminar, entrégalo ahí mismo o en la tablet, app **Encargos**. Si se pasa el plazo, el cliente
 se lo lleva sin pagar y pierdes experiencia.
 
 ## Subastas
-Desde el nivel 18, día por medio, en el ordenador. Antes de empezar puedes **revisar** un lote (dos con el kit
+Desde el nivel 18, día por medio, en la tablet o en el ordenador de la oficina. Antes de empezar puedes **revisar** un lote (dos con el kit
 de autenticidad, tres con el analizador): dice si es réplica y si tiene algo roto. Después se subastan uno por uno:
 - **Espacio** puja; la **puja fuerte** sube cuatro pasos de golpe y puede asustar a los rivales prudentes.
 - Cada rival tiene su carácter y un límite secreto. Mira su ánimo: "Duda mucho" quiere decir que está por irse.
@@ -290,6 +321,13 @@ juego, pero hay que nombrar a Triverse y la licencia en los créditos.
 ## Colocar muebles
 Al comprar un mueble aparece una silueta: **verde** = cabe, **roja** = no cabe.
 **Clic** coloca y paga, **R** gira y **Esc** o clic derecho cancelan.
+Se paga al comprarlo. Si no lo colocas (Esc o clic derecho), queda en una **caja con su imagen** en cada cara: se lleva,
+se apila y se guarda en el almacén como las demás. Con la caja en brazos, el **clic** lo coloca. Mirando un mueble ya
+puesto, **B** lo guarda (los relojes nuevos de la vitrina quedan en otra caja; los usados, en el cajón o la caja fuerte).
+Mirando una caja o con ella en brazos, **X** lo devuelve: todo el dinero si no lo usaste, el 70 % si ya estuvo puesto
+(`USED_REFUND` en `furniture_box.gd`). Las imágenes las crea `game/tools/crear_cajas_muebles.gd` (con ventana): si
+agregas un mueble, vuelve a ejecutarlo.
+
 Para mover uno que ya tienes, míralo y pulsa **M** (es gratis). Delante de cada vitrina tiene que quedar sitio para los clientes.
 
 ## Vendedores y réplicas
@@ -319,22 +357,22 @@ Si vendes una réplica como si fuera original, el cliente puede volver al día s
 
 ## Llevar relojes en la mano
 
-- **Clic** sobre un reloj de una vitrina (nueva o de ocasión) o del banco: lo agarras. De la caja
-  fuerte, con el botón «Llevar en la mano».
+- **Clic** sobre un reloj de una vitrina (nueva o de ocasión) o del banco: lo agarras. Del cajón o
+  de la caja fuerte, con el botón «Llevar en la mano».
 - En el banco, **E** lo apoya y lo abre; **clic** solo lo deja encima. Hay sitio para uno: el que
-  estuviera pasa a la caja fuerte. También se puede llevar al puesto de autenticidad.
-- Se deja con **clic** en una vitrina, con **E** en la caja fuerte o con **G**, que lo devuelve a la
-  vitrina de donde salió (o a la caja fuerte si ya no cabe).
+  estuviera se guarda en el cajón o en la caja fuerte. También se puede llevar al puesto de autenticidad.
+- Se deja con **clic** en una vitrina, con **E** en el cajón o en la caja fuerte, o con **G**, que lo devuelve a la
+  vitrina de donde salió (o al cajón si ya no cabe).
 - Todos los modelos de la tienda se pueden abrir: todos tienen el mecanismo
   que gira mientras el reloj anda. Kronel Basic, Brisal Mini, Nimbo Pop, Bauro Cuadro y Tibrel Uno
   son de cuarzo: pila, motor paso a paso y circuito en vez de muelle, escape y volante. Un reloj nuevo
   vuelve a su vitrina solo si está montado e impecable; si no, se vende en la de ocasión.
-- Con un reloj en la mano no se cargan cajas. Si guardas la partida así, aparece en la caja fuerte.
+- Con un reloj en la mano no se cargan cajas. Si guardas la partida así, aparece en el cajón o en la caja fuerte.
 
 Está en `game/scripts/world/watch_carry.gd`; las fichas salen de `game/tools/crear_relojes.gd`.
 
 ## Banco de relojero (restaurar relojes)
-Cómpralo en el ordenador (nivel 2), colócalo y pulsa E sobre él. También puedes abrir
+Cómpralo en la tablet (nivel 2), colócalo y pulsa E sobre él. También puedes abrir
 `game/workshop/workbench.tscn` en el editor y pulsar **F6** para probar solo el banco.
 
 - Las **herramientas están sobre la mesa**: haz clic en una para cogerla (o teclas 1–6). La verás en tu mano.

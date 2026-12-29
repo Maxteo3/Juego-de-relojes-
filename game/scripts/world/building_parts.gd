@@ -4,12 +4,16 @@ extends RefCounted
 const MeshKit = preload("res://scripts/world/mesh_kit.gd")
 const WHITE := Color(0.93, 0.92, 0.88)
 const DARK_GLASS := Color(0.16, 0.22, 0.28)
+## Qué vidrio toca a cada ventana: unas se encienden al anochecer, otras más tarde y otras no.
+const GLASS := ["ventana", "vidrio", "ventana_tarde", "ventana", "vidrio", "ventana_tarde", "ventana"]
+static var _count := 0
 
 
 ## Ventana con marco, cruceta y alféizar, apoyada en una pared con la cara en z = pos.z.
 static func window(k: MeshKit, pos: Vector3, size: Vector2, frame := WHITE, shutters := Color.TRANSPARENT) -> void:
 	var t := 0.08
-	k.box("vidrio", Vector3(size.x, size.y, 0.03), pos, DARK_GLASS, Vector3.ZERO, "z-")
+	_count += 1
+	k.box(GLASS[_count % GLASS.size()], Vector3(size.x, size.y, 0.03), pos, DARK_GLASS, Vector3.ZERO, "z-")
 	# Cortinas claras detrás del cristal, para que no parezca un hueco negro.
 	for s in [-1.0, 1.0]:
 		k.box("liso", Vector3(size.x * 0.2, size.y * 0.94, 0.01), pos + Vector3(s * size.x * 0.36, 0, 0.016), Color(0.62, 0.64, 0.64), Vector3.ZERO, "z-")

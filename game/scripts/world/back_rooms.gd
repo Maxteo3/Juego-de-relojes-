@@ -1,19 +1,23 @@
 extends Node3D
-## Lo que hay en la oficina (ordenador, caja fuerte, archivador) y en el almacén (estanterías).
+## Lo que hay en la oficina (ordenador, caja fuerte, archivador) y en el almacén (estanterías), y sus
+## puertas, clausuradas hasta que se compran (GameState.rooms).
 ## El origen está en la pared del fondo del salón: al ampliar la tienda se corre todo junto.
 
 const Shell = preload("res://scripts/world/store_shell.gd")
 const Door = preload("res://scripts/world/swing_door.gd")
 const RackScript = preload("res://scripts/world/rack.gd")
 const SafeScript = preload("res://scripts/world/safe.gd")
+const Furn = preload("res://scripts/core/furniture_catalog.gd")
 const Sites = preload("res://scripts/core/brand_sites.gd")
 const WALL := -4.9  ## la pared del fondo de las habitaciones
+const DESK_SIZE := Vector2(1.2, 0.8)
 const DESK := Vector3(3.0, 0, WALL + 0.45)
 const SAFE_X := 1.15
 const RACK_X := [-4.93, -3.0, -1.07]
 const CABINET := Vector3(5.55, 0, WALL + 0.33)
 
 var racks: Array = []
+var doors := {}  ## id de la instalación -> su puerta
 var safe
 var _name: Label3D  ## en la licencia enmarcada
 
@@ -22,10 +26,12 @@ func setup(store, player: Node3D) -> void:
 	var a := Door.new()
 	a.position = Vector3(Shell.STORE_DOOR_X, 0, 0)
 	add_child(a)
+	doors["storage"] = a
 	a.setup(player, Shell.DOOR, -1.0, "ALMACÉN", Color(0.4, 0.47, 0.53))
 	var o := Door.new()
 	o.position = Vector3(Shell.OFFICE_DOOR_X, 0, 0)
 	add_child(o)
+	doors["office"] = o
 	o.setup(player, Shell.DOOR, 1.0, "OFICINA", Color(0.42, 0.26, 0.17))
 	for i in RACK_X.size():
 		var r := RackScript.new()
@@ -38,6 +44,16 @@ func setup(store, player: Node3D) -> void:
 	safe.sync_level()
 	safe.position = Vector3(SAFE_X, 0, WALL + 0.05)
 	_decor()
+	for id: String in doors:
+		if not GameState.has_room(id):
+			var room := Furn.get_room(id)
+			doors[id].lock(int(room["level"]), _locked_prompt.bind(room), func() -> void: store.open_room_offer(id))
+
+
+func _locked_prompt(room: Dictionary) -> String:
+	if GameState.level() < int(room["level"]):
+		return "E: %s · En clausura hasta el nivel %d" % [room["name"], room["level"]]
+	return "E: Desbloquear · %s" % room["name"]
 
 
 func _decor() -> void:
@@ -100,22 +116,42 @@ func _text(text: String, at: Vector3, h: float) -> Label3D:
 	return l
 
 
+## Lo pone detrás del salón; hasta que se compra la ampliación que lo trae, no existe.
+func sync_expansion() -> void:
+	position.z = Shell.back_z(GameState.expansion)
+	visible = Shell.has_rooms(GameState.expansion)
+	process_mode = Node.PROCESS_MODE_INHERIT if visible else Node.PROCESS_MODE_DISABLED  # (así tampoco se choca)
+
+
+## ¿Está `p` donde giran las hojas de las puertas?
+func in_doorway(p: Vector3) -> bool:
+	return visible and _doorways().any(func(r): return r.grow(0.2).has_point(Vector2(p.x, p.z)))
+
+
 ## Lo que estorba el paso, en el plano XZ de la tienda.
 func obstacles() -> Array:
+	if not visible:
+		return []
 	var s: Vector3 = safe.size()
-	var out: Array = [_rect(DESK, Vector2(1.2, 0.8)), _rect(CABINET, Vector2(0.5, 0.56)),
+	var out: Array = [_rect(DESK, DESK_SIZE), _rect(CABINET, Vector2(0.5, 0.56)),
 		Rect2(SAFE_X - s.x / 2.0, position.z + WALL, s.x, s.z + 0.05)]
 	for r in racks:
 		out.append(_rect(r.position, Vector2(RackScript.SIZE.x, RackScript.SIZE.z)))
+	for d in doors.values():
+		if d.locked:
+			out.append(_rect(d.position, Vector2(Shell.DOOR.x, 0.2)))
 	return out
 
 
 ## Donde no se pueden poner muebles: lo anterior con sitio delante, y las puertas por los dos lados.
 func reserved() -> Array:
-	var out: Array = [Rect2(0.1, position.z + WALL, 5.8, 1.6), Rect2(-5.9, position.z + WALL, 5.8, 1.5)]
-	for x: float in [Shell.STORE_DOOR_X, Shell.OFFICE_DOOR_X]:
-		out.append(Rect2(x - 0.6, position.z - 1.35, 1.2, 2.45))
-	return out
+	if not visible:
+		return []
+	return _doorways() + [Rect2(0.1, position.z + WALL, 5.8, 1.6), Rect2(-5.9, position.z + WALL, 5.8, 1.5)]
+
+
+func _doorways() -> Array:
+	return [Shell.STORE_DOOR_X, Shell.OFFICE_DOOR_X].map(func(x): return Rect2(x - 0.6, position.z - 1.3, 1.2, 2.6))
 
 
 func _rect(at: Vector3, s: Vector2) -> Rect2:

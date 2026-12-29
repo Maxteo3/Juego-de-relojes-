@@ -34,11 +34,11 @@ static func build(parent: Node3D) -> void:
 	for x in range(-42, 43, 12):
 		_house(root, Vector3(x, 0, 24.5), walls[i % 5], roofs[i % 3], accents[i % 4], i % 2 == 1, rng)
 		i += 1
-	# Tiendas vecinas a ambos lados (dejan un callejón de 2 m)
-	_shop(root, Vector3(-13.0, 0, -5.0), Vector3(10, 5.5, 20), Color(0.8, 0.45, 0.34), Color(0.7, 0.16, 0.15), "PANADERÍA", rng)
-	_shop(root, Vector3(13.0, 0, -5.0), Vector3(10, 4.5, 20), Color(0.86, 0.8, 0.7), Color(0.16, 0.45, 0.28), "FLORERÍA", rng)
-	_shop(root, Vector3(-27.0, 0, -5.0), Vector3(14, 7.0, 20), Color(0.66, 0.6, 0.6), Color(0.2, 0.26, 0.55), "LIBROS", rng)
-	_shop(root, Vector3(27.0, 0, -5.0), Vector3(14, 6.0, 20), Color(0.84, 0.62, 0.42), Color(0.62, 0.42, 0.12), "ALMACÉN", rng)
+	# Tiendas vecinas a ambos lados (entre ellas y la nuestra queda el terreno para ampliar: ver store_shell.gd)
+	_shop(root, Vector3(-15.0, 0, -5.0), Vector3(10, 5.5, 20), Color(0.8, 0.45, 0.34), Color(0.7, 0.16, 0.15), "PANADERÍA", rng)
+	_shop(root, Vector3(15.0, 0, -5.0), Vector3(10, 4.5, 20), Color(0.86, 0.8, 0.7), Color(0.16, 0.45, 0.28), "FLORERÍA", rng)
+	_shop(root, Vector3(-29.0, 0, -5.0), Vector3(14, 7.0, 20), Color(0.66, 0.6, 0.6), Color(0.2, 0.26, 0.55), "LIBROS", rng)
+	_shop(root, Vector3(29.0, 0, -5.0), Vector3(14, 6.0, 20), Color(0.84, 0.62, 0.42), Color(0.62, 0.42, 0.12), "ALMACÉN", rng)
 	# Árboles y farolas en el borde de la acera
 	var trunk := _trunk_mesh(rng)
 	var crowns := [_crown_mesh(rng, Color(0.38, 0.56, 0.24)), _crown_mesh(rng, Color(0.46, 0.6, 0.24))]
@@ -109,7 +109,9 @@ static func _ground(root: Node3D) -> void:
 			for j in range(1, poly.size() - 1):
 				k.tri("revoque", Vector3(poly[0].x, 0.012, poly[0].y), Vector3(poly[j].x, 0.012, poly[j].y), Vector3(poly[j + 1].x, 0.012, poly[j + 1].y), Vector3.UP, yellow)
 		x += 0.5
-	k.build(root).name = "Suelo"
+	var mi := k.build(root)
+	mi.name = "Suelo"
+	mi.layers = 8  # STREET_LAYER de store_shell.gd
 
 
 ## Casa de dos plantas (9 x 5 x 7 m más el tejado). `hip`: tejado a cuatro aguas.

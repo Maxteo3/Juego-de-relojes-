@@ -86,8 +86,8 @@ func get_prompt(player) -> String:
 		return "Clic: Colocar" if err == "" else err
 	var i := aimed(player, func(k): return slots[k] != null)
 	if i < 0:
-		return "E: Gestionar · M: Mover · 0/%d" % capacity
-	return "Clic: Agarrar · E: Gestionar · M: Mover · %s · %d/%d" % [slots[i].display_name(), displayed().size(), capacity]
+		return "E: Gestionar · M: Mover · B: Guardar · 0/%d" % capacity
+	return "Clic: Agarrar · E: Gestionar · M: Mover · B: Guardar · %s · %d/%d" % [slots[i].display_name(), displayed().size(), capacity]
 
 
 func interact(player) -> void:

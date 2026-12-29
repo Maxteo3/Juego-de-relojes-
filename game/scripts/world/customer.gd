@@ -1,7 +1,7 @@
 extends Node3D
 ## Persona que entra en la tienda.
 ## - Comprador: mira vitrinas (nuevas o de ocasión), decide según el precio, hace cola y paga.
-## - Vendedor: va directo al mostrador con un reloj para venderlo.
+## - Vendedor: va directo al costado del mostrador con un reloj para venderlo.
 
 const Geo = preload("res://scripts/world/geo.gd")
 const Catalog = preload("res://scripts/core/catalog.gd")
@@ -24,6 +24,10 @@ const AVOID_DIST := 1.5
 const MAX_YIELD := 1.2
 ## Para las pruebas: false = sin esquivar (como antes).
 static var avoid := true
+## Si en STUCK_TIME segundos no avanza ni STUCK_DIST metros (dos que se esquivan sin fin), sigue derecho
+## un momento sin apartarse.
+const STUCK_TIME := 1.2
+const STUCK_DIST := 0.3
 const PATIENCE := 90.0
 const MAX_TRIES := 2
 ## Caja en la que cabe el modelo realista de persona (metros).
@@ -31,6 +35,7 @@ const MAX_TRIES := 2
 var role := "buyer"
 var state := State.ENTER
 var store  # main.gd
+var register = null  ## en qué caja hace cola
 var path: Array = []
 var target_case = null
 var carrying_id := ""  ## reloj nuevo (catálogo)
@@ -41,6 +46,9 @@ var offer: Dictionary = {}  ## vendedor: {"watch": WatchInstance, "asking": int,
 var tries := 0
 var visited: Array = []
 var _timer := 0.0
+var _stuck := 0.0
+var _stuck_at := Vector3.INF
+var _firm := 0.0  ## segundos que le quedan de seguir derecho
 var _patience := PATIENCE
 var _bubble: Label3D
 var _held: Node3D
@@ -162,9 +170,10 @@ func _process(delta: float) -> void:
 	_pause -= delta
 	if not _queue_left and _pause <= -0.35:
 		_queue_left = true
-		store.register.leave_queue(self)
+		_quit_queue()
 	if path.is_empty() or _pause > 0.0:
 		_go = 0.0
+		_stuck_at = Vector3.INF
 		if not is_nan(_face):
 			rotation.y = rotate_toward(rotation.y, _face, TURN_SPEED * delta)
 		return
@@ -178,9 +187,17 @@ func _process(delta: float) -> void:
 	# Se gira poco a poco hacia donde va; en una esquina cerrada frena y gira casi en el sitio
 	# (los pasos de la animación siguen a lo que avanza, así que también acortan).
 	_face = NAN
+	_firm -= delta
+	if _stuck_at.distance_to(position) > STUCK_DIST or not _stuck_at.is_finite():
+		_stuck_at = position
+		_stuck = 0.0
+	_stuck += delta
+	if _stuck > STUCK_TIME:
+		_firm = 1.2
+		_stuck = 0.0
 	var dir := to.normalized()
 	var slow := 1.0
-	if avoid:
+	if avoid and _firm <= 0.0:
 		var a := _avoidance(dir, to.length())
 		dir = a[0]
 		slow = a[1]
@@ -205,7 +222,7 @@ func _process(delta: float) -> void:
 			_arrived()
 	else:
 		position += dir * step
-		if avoid:
+		if avoid and _firm <= 0.0:
 			_keep_apart(delta)
 
 
@@ -214,7 +231,7 @@ func _arrived() -> void:
 		State.ENTER:
 			if is_seller():
 				state = State.TO_QUEUE
-				store.register.join_queue(self)
+				store.register.join_queue(self)  # en la caja principal, a un costado
 			else:
 				_choose_case()
 		State.TO_CASE:
@@ -226,7 +243,7 @@ func _arrived() -> void:
 		State.TO_QUEUE:
 			state = State.IN_QUEUE
 			# En la cola, de cara al mostrador.
-			_face = _yaw_to(store.register.global_position - position)
+			_face = _yaw_to(till().global_position - position)
 		State.LEAVE:
 			queue_free()
 
@@ -399,10 +416,10 @@ func _look_at_what() -> Vector3:
 	var d := eyes.distance_to(global_position + Vector3(0, 1.55, 0))
 	match state:
 		State.IN_QUEUE, State.PAYING:
-			var seller = store.cashier()
+			var seller = store.cashier(till())
 			if seller and seller.position.z < 5.0:
 				return seller.global_position + Vector3(0, 1.55, 0)
-			return eyes if d < 5.0 else store.register.global_position + Vector3(0, 1.2, 0)
+			return eyes if d < 5.0 else till().global_position + Vector3(0, 1.2, 0)
 		State.BROWSE, State.TAKE:
 			return Vector3.INF
 	return eyes if d < 2.6 else Vector3.INF
@@ -410,7 +427,16 @@ func _look_at_what() -> Vector3:
 
 func _go_pay() -> void:
 	state = State.TO_QUEUE
-	store.register.join_queue(self)
+	store.best_register().join_queue(self)
+
+
+## Su caja.
+func till():
+	return register if is_instance_valid(register) else store.register
+
+
+func _quit_queue() -> void:
+	till().leave_queue(self)
 
 
 ## No lo compra y dice por qué. Si le parece un robo se va sin mirar nada más.
@@ -513,7 +539,7 @@ func _leave_queue_soon() -> void:
 	if _pause > 0.0:
 		_queue_left = false
 	else:
-		store.register.leave_queue(self)
+		_quit_queue()
 
 
 ## Se despide con la mano antes de irse.
@@ -531,7 +557,7 @@ func _drop_held() -> void:
 
 func _give_up() -> void:
 	say("¡Me voy!")
-	store.register.leave_queue(self)
+	_quit_queue()
 	if carrying_id != "":
 		for i in carrying_count:
 			store.return_watch(carrying_id)

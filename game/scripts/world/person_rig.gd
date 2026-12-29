@@ -8,8 +8,8 @@ extends Node3D
 ## Mira a +Z (el que la usa la gira) y no necesita que nadie le diga si camina.
 
 ## REACH: alarga la mano hacia la vitrina. THINK: mira con la mano en la barbilla.
-## CARRY: lleva una caja con los dos brazos.
-enum Pose { NORMAL, BROWSE, HOLD, PAY, REACH, THINK, CARRY }
+## CARRY: lleva una caja con los dos brazos. BID: levanta la mano derecha (una paleta).
+enum Pose { NORMAL, BROWSE, HOLD, PAY, REACH, THINK, CARRY, BID }
 ## Gestos sueltos que se suman a la postura: asentir, negar (con los hombros) y saludar.
 enum Gesture { NONE, NOD, NO, WAVE }
 
@@ -38,7 +38,7 @@ var _last_yaw := 0.0
 var _t := 0.0
 var _seed := 0.0
 var _swing := 1.0  ## cada persona balancea los brazos un poco distinto
-var _blend := {Pose.BROWSE: 0.0, Pose.HOLD: 0.0, Pose.PAY: 0.0, Pose.REACH: 0.0, Pose.THINK: 0.0, Pose.CARRY: 0.0}
+var _blend := {Pose.BROWSE: 0.0, Pose.HOLD: 0.0, Pose.PAY: 0.0, Pose.REACH: 0.0, Pose.THINK: 0.0, Pose.CARRY: 0.0, Pose.BID: 0.0}
 var _look := Vector3.ZERO  ## giro, inclinación y cuánto manda (0..1), ya suavizados
 var _tap := 0.0
 var _gest := Gesture.NONE
@@ -151,6 +151,7 @@ func _animate() -> void:
 	var reach_p := _ease(_blend[Pose.REACH])
 	var think := _ease(_blend[Pose.THINK])
 	var carry := _ease(_blend[Pose.CARRY])
+	var bid := _ease(_blend[Pose.BID])
 	browse = maxf(browse, think * 0.55)
 	var tap := _ease(_tap) * idle
 	# Gesto: entra y sale suave.
@@ -233,7 +234,7 @@ func _animate() -> void:
 	for k in 2:
 		var side := 1.0 if k == 0 else -1.0
 		var step := AutoRig.ARM_STEP * k
-		var busy := minf(1.0, hold + pay + reach_p + think + carry) if k == 1 else maxf(g_wave, carry)
+		var busy := minf(1.0, hold + pay + reach_p + think + carry + bid) if k == 1 else maxf(g_wave, carry)
 		var free := 1.0 - busy
 		var back := side * cos(_phase - 0.05 * TAU) * amp * _swing  # +1: brazo atrás
 		var elbow := side * cos(_phase - 0.10 * TAU) * amp * _swing
@@ -241,9 +242,9 @@ func _animate() -> void:
 		var fore := -deg_to_rad(12.0 * amp + 11.0 * maxf(0.0, -elbow) + 3.0 * idle)
 		if k == 1:
 			arm = arm * free - deg_to_rad(15.0) * hold - deg_to_rad(38.0) * pay \
-				- deg_to_rad(62.0) * reach_p - deg_to_rad(40.0) * think
+				- deg_to_rad(62.0) * reach_p - deg_to_rad(40.0) * think - deg_to_rad(62.0) * bid
 			fore = fore * free - deg_to_rad(74.0 + 8.0 * glance) * hold - deg_to_rad(42.0) * pay \
-				- deg_to_rad(16.0) * reach_p - deg_to_rad(122.0 + 3.0 * sin(_t * 1.7)) * think
+				- deg_to_rad(16.0) * reach_p - deg_to_rad(122.0 + 3.0 * sin(_t * 1.7)) * think - deg_to_rad(88.0) * bid
 		else:
 			arm = arm * free - deg_to_rad(38.0) * g_wave
 			fore = fore * free - deg_to_rad(112.0) * g_wave

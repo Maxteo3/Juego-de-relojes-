@@ -39,7 +39,7 @@ func _run() -> void:
 	main._open_computer()
 	var pc = main.computer_ui
 	var web = pc.licenses
-	pc.tabs.current_tab = web.get_index()
+	pc.open_app("licenses")
 	await process_frame
 	check(web._tiles.size() == Catalog.WATCHES.size(), "la portada lista todas las marcas")
 	await shot("web_portada")
@@ -64,7 +64,7 @@ func _run() -> void:
 	await shot("web_error")
 
 	# Desde el mayorista a la web, pago y vuelta.
-	pc.tabs.current_tab = pc.orders.get_index()
+	pc.open_app("orders")
 	pc.orders.open_license.emit("vantor_sport")
 	await process_frame
 	check(pc.tabs.current_tab == web.get_index() and web.page == "licencia", "el mayorista lleva a la web de la marca")
@@ -86,7 +86,7 @@ func _run() -> void:
 	web.go_to_orders.emit("vantor_sport")
 	check(pc.tabs.current_tab == pc.orders.get_index() and pc.orders.selected == "vantor_sport", "vuelve al mayorista con el reloj elegido")
 
-	pc.tabs.current_tab = web.get_index()
+	pc.open_app("licenses")
 	for w in Catalog.WATCHES:
 		for p in ["inicio", "modelo", "licencia"]:
 			web.go(w["id"], p)
@@ -95,7 +95,7 @@ func _run() -> void:
 				await shot("web_%s_%s" % [w["id"], p])
 	check(true, "todas las páginas se dibujan")
 	if out != "":
-		pc.tabs.current_tab = pc.furniture.get_index()
+		pc.open_app("furniture")
 		for id in ["sofa", "floor_lamp", "floor_clock"]:
 			pc.furniture.category = "Decoración"
 			pc.furniture.select(id)

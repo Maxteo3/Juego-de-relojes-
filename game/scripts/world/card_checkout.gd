@@ -10,16 +10,19 @@ const CARD_COLORS := [Color(0.12, 0.2, 0.5), Color(0.55, 0.12, 0.2), Color(0.1, 
 
 var typed := 0  ## céntimos escritos: las cifras entran por la derecha, como en los de verdad
 var terminal
+var _terminals := {}  ## caja -> su posnet
 var _card: Node3D
 var _card_at := CARD_HELD  ## dónde va la tarjeta respecto a la mano
 var _flow: Tween
 var _move: Tween
 
 
-## Deja el posnet apoyado en el mostrador (lo llama main.gd al montar la tienda).
-func place_terminal() -> void:
+## Deja un posnet apoyado en el mostrador `reg` (lo llama main.gd al montar la caja).
+func place_terminal(reg) -> void:
+	till = reg
 	terminal = Terminal.new()
-	add_child(terminal)
+	reg.add_child(terminal)
+	_terminals[reg] = terminal
 	terminal.global_transform = _rest()
 	for id: String in terminal.keys:
 		var key: Node3D = terminal.keys[id]
@@ -27,21 +30,28 @@ func place_terminal() -> void:
 			"lift": true, "y": key.position.y, "rise": 0.0012})
 
 
-## Inclinado `tilt` grados hacia el cajero, que mira a -X.
+## Inclinado `tilt` grados hacia el cajero, que mira al cliente.
 func _facing(at: Vector3, tilt: float) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, PI / 2) * Basis(Vector3.RIGHT, deg_to_rad(tilt)), at)
+	return Transform3D(till.global_basis * Basis(Vector3.UP, PI / 2) * Basis(Vector3.RIGHT, deg_to_rad(tilt)), at)
 
 
 func _rest() -> Transform3D:
-	return _facing(store.register.global_position + Vector3(0.18, store.register.top + 0.046, 0.0), 6.0)
+	return _facing(till.global_transform * Vector3(0.18, till.top + 0.046, 0.0), 6.0)
+
+
+func forget(reg) -> void:
+	super(reg)
+	_terminals.erase(reg)
+	terminal = _terminals[store.register]
 
 
 func open_for(c) -> void:
 	_begin(c, "importe")
+	terminal = _terminals[till]
 	typed = 0
 	terminal.reset()
 	_show_card()
-	var at: Vector3 = c.global_position + Vector3(0.95, 1.3, 0.0)
+	var at: Vector3 = c.global_position + _w(Vector3(0.95, 1.3, 0.0))
 	var held := _facing(at, 58.0)
 	_move_terminal(held, 0.45)
 	_move_camera(at + held.basis.y * 0.34 + Vector3(0, 0.03, 0), at + Vector3(0, 0.02, 0), 46.0)
@@ -132,12 +142,12 @@ func _charge() -> void:
 	_say("Cobrando %s con tarjeta…" % Pricing.format_money(total))
 	terminal.show_screen("ACERQUE LA TARJETA", Pricing.format_money(total), ")))")
 	# El posnet va hasta la mano del cliente: la tarjeta queda sobre lo de arriba, sin tapar la pantalla.
-	var to := _facing(_hand() + CARD_HELD, 28.0)
+	var to := _facing(_hand() + _w(CARD_HELD), 28.0)
 	to.origin += to.basis.z * 0.125 - to.basis.y * 0.028
-	var up := maxf(0.0, store.register.top + 0.1 - to.origin.y)  # que no se hunda en el mostrador
+	var up := maxf(0.0, till.top + 0.1 - to.origin.y)  # que no se hunda en el mostrador
 	to.origin.y += up
 	_move_terminal(to, 0.5)
-	_move_camera(to.origin + Vector3(0.3, 0.4, -0.04), to.origin + Vector3(-0.05, 0.02, 0), 46.0)
+	_move_camera(to.origin + _w(Vector3(0.3, 0.4, -0.04)), to.origin + _w(Vector3(-0.05, 0.02, 0)), 46.0)
 	create_tween().tween_property(self, "_card_at", CARD_HELD + Vector3(0, up, 0), 0.5)
 	_flow = create_tween()
 	_flow.tween_interval(1.0)
@@ -149,7 +159,7 @@ func _charge() -> void:
 		terminal.print_ticket(customer.carrying_name(), total, 0.5)
 		# La tarjeta se retira y el posnet vuelve un poco, para que se vean la pantalla y el ticket.
 		create_tween().tween_property(self, "_card_at", Vector3(0.02, 0.05, 0.03), 0.35)
-		_move_terminal(_facing(to.origin + Vector3(0.09, 0.05, 0), 45.0), 0.35)
+		_move_terminal(_facing(to.origin + _w(Vector3(0.09, 0.05, 0)), 45.0), 0.35)
 		_say("Pago aprobado: %s" % Pricing.format_money(total)))
 	_flow.tween_interval(1.4)
 	_flow.tween_callback(finish)
@@ -182,11 +192,11 @@ func _show_card() -> void:
 
 func _hand() -> Vector3:
 	var rig = customer.get("_rig")
-	return rig.hand.global_position if rig else customer.global_position + Vector3(0.4, 1.12, 0)
+	return rig.hand.global_position if rig else customer.global_position + _w(Vector3(0.4, 1.12, 0))
 
 
 func _follow_hand() -> void:
-	_card.global_transform = _facing(_hand() + _card_at, 40.0 if stage == "importe" else 28.0)
+	_card.global_transform = _facing(_hand() + _w(_card_at), 40.0 if stage == "importe" else 28.0)
 
 
 func _process(_delta: float) -> void:

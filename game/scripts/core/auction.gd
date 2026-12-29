@@ -16,11 +16,11 @@ const DEFECT_CHANCE := 0.4
 ## low/high: hasta dónde llega, según lo que parece valer. pace: cuánto tarda en contestar.
 ## nerve: cuánto resiste una puja fuerte. rare: lo que añade si es una edición especial.
 const RIVALS := [
-	{"name": "Don Aurelio", "note": "Coleccionista: se vuelve loco con las ediciones especiales", "low": 0.8, "high": 1.0, "pace": 1.6, "nerve": 0.8, "rare": 0.2},
-	{"name": "Vera", "note": "Revendedora: rápida, pero no paga de más", "low": 0.62, "high": 0.85, "pace": 0.8, "nerve": 0.6, "rare": 0.0},
-	{"name": "Nico", "note": "Impulsivo: nunca se sabe hasta dónde llega", "low": 0.5, "high": 1.15, "pace": 0.9, "nerve": 0.35, "rare": 0.05},
-	{"name": "Señora Ferrán", "note": "Prudente: una puja fuerte la asusta", "low": 0.72, "high": 0.95, "pace": 2.1, "nerve": 0.15, "rare": 0.05},
-	{"name": "El Suizo", "note": "Experto: paga bien y no se inmuta", "low": 0.85, "high": 1.08, "pace": 1.9, "nerve": 0.95, "rare": 0.1},
+	{"name": "Don Aurelio", "person": "persona_hombre_04", "note": "Coleccionista: se vuelve loco con las ediciones especiales", "low": 0.8, "high": 1.0, "pace": 1.6, "nerve": 0.8, "rare": 0.2},
+	{"name": "Vera", "person": "persona_mujer_09", "note": "Revendedora: rápida, pero no paga de más", "low": 0.62, "high": 0.85, "pace": 0.8, "nerve": 0.6, "rare": 0.0},
+	{"name": "Nico", "person": "persona_hombre_08", "note": "Impulsivo: nunca se sabe hasta dónde llega", "low": 0.5, "high": 1.15, "pace": 0.9, "nerve": 0.35, "rare": 0.05},
+	{"name": "Señora Ferrán", "person": "persona_mujer_04", "note": "Prudente: una puja fuerte la asusta", "low": 0.72, "high": 0.95, "pace": 2.1, "nerve": 0.15, "rare": 0.05},
+	{"name": "El Suizo", "person": "persona_hombre_07", "note": "Experto: paga bien y no se inmuta", "low": 0.85, "high": 1.08, "pace": 1.9, "nerve": 0.95, "rare": 0.1},
 ]
 
 ## Lote en juego.
@@ -80,6 +80,11 @@ static func bid_step(value: int) -> int:
 		if value * 0.045 <= s:
 			return s
 	return 25000
+
+
+## Cuánto falta para que caiga el martillo: 0 recién pujaron, 1 adjudicado.
+func silence() -> float:
+	return clampf(_quiet / float(CALLS[-1]), 0.0, 1.0)
 
 
 ## Pone un lote en juego.

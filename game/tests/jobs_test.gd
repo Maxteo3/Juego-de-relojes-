@@ -178,6 +178,7 @@ func _run_bench() -> void:
 	_rate()
 	var gs = root.get_node("GameState")
 	var main = load("res://scenes/main.tscn").instantiate()
+	main.robbery_chance = 0.0
 	root.add_child(main)
 	await process_frame
 	gs.reset()

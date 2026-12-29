@@ -15,6 +15,7 @@ func _initialize() -> void:
 	test_licenses()
 	test_furniture()
 	test_expansion()
+	test_old_versions()
 	test_used_and_lot()
 	test_authenticity()
 	test_seller()
@@ -88,16 +89,48 @@ func test_furniture() -> void:
 	gs.free()
 
 
+## Las dos versiones 4 que hubo a la vez: la de 85 niveles y la de las ampliaciones a lo ancho.
+func test_old_versions() -> void:
+	var path := "user://vieja.json"
+	var used := []
+	for i in 10:
+		used.append(WatchSerializer.to_dict(WatchFactory.create(load("res://data/watches/%s.tres" % ["diver_1968", "dress_1975"][i % 2]), i)))
+	for c in [
+			[{"version": 4, "xp": GameStateScript.LEVEL_XP[29], "collection": [], "expansion": 1, "safe": 1, "used": used}, 30, 2, true],
+			[{"version": 4, "xp": GameStateScript.Levels.XP_V3[8], "rooms": [], "expansion": 1}, 30, 1, false],
+			[{"version": 5, "xp": GameStateScript.Levels.XP_V3[8], "rooms": ["office"], "vault": [], "expansion": 3}, 30, 3, true]]:
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(JSON.stringify(c[0]))
+		f.close()
+		var gs = GameStateScript.new()
+		gs.load_game(path)
+		check(gs.level() == c[1], "versión %d: conserva el nivel (%d)" % [c[0]["version"], gs.level()])
+		check(gs.expansion == c[2] and gs.has_room("office") == c[3], "y su salón y su oficina")
+		if c[0].has("used"):
+			check(gs.used_inventory.size() == 10 and gs.drawer_watches().size() == 8 and gs.safe_watches().size() == 2, "y sus relojes, en el cajón y la caja fuerte")
+		gs.save_game(path)
+		var again = GameStateScript.new()
+		again.load_game(path)
+		check(again.xp == gs.xp and again.expansion == gs.expansion and again.vault == gs.vault, "y al volver a cargar no cambia")
+		gs.free()
+		again.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
 func test_expansion() -> void:
 	var gs = GameStateScript.new()
 	gs.money = 10000000
-	check(gs.expansion_error() == "Requiere nivel 9", "ampliación pide nivel 9")
+	check(gs.expansion_error() == "Requiere nivel 3", "ampliación pide nivel 3")
 	check(not gs.buy_expansion(), "no se amplía sin nivel")
-	gs.xp = GameStateScript.LEVEL_XP[GameStateScript.GATES[4] - 1]
+	gs.xp = GameStateScript.LEVEL_XP[2]
 	check(gs.buy_expansion() and gs.expansion == 1, "ampliación 1")
-	check(gs.expansion_error() == "Requiere nivel 37", "la 2 pide nivel 37")
-	gs.xp = GameStateScript.LEVEL_XP[GameStateScript.GATES[10] - 1]
+	check(gs.expansion_error() == "Requiere nivel 9", "la 2 pide nivel 9")
+	check(gs.room_error("storage") == "Primero compra la Ampliación 2", "sin la 2 no hay almacén")
+	gs.xp = GameStateScript.LEVEL_XP[8]
 	check(gs.buy_expansion() and gs.expansion == 2, "ampliación 2")
+	check(gs.expansion_error() == "Requiere nivel 37", "la 3 pide nivel 37")
+	gs.xp = GameStateScript.LEVEL_XP[36]
+	check(gs.buy_expansion() and gs.expansion == 3, "ampliación 3")
 	check(gs.expansion_error() == "Ya tienes todas las ampliaciones", "no hay más")
 	gs.free()
 
@@ -217,7 +250,7 @@ func test_save_v2() -> void:
 	check(g3.money == 0 and g3.xp == 0, "dinero y XP saneados")
 	check(g3.licenses.has("lumea_rose") and not g3.licenses.has("hack") and g3.has_license("kronel_basic"), "licencias saneadas")
 	check(g3.expansion == Furn.EXPANSIONS.size(), "ampliación limitada")
-	check(g3.furniture.size() == 1 and g3.furniture[0]["x"] == 6.0, "muebles saneados")
+	check(g3.furniture.size() == 1 and g3.furniture[0]["x"] == 9.0, "muebles saneados")
 	check(g3.used_inventory.is_empty(), "relojes inválidos descartados")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 	for g in [gs, g2, g3]:

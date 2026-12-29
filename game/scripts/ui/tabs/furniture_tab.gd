@@ -22,7 +22,7 @@ func _ready() -> void:
 
 
 func _categories() -> Array:
-	return ["Vitrinas", "Taller", "Decoración", "Equipo"]
+	return ["Vitrinas", "Cajas", "Taller", "Decoración", "Equipo"]
 
 
 func _items() -> Array:
@@ -61,10 +61,13 @@ func _fill_detail(box: VBoxContainer, item: Dictionary) -> void:
 	_text(box, d["desc"], 14, Color(1, 1, 1, 0.75))
 	if not item["equipment"]:
 		var s := Furn.size_of(d)
+		var packed := GameState.packed_count(id)
 		var extra := " · máximo %d" % int(d["max"]) if d.has("max") else ""
-		_text(box, "%.1f × %.1f m · tienes %d%s" % [s.x, s.z, GameState.furniture_count(id), extra], 13, Color(1, 1, 1, 0.65))
+		_text(box, "%.1f × %.1f m · tienes %d%s%s" % [s.x, s.z, GameState.furniture_count(id) + packed, " (%d en caja)" % packed if packed > 0 else "", extra], 13, Color(1, 1, 1, 0.65))
 	if MATERIALS.has(id):
 		_swatches(box, MATERIALS[id])
+	if not item["equipment"]:
+		_text(box, "Si no lo colocas ahora, queda guardado en su caja.", 13, Color(1, 1, 1, 0.6))
 	_text(box, "Nivel %d · %s" % [int(d["level"]), Pricing.format_money(int(d["cost"]))], 16)
 	var err := _error(item)
 	var buy := Kit.button(box, "Comprar" if item["equipment"] else "Comprar y colocar", func():

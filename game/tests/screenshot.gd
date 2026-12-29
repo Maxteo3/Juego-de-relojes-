@@ -40,16 +40,16 @@ func _process(_d: float) -> bool:
 		915:
 			_shot("v2_3b_caja_y_ordenador.png")
 			main._open_computer()
-			main.computer_ui.tabs.current_tab = 0
+			main.computer_ui.open_app("orders")
 		930:
 			_shot("v2_4_pc_pedidos.png")
-			main.computer_ui.tabs.current_tab = 1
+			main.computer_ui.open_app("licenses")
 		960:
 			_shot("v2_5_pc_licencias.png")
-			main.computer_ui.tabs.current_tab = 2
+			main.computer_ui.open_app("furniture")
 		990:
 			_shot("v2_6_pc_muebles.png")
-			main.computer_ui.tabs.current_tab = 3
+			main.computer_ui.open_app("expansion")
 		1020:
 			_shot("v2_7_pc_ampliacion.png")
 			main._on_buy_furniture("case_medium")

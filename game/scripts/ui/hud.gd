@@ -70,6 +70,13 @@ func _ready() -> void:
 	_mode.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_offsets(_mode, -250, -52, 250, -14)
 
+	# Recordatorio de la tablet, abajo a la derecha.
+	var tablet := KeyHints.new()
+	add_child(tablet)
+	tablet.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_offsets(tablet, -130, -44, -10, -10)
+	tablet.show_text("Tab: Tablet")
+
 	GameState.money_changed.connect(func(_m): refresh())
 	GameState.xp_changed.connect(func(_x, _l): refresh())
 	refresh()

@@ -61,7 +61,7 @@ func refresh() -> void:
 		Kit.button(row, "Retirar", _withdraw.bind(i))
 	if case_node.displayed().is_empty():
 		Kit.label(_list, "Vacía.", 15, Color(1, 1, 1, 0.6))
-	Kit.section(_list, "En la caja fuerte")
+	Kit.section(_list, "Guardados")
 	var stock := GameState.storage_watches()
 	if stock.is_empty():
 		Kit.label(_list, "No tienes relojes usados. Cómpralos a vendedores o en un lote.", 15, Color(1, 1, 1, 0.6))
