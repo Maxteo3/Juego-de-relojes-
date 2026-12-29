@@ -8,5 +8,6 @@ id = &"orsavel_case"
 display_name = "Caja"
 base_value = 8600
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 79.44
 proto_color = Color(0.88, 0.89, 0.92, 1)
 proto_roughness = 0.24

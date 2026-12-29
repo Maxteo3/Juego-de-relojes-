@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_0h2rc"]
+
+[resource]
+script = ExtResource("1_0h2rc")
+id = &"malkor_bridge"
+display_name = "Puentes"
+category = 11
+base_value = 500
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 3.4
+proto_color = Color(0.5, 0.52, 0.56, 1)
+proto_roughness = 0.24

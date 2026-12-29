@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_m1m8s"]
+
+[resource]
+script = ExtResource("1_m1m8s")
+id = &"edevane_dial"
+display_name = "Esfera con sus números"
+category = 7
+base_value = 1700
+weight = 2.4
+proto_color = Color(0.03, 0.19, 0.14, 1)
+proto_metallic = 0.0
+proto_roughness = 0.4

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_kwi8q"]
+
+[resource]
+script = ExtResource("1_kwi8q")
+id = &"malkor_caseback"
+display_name = "Fondo de acero"
+category = 2
+base_value = 500
+tool_required = &"caseback_wrench"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 9.0
+proto_color = Color(0.74, 0.75, 0.78, 1)
+proto_roughness = 0.25

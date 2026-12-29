@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_hlynd"]
+
+[resource]
+script = ExtResource("1_hlynd")
+id = &"iridelle_crown"
+display_name = "Corona con emblema"
+category = 3
+base_value = 5100
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 0.8
+proto_color = Color(0.9, 0.91, 0.94, 1)
+proto_roughness = 0.2

@@ -39,6 +39,7 @@ const MATS := {
 }
 
 static var _mats := {}
+static var _pbr := false
 
 var xf := Transform3D.IDENTITY  ## se aplica a todo lo que se añada después
 var _st := {}
@@ -74,8 +75,28 @@ static func material(id: String) -> StandardMaterial3D:
 			m.normal_texture = load("res://assets/models/mueble_sofa_cuero_normal.webp")
 		"luz":
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.albedo_color = Color(2.6, 2.6, 2.6)  # más que blanco, para que se vea encendida
 	_mats[id] = m
+	_rough_map(id, m)
 	return m
+
+
+## Mapas de rugosidad (tools/crear_pbr.gd): donde la superficie está gastada o hay junta, brilla distinto.
+static func set_pbr(on: bool) -> void:
+	_pbr = on
+	for id: String in _mats:
+		_rough_map(id, _mats[id])
+
+
+static func _rough_map(id: String, m: StandardMaterial3D) -> void:
+	if not MATS.has(id):  # añadido por otro archivo
+		return
+	var name: String = MATS[id][0] if MATS[id][0] != "" else id
+	var path := DIR + name + "_r.png"
+	var has := ResourceLoader.exists(path)
+	m.roughness_texture = load(path) if _pbr and has else null
+	# El mapa va de 0 a 1 alrededor de 0,5: así la rugosidad media no cambia.
+	m.roughness = minf(1.0, MATS[id][2] * (1.6 if _pbr and has else 1.0))
 
 
 func _surface(id: String) -> SurfaceTool:

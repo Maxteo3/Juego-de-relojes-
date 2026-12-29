@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_56pxy"]
+
+[resource]
+script = ExtResource("1_56pxy")
+id = &"thaloren_regulator"
+display_name = "Cuello de cisne"
+category = 28
+base_value = 1500
+weight = 0.04
+proto_color = Color(0.82, 0.83, 0.86, 1)
+proto_roughness = 0.15

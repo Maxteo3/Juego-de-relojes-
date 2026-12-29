@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_b2m4j"]
+
+[resource]
+script = ExtResource("1_b2m4j")
+id = &"tibrel_bridge"
+display_name = "Puente"
+category = 11
+base_value = 100
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 3.4
+proto_color = Color(0.78, 0.79, 0.82, 1)
+proto_roughness = 0.24

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_bfuuv"]
+
+[resource]
+script = ExtResource("1_bfuuv")
+id = &"malkor_movement"
+display_name = "Platina del calibre automático MK-8"
+category = 8
+base_value = 800
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 9.5
+proto_color = Color(0.44, 0.45759997, 0.4928, 1)
+proto_roughness = 0.35

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_s1ggx"]
+
+[resource]
+script = ExtResource("1_s1ggx")
+id = &"thaloren_balance"
+display_name = "Volante"
+category = 13
+base_value = 4500
+tool_required = &"screwdriver"
+bare = true
+weight = 0.45
+proto_color = Color(0.9, 0.73, 0.4, 1)
+proto_roughness = 0.16

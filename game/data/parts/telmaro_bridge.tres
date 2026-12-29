@@ -8,6 +8,6 @@ id = &"telmaro_bridge"
 display_name = "Puentes"
 category = 11
 base_value = 200
-tool_required = &"screwdriver"
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 3.4
 proto_roughness = 0.24

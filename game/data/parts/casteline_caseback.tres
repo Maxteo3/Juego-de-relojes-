@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_uljqt"]
+
+[resource]
+script = ExtResource("1_uljqt")
+id = &"casteline_caseback"
+display_name = "Fondo de acero"
+category = 2
+base_value = 200
+tool_required = &"caseback_wrench"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 9.0
+proto_color = Color(0.86, 0.87, 0.9, 1)
+proto_roughness = 0.25

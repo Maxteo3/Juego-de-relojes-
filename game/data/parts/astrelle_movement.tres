@@ -4,10 +4,11 @@
 
 [resource]
 script = ExtResource("1_k58n3")
-id = &"astrelle_auto_movement"
-display_name = "Calibre automático AS-9"
+id = &"astrelle_movement"
+display_name = "Platina del calibre automático AS-9"
 category = 8
-base_value = 29300
+base_value = 6700
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
-proto_color = Color(0.3, 0.3, 0.33, 1)
-proto_roughness = 0.33
+weight = 9.5
+proto_color = Color(0.264, 0.264, 0.2904, 1)
+proto_roughness = 0.35

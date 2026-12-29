@@ -18,6 +18,15 @@ const NEW_WATCHES := {
 	"astrelle_noir": ["astrelle", Color(0.13, 0.13, 0.15), Color(0.16, 0.16, 0.18), Color(0.03, 0.04, 0.09), Color(0.92, 0.7, 0.58), Color(0.12, 0.12, 0.14)],
 	"obrion_grand": ["obrion", Color(0.93, 0.74, 0.36), Color(0.95, 0.77, 0.4), Color(0.97, 0.95, 0.88), Color(0.06, 0.1, 0.35), Color(0.07, 0.05, 0.05)],
 	"mareva_tourbillon": ["mareva", Color(0.86, 0.87, 0.9), Color(0.88, 0.89, 0.92), Color(0.05, 0.1, 0.24), Color(0.9, 0.91, 0.94), Color(0.03, 0.06, 0.16)],
+	"nimbo_pop": ["nimbo", Color(0.96, 0.96, 0.93), Color(0.95, 0.34, 0.12), Color(1.0, 0.74, 0.08), Color(0.98, 0.98, 0.95), Color(0.08, 0.36, 0.72)],
+	"bauro_cuadro": ["bauro", Color(0.78, 0.79, 0.81), Color(0.8, 0.81, 0.83), Color(0.7, 0.24, 0.12), Color(0.96, 0.92, 0.82), Color(0.3, 0.17, 0.09)],
+	"casteline_perla": ["casteline", Color(0.86, 0.87, 0.9), Color(0.88, 0.89, 0.92), Color(0.93, 0.93, 0.97), Color(0.14, 0.2, 0.44), Color(0.6, 0.66, 0.8)],
+	"perlisse_brillo": ["perlisse", Color(0.92, 0.74, 0.42), Color(0.94, 0.77, 0.46), Color(0.3, 0.07, 0.32), Color(0.96, 0.82, 0.54), Color(0.9, 0.73, 0.42)],
+	"malkor_octa": ["malkor", Color(0.74, 0.75, 0.78), Color(0.78, 0.79, 0.82), Color(0.03, 0.3, 0.32), Color(0.94, 0.95, 0.95), Color(0.72, 0.73, 0.76)],
+	"tibrel_uno": ["tibrel", Color(0.8, 0.81, 0.83), Color(0.84, 0.16, 0.11), Color(0.97, 0.97, 0.94), Color(0.1, 0.12, 0.2), Color(0.8, 0.14, 0.1)],
+	"juncal_eco": ["juncal", Color(0.66, 0.67, 0.66), Color(0.6, 0.62, 0.58), Color(0.78, 0.7, 0.46), Color(0.16, 0.2, 0.1), Color(0.33, 0.38, 0.18)],
+	"florvena_brisa": ["florvena", Color(0.86, 0.87, 0.9), Color(0.88, 0.89, 0.92), Color(0.78, 0.66, 0.88), Color(0.95, 0.95, 0.97), Color(0.52, 0.36, 0.64)],
+	"cuprano_bronce": ["cuprano", Color(0.62, 0.38, 0.18), Color(0.45, 0.26, 0.12), Color(0.07, 0.22, 0.2), Color(0.95, 0.82, 0.6), Color(0.2, 0.11, 0.06)],
 }
 ## Sitio de cada pieza (el mismo que en los relojes del taller).
 const PLACES := {
@@ -27,12 +36,18 @@ const PLACES := {
 	PartDef.Category.BEZEL: Vector3(0, 0.0052, 0),
 	PartDef.Category.CRYSTAL: Vector3(0, 0.0063, 0),
 	PartDef.Category.HANDS: Vector3(0, 0.0050, 0),
+	PartDef.Category.HOUR_HAND: Vector3(0, 0.0050, 0),
+	PartDef.Category.MINUTE_HAND: Vector3(0, 0.0050, 0),
+	PartDef.Category.SECOND_HAND: Vector3(0, 0.0050, 0),
 	PartDef.Category.DIAL: Vector3(0, 0.0044, 0),
 }
 ## Lo que baja la correa cerrada desde el centro de la caja, y tamaño al que se exponen.
 ## Los que además se desarman enteros: salen de su ficha en data/watches.
 const FULL_WATCHES := ["telmaro_reserva", "norvaltis_gmt", "ilvane_luna", "quorvex_abierto", "drakmor_flyback",
-	"velquist_mundi", "sovrane_perpetuo", "orsavel_sonata"]
+	"velquist_mundi", "sovrane_perpetuo", "orsavel_sonata",
+	"edevane_salto", "grivald_regata", "auremont_abanico", "zephirel_orbita", "zarkeron_doble",
+	"argentel_plata", "krevast_polar", "volcaris_lava", "numantis_regulador", "regalune_corona", "thaloren_abismo",
+	"draquelion_escama", "fenixor_brasa", "meteoryx_hierro", "iridelle_opalo", "umbrakar_eclipse", "aeternyx_infinito"]
 const DROP := 0.064
 const SCALE := 1.3
 
@@ -114,7 +129,9 @@ static func create(id: String, stand := false) -> Node3D:
 		mi.mesh = m
 		body.add_child(mi)
 	for l in t["labels"]:
-		body.add_child(l.duplicate())
+		var text: Label3D = l.duplicate()
+		WatchHands.show_date(text)
+		body.add_child(text)
 	var hands := WatchHands.new()
 	hands.name = "Agujas"
 	body.add_child(hands)

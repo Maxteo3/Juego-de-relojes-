@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_6ocfp"]
+
+[resource]
+script = ExtResource("1_6ocfp")
+id = &"lumea_escapement"
+display_name = "Rueda de escape y áncora"
+category = 12
+base_value = 200
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 0.15
+proto_color = Color(0.82, 0.83, 0.86, 1)
+proto_roughness = 0.15

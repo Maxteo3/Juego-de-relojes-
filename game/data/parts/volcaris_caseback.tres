@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_gq5sx"]
+
+[resource]
+script = ExtResource("1_gq5sx")
+id = &"volcaris_caseback"
+display_name = "Fondo de cristal"
+category = 2
+tool_required = &"caseback_wrench"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 9.0
+proto_color = Color(0.09, 0.08, 0.08, 1)
+proto_roughness = 0.25

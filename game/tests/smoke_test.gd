@@ -219,7 +219,7 @@ func _step_used_case() -> void:
 
 
 func _step_expansion() -> void:
-	gs.xp = 1350  # nivel 5
+	gs.xp = gs.LEVEL_XP[gs.GATES[4] - 1]  # nivel 10
 	var tab = main.computer_ui.expansion
 	tab._buy()
 	check(gs.expansion == 1, "compra la ampliación")

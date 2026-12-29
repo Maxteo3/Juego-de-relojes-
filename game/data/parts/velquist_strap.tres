@@ -8,6 +8,7 @@ id = &"velquist_strap"
 display_name = "Correa"
 category = 1
 base_value = 1100
+weight = 14.0
 proto_color = Color(0.05, 0.1, 0.24, 1)
 proto_metallic = 0.0
 proto_roughness = 0.65

@@ -26,7 +26,7 @@ func _lot(seed_value: int, level: int, i := 0) -> WatchInstance:
 
 func _rules() -> void:
 	check(Auction.is_day(1) and not Auction.is_day(2) and Auction.is_day(3), "día por medio")
-	for lv in [7, 12, 17]:
+	for lv in [20, 45, 70]:
 		var a := Auction.make_lots(5, lv)
 		var b := Auction.make_lots(5, lv)
 		check(a.size() == Auction.lot_count(lv) and a[-1].edition > 0, "lotes nivel %d, el último es especial" % lv)
@@ -34,7 +34,8 @@ func _rules() -> void:
 			check(JSON.stringify(WatchSerializer.to_dict(a[i])) == JSON.stringify(WatchSerializer.to_dict(b[i])), "misma semilla, mismos lotes")
 	var g := Auction.new()
 	for s in 150:
-		g.start(_lot(s, 7 + s % 14, s % 3), 7 + s % 14, s)
+		var lv: int = GS.GATES[6 + s % 14]
+		g.start(_lot(s, lv, s % 3), lv, s)
 		var last := 0
 		var t := 0.0
 		while not g.over and t < 400.0:
@@ -100,7 +101,7 @@ func _play(level: int, top: float) -> Array:
 
 
 func _balance() -> void:
-	for lv in [7, 12, 18]:
+	for lv in [20, 45, 75]:
 		var low := _play(lv, 0.7)
 		var mid := _play(lv, 0.95)
 		var all := _play(lv, 9.0)
@@ -113,8 +114,8 @@ func _balance() -> void:
 func _state() -> void:
 	var gs = GS.new()
 	check(gs.auction_error() != "" and gs.today_auction().is_empty(), "nivel 1: no hay")
-	gs.xp = GS.LEVEL_XP[6]
-	check(gs.auction_error() == "", "nivel 7: sí")
+	gs.xp = GS.LEVEL_XP[GS.GATES[6] - 1]
+	check(gs.auction_error() == "", "nivel 20: sí")
 	gs.day = 2
 	check(gs.auction_error() != "", "día 2: no toca")
 	gs.day = 3
@@ -141,7 +142,7 @@ func _state() -> void:
 	check(gs.auction_error() == "" and int(gs.today_auction()["next"]) == 0, "a los dos días hay otra")
 	for raw in ["basura", {}, {"day": 3, "seen": "x"}, {"day": 3, "seen": [9, -1, "a", 0, 0], "next": 99, "level": 900}]:
 		var c: Dictionary = GS._clean_auction(raw, 3)
-		check(c.is_empty() or (c["seen"] == [0] and c["next"] <= 5 and c["level"] == 20), "guardado dañado")
+		check(c.is_empty() or (c["seen"] == [0] and c["next"] <= 5 and c["level"] == 85), "guardado dañado")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	gs.free()
 	g2.free()
@@ -154,7 +155,7 @@ func _screen() -> void:
 	root.add_child(main)
 	await process_frame
 	gs.reset()
-	gs.xp = GS.LEVEL_XP[6]
+	gs.xp = GS.LEVEL_XP[GS.GATES[6] - 1]
 	gs.money = 100000000
 	main._open_computer()
 	var tab = main.computer_ui.auction

@@ -12,7 +12,7 @@ func _run() -> void:
 	root.add_child(main)
 	await create_timer(0.4).timeout
 	gs.reset()
-	gs.xp = gs.LEVEL_XP[9]
+	gs.xp = gs.LEVEL_XP[gs.GATES[9] - 1]
 	gs.money = 900000
 	gs.equipment = ["auth_kit"]
 	main._open_computer()

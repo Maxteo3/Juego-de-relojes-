@@ -8,5 +8,6 @@ id = &"vantor_case"
 display_name = "Caja"
 base_value = 400
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 38.0
 proto_color = Color(0.76, 0.77, 0.79, 1)
 proto_roughness = 0.25

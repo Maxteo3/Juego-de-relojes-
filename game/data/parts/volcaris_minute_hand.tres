@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_d72qo"]
+
+[resource]
+script = ExtResource("1_d72qo")
+id = &"volcaris_minute_hand"
+display_name = "Minutero"
+category = 17
+base_value = 300
+tool_required = &"hand_levers"
+weight = 0.06
+proto_color = Color(0.94, 0.9, 0.86, 1)
+proto_metallic = 0.6
+proto_roughness = 0.25

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_cgtvd"]
+
+[resource]
+script = ExtResource("1_cgtvd")
+id = &"bauro_barrel"
+display_name = "Pila de botón"
+category = 9
+base_value = 100
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 1.6
+proto_color = Color(0.8, 0.81, 0.84, 1)
+proto_roughness = 0.2

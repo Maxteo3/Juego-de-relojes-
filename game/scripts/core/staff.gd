@@ -45,37 +45,37 @@ const PEOPLE := [
 		"jobs": [["Ayudante de taller", "Bicicletas Rayo", "2 años"]],
 		"quote": ["Le sobró un tornillo, pero la bici anda.", "Beto, mecánico"],
 		"look": {"body": "persona_vendedor", "hair": Color("5c3a24"), "skin": 1, "height": 0.99, "girth": 1.0, "cap": Color("3a4660"), "head": Vector3(0.94, 1.03, 1.0), "extras": []}},
-	{"id": "bautista", "name": "Bautista Roldán", "level": 4, "skills": {"cajero": 2, "repositor": 4, "reparador": 1},
+	{"id": "bautista", "name": "Bautista Roldán", "level": 5, "skills": {"cajero": 2, "repositor": 4, "reparador": 1},
 		"headline": "Logística y depósito · 8 años moviendo cajas", "city": "Puerto Viejo", "contacts": 312,
 		"about": "Descargo un camión antes de que se enfríe el motor. Nunca se me cayó nada con vidrio.",
 		"jobs": [["Jefe de depósito", "Mudanzas Tortuga", "5 años"], ["Repositor", "Bazar Central", "3 años"]],
 		"quote": ["Rápido y prolijo. Lo echamos de menos.", "Delia, Mudanzas Tortuga"],
 		"look": {"body": "persona_cliente", "hair": Color("3a241a"), "skin": 3, "beard": 0.4, "height": 1.03, "girth": 1.12, "head": Vector3(1.09, 1.0, 1.05), "extras": []}},
-	{"id": "ramon", "name": "Ramón Ibarra", "level": 5, "skills": {"cajero": 4, "repositor": 2, "reparador": 1},
+	{"id": "ramon", "name": "Ramón Ibarra", "level": 9, "skills": {"cajero": 4, "repositor": 2, "reparador": 1},
 		"headline": "Atención al público · Caja y ventas", "city": "Centro", "contacts": 540,
 		"about": "Veinte años de caja. Reconozco un billete falso por el ruido.",
 		"jobs": [["Cajero principal", "Tienda Los Arcos", "12 años"], ["Cajero", "Cine Astral", "8 años"]],
 		"quote": ["La cola se movía sola cuando estaba él.", "Teresa, Los Arcos"],
 		"look": {"body": "persona_cliente", "hair": Color("d2cfca"), "skin": 1, "beard": 0.0, "height": 0.98, "girth": 1.08, "head": Vector3(1.04, 1.03, 1.04), "extras": [["glasses", Color("b8923f")]]}},
-	{"id": "evaristo", "name": "Evaristo Pons", "level": 6, "skills": {"cajero": 1, "repositor": 1, "reparador": 4},
+	{"id": "evaristo", "name": "Evaristo Pons", "level": 12, "skills": {"cajero": 1, "repositor": 1, "reparador": 4},
 		"headline": "Relojero de oficio · Cronometría", "city": "Calle de los Relojeros", "contacts": 205,
 		"about": "Ajusto la marcha de oído y después la compruebo con la máquina. Casi siempre coincidimos.",
 		"jobs": [["Relojero", "Taller Hermanos Pons", "15 años"]],
 		"quote": ["Mi reloj volvió mejor que nuevo.", "Aurelio, cliente"],
 		"look": {"body": "persona_vendedor", "hair": Color("8d8b88"), "skin": 0, "height": 0.95, "girth": 1.05, "cap": Color("5a4434"), "head": Vector3(1.05, 0.98, 1.03), "extras": []}},
-	{"id": "gael", "name": "Gael Medrano", "level": 8, "skills": {"cajero": 3, "repositor": 5, "reparador": 2},
+	{"id": "gael", "name": "Gael Medrano", "level": 21, "skills": {"cajero": 3, "repositor": 5, "reparador": 2},
 		"headline": "Escaparatista y encargado de stock", "city": "Centro", "contacts": 731,
 		"about": "Una vitrina vacía me quita el sueño. Una torcida, también.",
 		"jobs": [["Encargado de stock", "Galerías Ámbar", "6 años"], ["Escaparatista", "Joyería Lis", "4 años"]],
 		"quote": ["Parece que las vitrinas se llenan solas.", "Sonia, Galerías Ámbar"],
 		"look": {"body": "persona_cliente", "hair": Color("171210"), "skin": 2, "beard": 0.4, "height": 1.02, "girth": 0.95, "head": Vector3(0.92, 1.05, 1.0), "extras": [["glasses", Color("6b4423")]]}},
-	{"id": "octavio", "name": "Octavio Serra", "level": 10, "skills": {"cajero": 5, "repositor": 2, "reparador": 2},
+	{"id": "octavio", "name": "Octavio Serra", "level": 33, "skills": {"cajero": 5, "repositor": 2, "reparador": 2},
 		"headline": "Gerente de caja · Cero errores en 2019, 2020 y 2021", "city": "Avenida Real", "contacts": 1290,
 		"about": "Cobro, sonrío y cuadro la caja al céntimo. En ese orden.",
 		"jobs": [["Gerente de caja", "Almacenes Imperial", "9 años"], ["Cajero", "Hotel Miramar", "6 años"]],
 		"quote": ["Revisamos sus cuentas tres veces. Estaban bien las tres.", "Auditoría, Almacenes Imperial"],
 		"look": {"body": "persona_cliente", "hair": Color("3a241a"), "skin": 5, "beard": 0.85, "height": 1.04, "girth": 1.0, "head": Vector3(0.96, 1.02, 1.05), "extras": [["glasses", Color("1a1a1c")]]}},
-	{"id": "lorenzo", "name": "Lorenzo Arce", "level": 12, "skills": {"cajero": 2, "repositor": 1, "reparador": 5},
+	{"id": "lorenzo", "name": "Lorenzo Arce", "level": 41, "skills": {"cajero": 2, "repositor": 1, "reparador": 5},
 		"headline": "Maestro relojero · Alta complicación", "city": "Calle de los Relojeros", "contacts": 988,
 		"about": "He abierto relojes que no se abrían desde hacía cien años. Todos volvieron a andar.",
 		"jobs": [["Maestro relojero", "Casa Montserrat", "22 años"], ["Restaurador", "Museo del Tiempo", "7 años"]],
@@ -119,7 +119,7 @@ static func wage(id: String) -> int:
 
 
 ## Nivel de la tienda en el que se abre cada plaza: el límite de empleados.
-const SEATS := [1, 3, 5]
+const SEATS := [1, 3, 8]
 
 
 static func max_staff(level: int) -> int:
@@ -177,6 +177,8 @@ static func _tasks(w: WatchInstance, needs: Array, timegrapher: bool) -> Array:
 		if p.def.allowed_actions.has(&"clean") and c.dirt > (Restoration.DIRT_LIMIT - 1.0 if oil and not (shiny or needs.has("deep")) else 5.0) \
 				and (shiny or oil or needs.has("deep")):
 			out.append({"slot": s.slot, "task": "clean"})
+		elif mine and c.polish < 95.0 and Restoration.dull(p):  # el lavado también da brillo
+			out.append({"slot": s.slot, "task": "clean"})
 		elif shiny and p.def.allowed_actions.has(&"polish") and c.polish < 95.0:
 			out.append({"slot": s.slot, "task": "polish"})
 		elif oil:
@@ -211,6 +213,10 @@ static func do_task(w: WatchInstance, t: Dictionary, level: int) -> void:
 			w.regulated = true
 		_:
 			Restoration.apply(w, t["slot"], t["task"])
+			if t["task"] == "clean" and Restoration.is_small(w.part(t["slot"])):  # todas en el mismo canasto
+				for p: PartInstance in w.parts.values() + w.loose.values():
+					if Restoration.is_small(p):
+						p.condition.dirt = 0.0
 	assemble(w)
 
 

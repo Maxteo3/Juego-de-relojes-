@@ -8,5 +8,6 @@ id = &"corvane_case"
 display_name = "Caja"
 base_value = 1700
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 38.0
 proto_color = Color(0.5, 0.51, 0.52, 1)
 proto_roughness = 0.25

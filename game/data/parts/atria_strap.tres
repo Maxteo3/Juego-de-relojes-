@@ -8,4 +8,5 @@ id = &"atria_strap"
 display_name = "Brazalete de acero"
 category = 1
 base_value = 200
+weight = 62.0
 proto_color = Color(0.72, 0.73, 0.75, 1)

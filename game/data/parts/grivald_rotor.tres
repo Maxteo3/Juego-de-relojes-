@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_1wukh"]
+
+[resource]
+script = ExtResource("1_1wukh")
+id = &"grivald_rotor"
+display_name = "Rotor con emblema"
+category = 14
+base_value = 1200
+tool_required = &"screwdriver"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 4.2
+proto_color = Color(0.75, 0.12, 0.1, 1)
+proto_roughness = 0.2

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_r6nr5"]
+
+[resource]
+script = ExtResource("1_r6nr5")
+id = &"telmaro_fourth_wheel"
+display_name = "Cuarta rueda"
+category = 24
+base_value = 100
+weight = 0.18
+proto_color = Color(0.88, 0.71, 0.38, 1)
+proto_roughness = 0.2

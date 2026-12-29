@@ -1,9 +1,9 @@
 extends RefCounted
-## Subasta de relojes usados: día por medio, desde el nivel 7.
+## Subasta de relojes usados: día por medio, desde el nivel 18.
 ## Cada lote sale por debajo de lo que parece valer y otros compradores pujan contra ti. Cada rival tiene
 ## un límite que no dice, pero duda cuando se acerca. Aquí están solo las reglas (sin pantalla).
 
-const MIN_LEVEL := 7
+const MIN_LEVEL := 18
 const EVERY := 2
 const NOBODY := -2
 const PLAYER := -1
@@ -45,7 +45,7 @@ static func days_left(day: int) -> int:
 
 
 static func lot_count(level: int) -> int:
-	return 3 if level < 12 else (4 if level < 17 else 5)
+	return 3 if level < 44 else (4 if level < 66 else 5)
 
 
 static func looks(auth_level: int) -> int:
@@ -53,7 +53,7 @@ static func looks(auth_level: int) -> int:
 
 
 static func rival_count(level: int) -> int:
-	return 2 if level < 10 else (3 if level < 15 else 4)
+	return 2 if level < 35 else (3 if level < 60 else 4)
 
 
 ## Los lotes del día. Con la misma semilla salen siempre los mismos.
@@ -66,7 +66,7 @@ static func make_lots(seed_value: int, level: int) -> Array:
 		w.uid = "subasta-%d-%d" % [seed_value, i]
 		# El último lote es siempre el bueno.
 		if i == lot_count(level) - 1 or r.randf() < 0.25:
-			var top := 1 if level < 10 else (2 if level < 14 else 3)
+			var top := 1 if level < 35 else (2 if level < 55 else 3)
 			w.edition = r.randi_range(maxi(1, top - 1), top)
 		if r.randf() < REPLICA_CHANCE:
 			w.authenticity = [WatchInstance.Auth.REPLICA_CRUDE, WatchInstance.Auth.REPLICA_GOOD, WatchInstance.Auth.REPLICA_GOOD,
@@ -95,7 +95,7 @@ func start(w: WatchInstance, level: int, seed_value: int) -> void:
 	over = false
 	_quiet = 0.0
 	rivals = []
-	var pool := range(RIVALS.size() if level >= 10 else RIVALS.size() - 1)
+	var pool := range(RIVALS.size() if level >= 35 else RIVALS.size() - 1)
 	# Hay lotes que pasan desapercibidos (gangas) y otros que se disparan.
 	var interest := rng.randf_range(0.65, 1.2)
 	for i in rival_count(level):

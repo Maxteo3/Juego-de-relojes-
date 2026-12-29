@@ -37,7 +37,7 @@ static func check_action(w: WatchInstance, slot: StringName, action: String) -> 
 	var c := p.condition
 	match action:
 		"clean":
-			if c.dirt < 1.0:
+			if c.dirt < 1.0 and not dull(p):
 				return "Ya está limpia"
 		"polish":
 			if c.dirt >= DIRT_LIMIT:
@@ -58,11 +58,34 @@ static func apply(w: WatchInstance, slot: StringName, action: String) -> String:
 	match action:
 		"clean":
 			c.dirt = 0.0
+			if dull(w.part(slot)):
+				c.polish = 100.0
 		"polish":
 			c.polish = 100.0
 		"lubricate":
 			c.lubrication = 100.0
 	return "%s: %s" % [ACTIONS[action]["verb"], w.part(slot).display_name()]
+
+
+## Sin brillo y sin poder ir a la pulidora (ruedas, muelles...): se lo devuelve el lavado.
+static func dull(p: PartInstance) -> bool:
+	return p.condition.polish <= 99.0 and not p.def.allowed_actions.has(&"polish")
+
+
+## Las demás piezas chicas sueltas y sucias que entran en el mismo lavado que `slot`.
+static func basket(w: WatchInstance, slot: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if not is_small(w.part(slot)):
+		return out
+	for s: StringName in w.loose:
+		if s != slot and is_small(w.part(s)) and check_action(w, s, "clean") == "":
+			out.append(s)
+	return out
+
+
+## Entra en el canasto de la lavadora con las demás.
+static func is_small(p: PartInstance) -> bool:
+	return p.def.category in PartDef.FACE_DOWN + PartDef.TINY
 
 
 static func replacement_cost(p: PartInstance, original: bool) -> int:

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_vhek7"]
+
+[resource]
+script = ExtResource("1_vhek7")
+id = &"kronel_stem"
+display_name = "Tija"
+category = 19
+base_value = 100
+weight = 0.12
+proto_color = Color(0.82, 0.83, 0.86, 1)
+proto_roughness = 0.15

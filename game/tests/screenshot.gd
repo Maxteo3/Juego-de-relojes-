@@ -18,7 +18,7 @@ func _process(_d: float) -> bool:
 		3:
 			gs = root.get_node("GameState")
 			gs.money = 5000000
-			gs.xp = 3800  # nivel 7
+			gs.xp = gs.LEVEL_XP[gs.GATES[6] - 1] + 100  # nivel 20
 			_furnish()
 			print("inicio t=", Time.get_ticks_msec())
 			gs.licenses.append("lumea_rose")

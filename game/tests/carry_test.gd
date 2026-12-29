@@ -113,7 +113,7 @@ func _run() -> void:
 	check(p.held_watch == null and p.frozen and not main.bench.active, "primero lo apoya")
 	await frames(40)
 	check(main.bench.active and main.bench.watch == w and w.location == "bench", "y se abre con ese reloj")
-	check(main.bench.nodes.size() == 9, "se ven sus 9 piezas")
+	check(main.bench.nodes.size() == w.model.slots.size(), "se ven todas sus piezas")
 	await shot("3_abierto")
 	main.bench.select_tool(WorkTools.HAND)
 	check(main.bench.try_remove(&"strap"), "se desmonta")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_nplrj"]
+
+[resource]
+script = ExtResource("1_nplrj")
+id = &"ondara_second_hand"
+display_name = "Segundero"
+category = 18
+base_value = 400
+tool_required = &"hand_levers"
+weight = 0.03
+proto_color = Color(0.96, 0.95, 0.9, 1)
+proto_metallic = 0.6
+proto_roughness = 0.25

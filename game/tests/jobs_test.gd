@@ -33,16 +33,19 @@ func _curve() -> void:
 		check(not Unlocks.for_level(n).is_empty(), "el nivel %d trae algo nuevo" % n)
 	for w in Catalog.WATCHES:
 		check(WatchDisplay.has(w["id"]) and int(w["market"]) > int(w["cost"]), "reloj %s con modelo y margen" % w["id"])
-	for i in GS.OLD_LEVEL_XP.size():
+	for i in GS.Levels.XP_V3.size():
 		for extra in [0, 40]:
 			var gs = GS.new()
-			gs.xp = GS.convert_old_xp(GS.OLD_LEVEL_XP[i] + extra)
-			check(gs.level() == i + 1, "nadie baja de nivel (%d)" % (i + 1))
+			gs.xp = GS.Levels.convert_xp(GS.Levels.XP_V3[i] + extra, GS.Levels.XP_V3)
+			check(gs.level() >= GS.GATES[i] and (i == 19 or gs.level() < GS.GATES[i + 1]), "partida de 20 niveles: sigue en su etapa (%d)" % (i + 1))
+			if i < GS.Levels.XP_V2.size():
+				gs.xp = GS.Levels.convert_xp(GS.Levels.XP_V2[i] + extra, GS.Levels.XP_V2)
+				check(gs.level() >= GS.GATES[i] and gs.level() < GS.GATES[i + 1], "partida de 12 niveles: sigue en su etapa (%d)" % (i + 1))
 			gs.free()
 	var a = GS.new()
 	var slow: Vector2 = a.spawn_interval()
-	a.xp = 158000
-	check(a.level() == 20 and a.spawn_interval().y < slow.x + 1.0 and a.patience() < 70.0, "con el nivel sube la intensidad")
+	a.xp = GS.LEVEL_XP[-1]
+	check(a.level() == 85 and a.spawn_interval().y < slow.x + 1.0 and a.patience() < 70.0, "con el nivel sube la intensidad")
 	check(a.comfort() == 0.0, "sin decoración no hay margen")
 	a.furniture += [{"type": "plant"}, {"type": "plant"}, {"type": "sofa"}]
 	check(is_equal_approx(a.comfort(), 0.02), "cuenta cada tipo de decoración una vez")
@@ -76,7 +79,7 @@ func _jobs() -> void:
 	gs.furniture.append({"uid": 9, "type": "workbench", "x": 0, "z": 0, "rot": 0})
 	check(not gs.can_take_job(), "nivel 1: todavía no")
 	var avg := []
-	for lv in [2, 6, 12, 20]:
+	for lv in [2, 15, 45, 85]:
 		gs.xp = GS.LEVEL_XP[lv - 1]
 		var pay := 0
 		for i in 60:
@@ -145,7 +148,7 @@ func _save() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var gs = GS.new()
-	gs.xp = GS.LEVEL_XP[9]
+	gs.xp = GS.LEVEL_XP[GS.GATES[9] - 1]
 	gs.furniture.append({"uid": 9, "type": "workbench", "x": 0, "z": 0, "rot": 0})
 	var j: Dictionary = gs.new_job(rng)
 	gs.accept_job(j)
@@ -154,7 +157,7 @@ func _save() -> void:
 	j["watch"].rate = -3.0
 	gs.save_game(SAVE)
 	var g2 = GS.new()
-	check(g2.load_game(SAVE) and g2.jobs.size() == 1 and g2.level() == 10, "guarda y carga el encargo")
+	check(g2.load_game(SAVE) and g2.jobs.size() == 1 and g2.level() == 35, "guarda y carga el encargo")
 	var k: Dictionary = g2.jobs[0]
 	check(k["needs"] == j["needs"] and k["pay"] == j["pay"] and k["due"] == j["due"] and k["client"] == j["client"], "mismos datos")
 	check(k["watch"].regulated and is_equal_approx(k["watch"].precision, 0.8) and is_equal_approx(k["watch"].rate, -3.0), "marcha guardada")
@@ -163,7 +166,7 @@ func _save() -> void:
 	f.close()
 	var g3 = GS.new()
 	g3.load_game(SAVE)
-	check(g3.level() == 7 and g3.jobs.is_empty(), "partida antigua: sigue en su nivel y descarta basura")
+	check(g3.level() >= 20 and g3.level() < 25 and g3.jobs.is_empty(), "partida antigua: sigue en su nivel y descarta basura")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	for g in [gs, g2, g3]:
 		g.free()
@@ -178,7 +181,7 @@ func _run_bench() -> void:
 	root.add_child(main)
 	await process_frame
 	gs.reset()
-	gs.xp = GS.LEVEL_XP[4]
+	gs.xp = GS.LEVEL_XP[GS.GATES[4] - 1]
 	gs.furniture.append({"uid": 90, "type": "workbench", "x": 0, "z": 0, "rot": 0})
 	var c = main.spawn_customer("job")
 	check(c.is_job() and c.is_seller() and c._held != null, "llega con el reloj en la mano")

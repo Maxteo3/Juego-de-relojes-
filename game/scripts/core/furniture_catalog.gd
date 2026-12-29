@@ -15,13 +15,13 @@ const FURNITURE: Array = [
 		"level": 3, "cost": 25000, "capacity": 4, "size": [1.2, 1.0, 0.7],
 		"desc": "4 relojes usados, cada uno con su precio."},
 	{"id": "case_medium", "name": "Vitrina mediana", "kind": "case", "category": "Vitrinas",
-		"level": 5, "cost": 35000, "capacity": 8, "size": [2.0, 1.0, 0.8],
+		"level": 7, "cost": 35000, "capacity": 8, "size": [2.0, 1.0, 0.8],
 		"desc": "8 relojes de un modelo."},
 	{"id": "case_wall", "name": "Vitrina de pared", "kind": "case", "category": "Vitrinas",
-		"level": 7, "cost": 80000, "capacity": 12, "size": [2.0, 2.0, 0.5],
+		"level": 16, "cost": 80000, "capacity": 12, "size": [2.0, 2.0, 0.5],
 		"desc": "12 relojes en dos estantes."},
 	{"id": "case_island", "name": "Isla de lujo", "kind": "case", "category": "Vitrinas",
-		"level": 13, "cost": 150000, "capacity": 6, "size": [1.4, 1.1, 1.4], "tolerance": 0.15,
+		"level": 46, "cost": 150000, "capacity": 6, "size": [1.4, 1.1, 1.4], "tolerance": 0.15,
 		"desc": "6 relojes. Los clientes aceptan un 15 % más de precio."},
 	{"id": "workbench", "name": "Banco de relojero", "kind": "workbench", "category": "Taller",
 		"level": 2, "cost": 90000, "max": 1, "size": [1.6, 0.95, 0.8],
@@ -34,31 +34,35 @@ const FURNITURE: Array = [
 	{"id": "customer_bench", "name": "Banco para clientes", "kind": "decor", "category": "Decoración",
 		"level": 4, "cost": 7000, "size": [1.4, 0.5, 0.5], "desc": "Un sitio para esperar." + COMFORT_TEXT},
 	{"id": "floor_lamp", "name": "Lámpara de pie", "kind": "decor", "category": "Decoración",
-		"level": 7, "cost": 18000, "size": [0.45, 1.7, 0.45], "desc": "Pantalla de tela y pie de latón." + COMFORT_TEXT},
+		"level": 17, "cost": 18000, "size": [0.45, 1.7, 0.45], "desc": "Pantalla de tela y pie de latón." + COMFORT_TEXT},
 	{"id": "floor_clock", "name": "Reloj de pie", "kind": "decor", "category": "Decoración",
-		"level": 11, "cost": 60000, "size": [0.55, 2.1, 0.4], "desc": "De nogal, con péndulo y en hora." + COMFORT_TEXT},
+		"level": 36, "cost": 60000, "size": [0.55, 2.1, 0.4], "desc": "De nogal, con péndulo y en hora." + COMFORT_TEXT},
 	{"id": "sofa", "name": "Sofá de cuero", "kind": "decor", "category": "Decoración",
-		"level": 14, "cost": 90000, "size": [1.7, 0.85, 0.8], "desc": "Para los clientes importantes." + COMFORT_TEXT},
+		"level": 51, "cost": 90000, "size": [1.7, 0.85, 0.8], "desc": "Para los clientes importantes." + COMFORT_TEXT},
 ]
 
 const EQUIPMENT: Array = [
 	{"id": "timegrapher", "name": "Cronocomparador", "level": 4, "cost": 45000,
 		"desc": "Para el banco: ajusta la marcha de un reloj. Bien ajustado vale más."},
-	{"id": "auth_kit", "name": "Kit de autenticidad", "level": 6, "cost": 100000,
+	{"id": "auth_kit", "name": "Kit de autenticidad", "level": 11, "cost": 100000,
 		"desc": "Para el puesto de autenticidad: número de serie y luz negra."},
-	{"id": "calibre_analyzer", "name": "Analizador de calibre", "level": 14, "cost": 350000,
+	{"id": "calibre_analyzer", "name": "Analizador de calibre", "level": 52, "cost": 350000,
 		"desc": "Para el puesto de autenticidad: abre el calibre y delata hasta las copias casi perfectas."},
-	{"id": "ads", "name": "Publicidad en el barrio", "level": 9, "cost": 180000,
+	{"id": "ads", "name": "Publicidad en el barrio", "level": 26, "cost": 180000,
 		"desc": "Llega más gente a la tienda cada día."},
-	{"id": "wholesale", "name": "Acuerdo mayorista", "level": 16, "cost": 900000,
+	{"id": "wholesale", "name": "Acuerdo mayorista", "level": 61, "cost": 900000,
 		"desc": "Las cajas de relojes nuevos cuestan un 10 % menos."},
-	{"id": "school", "name": "Diploma de maestro relojero", "level": 18, "cost": 1500000,
+	{"id": "school", "name": "Diploma de maestro relojero", "level": 71, "cost": 1500000,
 		"desc": "Los encargos pagan un 25 % más."},
+	{"id": "ads_big", "name": "Publicidad en toda la ciudad", "level": 76, "cost": 2200000,
+		"desc": "Viene gente de otros barrios: entran clientes más seguido."},
+	{"id": "wholesale_gold", "name": "Acuerdo mayorista de oro", "level": 82, "cost": 3000000,
+		"desc": "Las cajas de relojes nuevos cuestan un 15 % menos en total."},
 ]
 
 const EXPANSIONS: Array = [
-	{"name": "Ampliación 1", "level": 5, "cost": 250000, "desc": "Añade 5 m de fondo a la tienda."},
-	{"name": "Ampliación 2", "level": 11, "cost": 800000, "desc": "Otros 5 m de fondo: tienda de 15 m."},
+	{"name": "Ampliación 1", "level": 9, "cost": 250000, "desc": "Añade 5 m de fondo a la tienda."},
+	{"name": "Ampliación 2", "level": 37, "cost": 800000, "desc": "Otros 5 m de fondo: tienda de 15 m."},
 ]
 
 
@@ -66,10 +70,10 @@ const EXPANSIONS: Array = [
 ## "size": ancho, alto y fondo · "stand": alto del mueble en el que se apoya.
 const SAFES: Array = [
 	{"name": "Caja fuerte pequeña", "level": 1, "cost": 0, "slots": 6, "cols": 3, "size": [0.62, 0.6, 0.5], "stand": 0.55, "color": Color(0.33, 0.36, 0.39), "velvet": Color(0.16, 0.2, 0.3), "gold": false},
-	{"name": "Caja fuerte de oficina", "level": 4, "cost": 40000, "slots": 12, "cols": 4, "size": [0.8, 0.85, 0.55], "stand": 0.4, "color": Color(0.2, 0.27, 0.24), "velvet": Color(0.12, 0.27, 0.2), "gold": false},
-	{"name": "Caja fuerte de joyería", "level": 8, "cost": 150000, "slots": 20, "cols": 5, "size": [1.0, 1.15, 0.55], "stand": 0.2, "color": Color(0.13, 0.18, 0.3), "velvet": Color(0.36, 0.1, 0.14), "gold": true},
-	{"name": "Caja fuerte blindada", "level": 12, "cost": 450000, "slots": 32, "cols": 8, "size": [1.4, 1.3, 0.6], "stand": 0.0, "color": Color(0.11, 0.11, 0.13), "velvet": Color(0.1, 0.25, 0.2), "gold": true},
-	{"name": "Cámara acorazada", "level": 16, "cost": 1200000, "slots": 48, "cols": 8, "size": [1.5, 2.0, 0.65], "stand": 0.0, "color": Color(0.55, 0.57, 0.6), "velvet": Color(0.18, 0.1, 0.26), "gold": true},
+	{"name": "Caja fuerte de oficina", "level": 5, "cost": 40000, "slots": 12, "cols": 4, "size": [0.8, 0.85, 0.55], "stand": 0.4, "color": Color(0.2, 0.27, 0.24), "velvet": Color(0.12, 0.27, 0.2), "gold": false},
+	{"name": "Caja fuerte de joyería", "level": 22, "cost": 150000, "slots": 20, "cols": 5, "size": [1.0, 1.15, 0.55], "stand": 0.2, "color": Color(0.13, 0.18, 0.3), "velvet": Color(0.36, 0.1, 0.14), "gold": true},
+	{"name": "Caja fuerte blindada", "level": 42, "cost": 450000, "slots": 32, "cols": 8, "size": [1.4, 1.3, 0.6], "stand": 0.0, "color": Color(0.11, 0.11, 0.13), "velvet": Color(0.1, 0.25, 0.2), "gold": true},
+	{"name": "Cámara acorazada", "level": 62, "cost": 1200000, "slots": 48, "cols": 8, "size": [1.5, 2.0, 0.65], "stand": 0.0, "color": Color(0.55, 0.57, 0.6), "velvet": Color(0.18, 0.1, 0.26), "gold": true},
 ]
 
 

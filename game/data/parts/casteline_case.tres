@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_fcu2y"]
+
+[resource]
+script = ExtResource("1_fcu2y")
+id = &"casteline_case"
+display_name = "Caja"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 38.0
+proto_color = Color(0.86, 0.87, 0.9, 1)
+proto_roughness = 0.25

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_0srar"]
+
+[resource]
+script = ExtResource("1_0srar")
+id = &"iridelle_case"
+display_name = "Caja"
+base_value = 30600
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 47.68000000000001
+proto_color = Color(0.9, 0.91, 0.94, 1)
+proto_roughness = 0.24

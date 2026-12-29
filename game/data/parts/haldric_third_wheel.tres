@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_q13p8"]
+
+[resource]
+script = ExtResource("1_q13p8")
+id = &"haldric_third_wheel"
+display_name = "Tercera rueda"
+category = 23
+base_value = 800
+weight = 0.22
+proto_color = Color(0.88, 0.71, 0.38, 1)
+proto_roughness = 0.2

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_kgmuv"]
+
+[resource]
+script = ExtResource("1_kgmuv")
+id = &"casteline_movement"
+display_name = "Platina del calibre manual CS-12"
+category = 8
+base_value = 400
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 9.5
+proto_color = Color(0.7216, 0.73039997, 0.7656, 1)
+proto_roughness = 0.35

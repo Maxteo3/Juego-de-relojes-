@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_phred")
 id = &"orsavel_dial"
-display_name = "Esfera"
+display_name = "Esfera con sus números"
 category = 7
 base_value = 6400
+weight = 2.4
 proto_color = Color(0.04, 0.07, 0.16, 1)
 proto_metallic = 0.0
 proto_roughness = 0.4

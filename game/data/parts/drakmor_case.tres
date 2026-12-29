@@ -8,5 +8,6 @@ id = &"drakmor_case"
 display_name = "Caja"
 base_value = 3900
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 70.45
 proto_color = Color(0.1, 0.1, 0.11, 1)
 proto_roughness = 0.24

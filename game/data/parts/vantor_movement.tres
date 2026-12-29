@@ -4,10 +4,11 @@
 
 [resource]
 script = ExtResource("1_nbtbk")
-id = &"vantor_auto_movement"
-display_name = "Calibre automático V-21"
+id = &"vantor_movement"
+display_name = "Platina del calibre automático V-21"
 category = 8
-base_value = 800
+base_value = 100
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
-proto_color = Color(0.78, 0.79, 0.82, 1)
-proto_roughness = 0.33
+weight = 9.5
+proto_color = Color(0.6864, 0.6952, 0.7216, 1)
+proto_roughness = 0.35

@@ -10,5 +10,6 @@ category = 2
 base_value = 2100
 tool_required = &"caseback_wrench"
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 9.0
 proto_color = Color(0.88, 0.89, 0.92, 1)
 proto_roughness = 0.25

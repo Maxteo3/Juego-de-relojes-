@@ -22,7 +22,7 @@ func _run() -> void:
 	for f in main.furniture_nodes():
 		f.free()
 	gs.money = 5000000
-	gs.xp = 3800  # nivel 7
+	gs.xp = gs.LEVEL_XP[gs.GATES[6] - 1] + 100  # nivel 20
 	var c = main.spawn_furniture({"uid": 901, "type": "case_medium", "x": -2.0, "z": -2.0, "rot": 0})
 	c.set_stock("kronel_basic", 5)
 	main.spawn_furniture({"uid": 902, "type": "workbench", "x": -4.5, "z": 2.0, "rot": 0})

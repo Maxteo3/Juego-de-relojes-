@@ -8,4 +8,5 @@ id = &"vantor_strap"
 display_name = "Brazalete de acero"
 category = 1
 base_value = 100
+weight = 62.0
 proto_color = Color(0.74, 0.75, 0.77, 1)

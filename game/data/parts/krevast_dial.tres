@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_nf2qy"]
+
+[resource]
+script = ExtResource("1_nf2qy")
+id = &"krevast_dial"
+display_name = "Esfera con sus números"
+category = 7
+base_value = 700
+weight = 2.4
+proto_color = Color(0.62, 0.8, 0.9, 1)
+proto_metallic = 0.0
+proto_roughness = 0.4

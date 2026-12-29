@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_a3y8l"]
+
+[resource]
+script = ExtResource("1_a3y8l")
+id = &"fenixor_remontoir"
+display_name = "Fuerza constante"
+category = 29
+base_value = 6600
+weight = 0.09
+proto_color = Color(0.9, 0.73, 0.4, 1)
+proto_roughness = 0.15

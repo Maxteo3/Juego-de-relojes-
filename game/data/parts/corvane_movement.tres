@@ -4,10 +4,11 @@
 
 [resource]
 script = ExtResource("1_mjb8m")
-id = &"corvane_auto_movement"
-display_name = "Calibre automático C-26"
+id = &"corvane_movement"
+display_name = "Platina del calibre automático C-26"
 category = 8
-base_value = 3100
+base_value = 700
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
-proto_color = Color(0.7, 0.71, 0.72, 1)
-proto_roughness = 0.33
+weight = 9.5
+proto_color = Color(0.616, 0.62479997, 0.6336, 1)
+proto_roughness = 0.35

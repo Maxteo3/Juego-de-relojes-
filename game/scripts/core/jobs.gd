@@ -3,6 +3,7 @@ extends RefCounted
 ## Cada encargo es {"uid", "client", "needs": [ids], "due": día, "pay": céntimos, "xp", "watch"}.
 ## Con el nivel piden más cosas a la vez y pagan mejor.
 
+const Levels = preload("res://scripts/core/levels.gd")
 const MIN_LEVEL := 2
 ## id -> lo que pide, nivel desde el que aparece, pago (céntimos) y XP de base.
 const NEEDS := {
@@ -10,8 +11,8 @@ const NEEDS := {
 	"shine": {"name": "Caja y bisel limpios y pulidos", "level": 2, "pay": 2000, "xp": 20},
 	"defect": {"name": "Cambiar la pieza rota", "level": 3, "pay": 4000, "xp": 25},
 	"rate": {"name": "Ajustar la marcha", "level": 4, "pay": 4000, "xp": 30},
-	"deep": {"name": "Limpieza completa, pieza por pieza", "level": 6, "pay": 5000, "xp": 40},
-	"original": {"name": "Solo recambios originales", "level": 8, "pay": 2500, "xp": 15},
+	"deep": {"name": "Limpieza completa, pieza por pieza", "level": 13, "pay": 5000, "xp": 40},
+	"original": {"name": "Solo recambios originales", "level": 23, "pay": 2500, "xp": 15},
 }
 const CLIENTS := ["Marta", "Julián", "Inés", "Ramiro", "Carmen", "Bruno", "Lidia", "Tomás", "Elena",
 	"Gastón", "Nora", "Hugo", "Paula", "Iván", "Rosa", "Darío"]
@@ -22,12 +23,12 @@ const SHINE_LIMIT := 95.0
 
 ## Cuántas cosas pide como mucho un encargo de este nivel.
 static func max_needs(level: int) -> int:
-	return 1 if level < 5 else (2 if level < 10 else (3 if level < 16 else 4))
+	return 1 if level < 8 else (2 if level < 31 else (3 if level < 63 else 4))
 
 
 ## Cuántos encargos se pueden tener a la vez.
 static func max_active(level: int) -> int:
-	return 2 if level < 8 else (3 if level < 15 else 4)
+	return 2 if level < 23 else (3 if level < 56 else (4 if level < 81 else 5))
 
 
 ## `gear`: {"timegrapher": bool, "school": bool} (lo que tiene la tienda).
@@ -59,8 +60,10 @@ static func create(rng: RandomNumberGenerator, level: int, day: int, gear := {})
 	for id in needs:
 		pay += NEEDS[id]["pay"]
 		xp += NEEDS[id]["xp"]
-	pay *= (1.0 + 0.06 * level) * float(Rarity.tier(w.model.id)["job"])
-	xp *= 1.0 + 0.15 * (level - 1)
+	if needs.has("deep"):  # cuantas más piezas, más trabajo
+		pay += 100.0 * maxi(0, w.model.slots.size() - 9)
+	pay *= (1.0 + 0.06 * Levels.stage(level)) * float(Rarity.tier(w.model.id)["job"])
+	xp *= 1.0 + 0.15 * (Levels.stage(level) - 1.0)
 	if gear.get("school", false):
 		pay *= 1.25
 	# El recambio lo pone la tienda: va incluido en el pago.

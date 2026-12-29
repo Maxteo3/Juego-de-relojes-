@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_cx0u8"]
+
+[resource]
+script = ExtResource("1_cx0u8")
+id = &"juncal_crown"
+display_name = "Corona"
+category = 3
+base_value = 100
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 0.8
+proto_color = Color(0.66, 0.67, 0.66, 1)
+proto_roughness = 0.2

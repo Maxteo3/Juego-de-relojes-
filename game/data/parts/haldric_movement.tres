@@ -4,10 +4,11 @@
 
 [resource]
 script = ExtResource("1_rcprx")
-id = &"haldric_auto_movement"
-display_name = "Calibre automático H-72"
+id = &"haldric_movement"
+display_name = "Platina del calibre automático H-72"
 category = 8
-base_value = 20900
+base_value = 4700
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
-proto_color = Color(0.88, 0.72, 0.4, 1)
-proto_roughness = 0.33
+weight = 9.5
+proto_color = Color(0.56, 0.58, 0.62, 1)
+proto_roughness = 0.35

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_s6pwk"]
+
+[resource]
+script = ExtResource("1_s6pwk")
+id = &"numantis_caseback"
+display_name = "Fondo de cristal"
+category = 2
+tool_required = &"caseback_wrench"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 9.0
+proto_color = Color(0.72, 0.66, 0.54, 1)
+proto_roughness = 0.25

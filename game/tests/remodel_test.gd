@@ -87,7 +87,7 @@ func _run() -> void:
 	check(gs.design == Decor.DEFAULT and gs.store_name == Decor.DEFAULT_NAME, "las partidas anteriores cargan igual")
 
 	# --- Empleados: límite y nivel
-	check([1, 2, 3, 4, 5, 20].map(func(l): return Staff.max_staff(l)) == [1, 1, 2, 2, 3, 3], "plazas por nivel")
+	check([1, 2, 3, 7, 8, 85].map(func(l): return Staff.max_staff(l)) == [1, 1, 2, 2, 3, 3], "plazas por nivel")
 	for role in Staff.ROLES:
 		var top := {}
 		for p in Staff.PEOPLE:
@@ -105,7 +105,7 @@ func _run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 	# --- Pantalla del ordenador
-	gs.xp = gs.LEVEL_XP[6]
+	gs.xp = gs.LEVEL_XP[gs.GATES[6] - 1]
 	gs.money = 5000000
 	main._open_computer()
 	var pc = main.computer_ui
@@ -152,7 +152,7 @@ func _run() -> void:
 	# --- La tienda de verdad, por fuera y por dentro
 	if a.size() and part != "menu":
 		out = a[0]
-		gs.xp = gs.LEVEL_XP[19]
+		gs.xp = gs.LEVEL_XP[gs.GATES[19] - 1]
 		main.hud.visible = false
 		var cam := Camera3D.new()
 		main.add_child(cam)

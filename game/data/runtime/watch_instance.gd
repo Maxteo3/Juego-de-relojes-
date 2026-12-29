@@ -15,6 +15,14 @@ const EDITIONS := ["", "Primera serie", "Edición numerada", "Prototipo"]
 const EDITION_VALUE := [1.0, 1.6, 2.5, 4.0]
 const AUTH_NAMES := ["Original", "Réplica burda", "Réplica buena", "Réplica casi perfecta"]
 
+## Piezas que en otros relojes (o en partidas anteriores) venían dentro de otra, y de cuál.
+const INSIDE_OF := {&"hour_hand": &"hands", &"minute_hand": &"hands", &"second_hand": &"hands",
+	&"center_wheel": &"gears", &"third_wheel": &"gears", &"fourth_wheel": &"gears", &"remontoir": &"gears", &"gears": &"movement",
+	&"mainspring": &"barrel", &"barrel": &"movement", &"stem": &"crown", &"fork": &"escapement", &"escapement": &"movement",
+	&"hairspring": &"balance", &"regulator": &"balance", &"balance": &"movement", &"bridge": &"movement", &"motion": &"movement",
+	&"ring": &"movement", &"rotor": &"movement", &"module": &"movement",
+	&"screw_1": &"bridge", &"screw_2": &"bridge", &"screw_3": &"bridge", &"screw_4": &"bridge", &"screw_5": &"bridge", &"screw_6": &"bridge"}
+
 var uid: String = ""
 var model: WatchModel
 var parts: Dictionary = {}
@@ -39,6 +47,8 @@ var precision := 0.0
 ## Salió nuevo de tu vitrina (no es de segunda mano).
 var factory := false
 var edition := 0  ## índice en EDITIONS
+## Cuerda que le queda al muelle real (0 a 1).
+var wound := 0.6
 
 
 ## Un movimiento sin ajustar (de segunda mano o recién cambiado).

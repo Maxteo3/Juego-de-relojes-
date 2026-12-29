@@ -12,6 +12,8 @@ signal auth_pressed
 signal rate_pressed
 signal deliver_pressed
 signal demo_pressed
+signal speed_pressed
+signal modes_pressed
 
 var _tool_buttons: Dictionary = {}
 var _part_panel: PanelContainer
@@ -25,6 +27,8 @@ var change_button: Button
 var rate_button: Button
 var deliver_button: Button
 var demo_button: Button
+var speed_button: Button
+var _mechanism: Label
 var _job: Label
 
 
@@ -51,6 +55,7 @@ func _ready() -> void:
 	tv.add_child(HSeparator.new())
 	change_button = _small_button(tv, "Cambiar reloj")
 	change_button.pressed.connect(_on_change_pressed)
+	_small_button(tv, "M  Modos").pressed.connect(func(): modes_pressed.emit())
 	auth_button = _small_button(tv, "Autenticidad")
 	auth_button.pressed.connect(_on_auth_pressed)
 	rate_button = _small_button(tv, "T  Ajustar marcha")
@@ -58,6 +63,9 @@ func _ready() -> void:
 	demo_button = _small_button(tv, "G  Probar función")
 	demo_button.pressed.connect(func(): demo_pressed.emit())
 	demo_button.visible = false
+	speed_button = _small_button(tv, "Z  Tiempo ×1")
+	speed_button.tooltip_text = "Acelera el mecanismo para ver girar las ruedas lentas"
+	speed_button.pressed.connect(func(): speed_pressed.emit())
 	deliver_button = _small_button(tv, "Entregar encargo")
 	deliver_button.modulate = Color(0.6, 1, 0.7)
 	deliver_button.pressed.connect(func(): deliver_pressed.emit())
@@ -82,6 +90,14 @@ func _ready() -> void:
 	_offsets(_summary, -400, -30, 400, -10)
 	_summary.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_summary.add_theme_constant_override("outline_size", 4)
+
+	# El mecanismo: si anda, cómo late el volante y la cuerda que le queda.
+	_mechanism = _label(self, "", 12)
+	_mechanism.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_mechanism.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_offsets(_mechanism, -420, -74, -12, -34)
+	_mechanism.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_mechanism.add_theme_constant_override("outline_size", 4)
 
 	# El encargo: de quién es y lo que falta, en una línea encima del resumen.
 	_job = _label(self, "", 13)
@@ -108,6 +124,25 @@ func toast(text: String, error := false, seconds := 2.5) -> void:
 	_toast.text = text
 	_toast.modulate = Color(1, 0.55, 0.45) if error else Color(1, 0.95, 0.6)
 	_toast_time = seconds
+
+
+func is_toasting() -> bool:
+	return _toast_time > 0.0
+
+
+## Lo que está haciendo el mecanismo del reloj del banco.
+func set_mechanism(train: GearTrain) -> void:
+	speed_button.text = "Z  Tiempo ×%d" % int(train.speed)
+	var line := "Parado: " + train.stopped_by()
+	if train.is_going():
+		line = "Cuarzo: un pulso por segundo" if train.quartz else "Volante %d° · %d golpes" % [roundi(train.amplitude()), train.beats]
+	if not train.quartz:
+		line += "\nCuerda %d h  ·  K: dar cuerda  ·  J/L: poner en hora" % roundi(train.reserve_hours())
+	else:
+		line += "\nJ/L: poner en hora"
+	if _mechanism.text != line:
+		_mechanism.text = line
+	_mechanism.modulate = Color(1, 1, 1, 0.85) if train.is_going() else Color(1, 0.7, 0.55)
 
 
 func _on_change_pressed() -> void:
@@ -146,8 +181,17 @@ func set_job(job: Dictionary, left: Array) -> void:
 	_job.modulate = Color(0.6, 1, 0.7) if left.is_empty() else Color(1, 0.85, 0.55)
 
 
+## Línea del modo que se está jugando (ocupa el lugar del encargo).
+func set_mode(text: String, color := Color(0.75, 0.88, 1.0)) -> void:
+	if _job.text != text:
+		_job.text = text
+	_job.modulate = color
+
+
 func set_summary(w: WatchInstance, _exploded: bool, _flipped: bool) -> void:
 	auth_button.disabled = w == null
+	_mechanism.visible = w != null
+	speed_button.visible = w != null
 	demo_button.visible = w != null and Workbench.function_of(w) != ""
 	if w == null:
 		_summary.text = "Banco vacío"
@@ -180,6 +224,7 @@ func show_part(w: WatchInstance, slot: StringName, hint: String, hint_ok := true
 		state += " · sin inspeccionar"
 	if not c.is_original:
 		state += " · no original"
+	state += " · %s g" % String.num(p.def.weight, 1 if p.def.weight >= 1.0 else 2).replace(".", ",")
 	_label(_part_box, state, 11).modulate = Color(1, 1, 1, 0.7)
 	# Solo lo que hay que arreglar.
 	if c.revealed and c.integrity < 95.0:
@@ -187,7 +232,7 @@ func show_part(w: WatchInstance, slot: StringName, hint: String, hint_ok := true
 	if c.dirt > 5.0:
 		_bar("Suciedad", c.dirt, true)
 	if c.polish < 95.0:
-		_bar("Pulido", c.polish, false)
+		_bar("Pulido" if p.def.allowed_actions.has(&"polish") else "Brillo", c.polish, false)
 	if p.def.allowed_actions.has(&"lubricate") and c.lubrication < 95.0:
 		_bar("Aceite", c.lubrication, false)
 	if c.revealed and c.hidden_defect:

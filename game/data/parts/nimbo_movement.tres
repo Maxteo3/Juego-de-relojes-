@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_yjvni"]
+
+[resource]
+script = ExtResource("1_yjvni")
+id = &"nimbo_movement"
+display_name = "Platina del calibre de cuarzo N-1"
+category = 8
+base_value = 100
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 9.5
+proto_color = Color(0.6688, 0.67759997, 0.704, 1)
+proto_roughness = 0.35

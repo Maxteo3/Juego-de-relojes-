@@ -10,4 +10,5 @@ category = 15
 base_value = 8600
 tool_required = &"screwdriver"
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 3.2
 proto_color = Color(0.7, 0.71, 0.74, 1)

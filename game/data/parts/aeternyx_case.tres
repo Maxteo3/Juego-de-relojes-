@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_0kc6t"]
+
+[resource]
+script = ExtResource("1_0kc6t")
+id = &"aeternyx_case"
+display_name = "Caja"
+base_value = 56100
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 109.71000000000001
+proto_color = Color(0.88, 0.89, 0.93, 1)
+proto_roughness = 0.24

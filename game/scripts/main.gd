@@ -33,6 +33,9 @@ const SellerUIScript = preload("res://scripts/ui/seller_offer_ui.gd")
 const UsedCaseUIScript = preload("res://scripts/ui/used_case_ui.gd")
 const SummaryScript = preload("res://scripts/ui/day_summary.gd")
 const EmployeeScript = preload("res://scripts/world/employee.gd")
+const Visuals = preload("res://scripts/world/visuals.gd")
+const Graphics = preload("res://scripts/core/graphics.gd")
+const GraphicsUI = preload("res://scripts/ui/graphics_ui.gd")
 const WorkbenchScene = preload("res://workshop/workbench.tscn")
 const BENCH_ORIGIN := Vector3(200, 0, 0)  # el banco se monta lejos de la tienda
 
@@ -77,6 +80,8 @@ var seller_ui
 var job_ui
 var used_case_ui
 var summary_ui
+var graphics_ui  ## ajustes de video
+var visuals      ## luz de la hora, clima y efectos
 var ui_layer: CanvasLayer
 var bench
 var carry: WatchCarry  ## el reloj que lleva el jugador en la mano
@@ -98,6 +103,7 @@ var _nav_origin := Vector2.ZERO
 func _ready() -> void:
 	_setup_input()
 	GameState.load_game()
+	Graphics.load_settings()
 	_build_environment()
 	Hood.build(self)
 	shell = ShellScript.build(self, GameState.expansion, GameState.design, GameState.store_name)
@@ -131,6 +137,8 @@ func _ready() -> void:
 	_sync_staff(false)
 	GameState.staff_changed.connect(_sync_staff)
 	GameState.design_changed.connect(_rebuild_shell)
+	visuals.setup(self, visuals.env, visuals.sun, visuals.sky)
+	graphics_ui.changed.connect(visuals.apply)
 	hud.set_clock(OPEN_MINUTE)
 	_update_status()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -185,12 +193,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			for p in _panels():
 				p.close_panel()
 		elif not player.frozen:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+			_open_panel()
+			graphics_ui.open_panel()
 		get_viewport().set_input_as_handled()
 
 
 func _panels() -> Array:
-	return [computer_ui, cash, card, auth, safe_view, seller_ui, job_ui, used_case_ui, price_ui, summary_ui]
+	return [computer_ui, cash, card, auth, safe_view, seller_ui, job_ui, used_case_ui, price_ui, graphics_ui, summary_ui]
 
 
 func _any_panel_open() -> bool:
@@ -221,6 +230,12 @@ func _build_environment() -> void:
 	sun.rotation_degrees = Vector3(-50, 30, 0)
 	sun.light_energy = 0.8
 	add_child(sun)
+	visuals = Visuals.new()
+	visuals.name = "Aspecto"
+	visuals.env = env
+	visuals.sun = sun
+	visuals.sky = sky.sky_material
+	add_child(visuals)
 
 
 ## Pone el modelo realista `id` (largo en X y con el frente a +Z) llenando `fit` y girado
@@ -324,10 +339,12 @@ func _build_ui() -> void:
 	ui_layer.add_child(price_ui)
 	used_case_ui = UsedCaseUIScript.new()
 	ui_layer.add_child(used_case_ui)
+	graphics_ui = GraphicsUI.new()
+	ui_layer.add_child(graphics_ui)
 	summary_ui = SummaryScript.new()
 	ui_layer.add_child(summary_ui)
 	summary_ui.next_day_pressed.connect(_start_next_day)
-	for p in [computer_ui, cash, card, auth, safe_view, seller_ui, job_ui, used_case_ui, price_ui]:
+	for p in [computer_ui, cash, card, auth, safe_view, seller_ui, job_ui, used_case_ui, price_ui, graphics_ui]:
 		p.closed.connect(_on_panel_closed)
 	player.prompt_changed.connect(hud.set_prompt)
 
@@ -525,6 +542,7 @@ func _push_back(wall: float, dz: float) -> void:
 func _rebuild_shell() -> void:
 	shell.queue_free()
 	shell = ShellScript.build(self, GameState.expansion, GameState.design, GameState.store_name)
+	visuals.shell_changed()
 
 
 # ---------- Navegación de los clientes (rejilla A*) ----------

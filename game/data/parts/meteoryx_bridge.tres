@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_xbs4w"]
+
+[resource]
+script = ExtResource("1_xbs4w")
+id = &"meteoryx_bridge"
+display_name = "Puentes"
+category = 11
+base_value = 11600
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 3.4
+proto_color = Color(0.36, 0.39, 0.44, 1)
+proto_roughness = 0.24

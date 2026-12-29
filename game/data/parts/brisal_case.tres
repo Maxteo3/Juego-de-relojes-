@@ -8,5 +8,6 @@ id = &"brisal_case"
 display_name = "Caja"
 base_value = 600
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 38.0
 proto_color = Color(0.8, 0.81, 0.83, 1)
 proto_roughness = 0.25

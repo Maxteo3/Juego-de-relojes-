@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_572iq"]
+
+[resource]
+script = ExtResource("1_572iq")
+id = &"perlisse_bezel"
+display_name = "Bisel"
+category = 4
+base_value = 400
+tool_required = &"bezel_knife"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 6.0
+proto_color = Color(0.94, 0.77, 0.46, 1)
+proto_roughness = 0.15

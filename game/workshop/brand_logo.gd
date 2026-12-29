@@ -25,6 +25,8 @@ static func scaled(family: String, r: float, at := Vector2.ZERO) -> Array:
 
 static func _make(f: String) -> Array:
 	match f:
+		"cal_auto", "cal_manual":  # calibres sin marca: una rueda dentada
+			return _around(10, _p([-0.13, -0.74, -0.09, -1.0, 0.09, -1.0, 0.13, -0.74])) + [_arc(Vector2.ZERO, 0.78, 0.52, 0, 180), _arc(Vector2.ZERO, 0.78, 0.52, 180, 360), _ngon(20, 0.24)]
 		"diver":  # tridente
 			return [_p([-0.1, -1, 0.1, -1, 0.1, 1, -0.1, 1]), _arc(Vector2(0, -0.35), 0.72, 0.54, 0, 180),
 				_p([-0.72, -0.35, -0.72, -0.85, -0.54, -0.6, -0.54, -0.35]), _p([0.54, -0.35, 0.54, -0.6, 0.72, -0.85, 0.72, -0.35])]
@@ -33,6 +35,43 @@ static func _make(f: String) -> Array:
 				_p([-0.5, -0.15, -0.26, -0.15, 0, 0.55, 0.26, -0.15, 0.5, -0.15, 0, 0.95])]
 		"field":  # hélice
 			return _around(3, _p([-0.1, -0.2, -0.2, -0.7, 0.0, -1.0, 0.2, -0.75, 0.1, -0.2])) + [_ngon(12, 0.17)]
+		"tibrel":  # un uno en un disco
+			return _ring(Vector2.ZERO, 1.0, 0.8) + [_p([-0.32, -0.32, 0.05, -0.62, 0.24, -0.62, 0.24, 0.62, -0.02, 0.62, -0.02, -0.26, -0.2, -0.12])]
+		"juncal":  # tres cañas
+			return [-0.42, 0.0, 0.42].map(func(x: float) -> PackedVector2Array: return Transform2D(x * 0.5, Vector2(x, 0.95)) * _leaf(0.0, 1.9 - absf(x) * 0.8, 0.13))
+		"florvena":  # tulipán
+			return [_p([-0.62, -0.75, -0.3, -0.35, 0.0, -0.95, 0.3, -0.35, 0.62, -0.75, 0.55, 0.0, 0.0, 0.32, -0.55, 0.0]), _p([-0.06, 0.38, 0.06, 0.38, 0.06, 1.0, -0.06, 1.0]), _p([0.1, 0.8, 0.55, 0.35, 0.42, 0.75])]
+		"cuprano":  # ancla
+			return [_p([-0.09, -0.5, 0.09, -0.5, 0.09, 0.8, -0.09, 0.8]), _p([-0.5, -0.36, 0.5, -0.36, 0.5, -0.18, -0.5, -0.18]), _arc(Vector2(0, 0.1), 0.86, 0.66, 20, 160)] + _ring(Vector2(0, -0.74), 0.26, 0.13)
+		"argentel":  # luna y hoja
+			return [_arc(Vector2.ZERO, 1.0, 0.8, 40, 320), _leaf(-0.62, 0.62, 0.2)]
+		"krevast":  # cristal de hielo
+			return _around(6, _p([-0.07, -0.16, -0.07, -1.0, 0.07, -1.0, 0.07, -0.16])) + _around(6, _p([-0.07, -0.55, -0.32, -0.86, -0.2, -0.9, 0.0, -0.66, 0.2, -0.9, 0.32, -0.86, 0.07, -0.55]))
+		"volcaris":  # volcán
+			return [_p([-1.0, 0.85, -0.34, -0.2, -0.12, -0.02, 0.1, -0.2, 0.3, -0.05, 0.36, -0.2, 1.0, 0.85]), _p([-0.16, -0.35, -0.24, -0.72, 0.0, -1.0, 0.02, -0.66, 0.2, -0.8, 0.14, -0.35])]
+		"numantis":  # arco de piedra
+			return [_arc(Vector2(0, -0.05), 0.95, 0.62, 180, 360), _p([-0.95, -0.02, -0.62, -0.02, -0.62, 0.9, -0.95, 0.9]), _p([0.62, -0.02, 0.95, -0.02, 0.95, 0.9, 0.62, 0.9]), _p([-0.12, -0.45, 0.12, -0.45, 0.06, 0.4, -0.06, 0.4])]
+		"regalune":  # corona sobre una luna
+			return [_p([-0.8, -0.05, -0.95, -0.85, -0.42, -0.45, 0.0, -1.0, 0.42, -0.45, 0.95, -0.85, 0.8, -0.05]), _arc(Vector2(0, -0.1), 1.0, 0.8, 35, 145)]
+		"thaloren":  # espiral de caracola
+			var shell := PackedVector2Array()
+			for i in 49:
+				shell.append(Vector2.from_angle(TAU * 1.5 * i / 48.0) * lerpf(0.12, 1.0, i / 48.0))
+			for i in 49:
+				shell.append(Vector2.from_angle(TAU * 1.5 * (48 - i) / 48.0) * lerpf(0.0, 0.74, (48 - i) / 48.0))
+			return [shell]
+		"draquelion":  # ojo de dragón
+			return [_arc(Vector2(0, 0.55), 1.15, 0.95, 205, 335), _arc(Vector2(0, -0.55), 1.15, 0.95, 25, 155), _leaf(-0.44, 0.44, 0.15)]
+		"fenixor":  # ave en llamas
+			return [_p([0.0, -1.0, 0.14, -0.4, 0.95, -0.75, 0.6, 0.05, 0.2, 0.25, 0.32, 0.9, 0.0, 0.55, -0.32, 0.9, -0.2, 0.25, -0.6, 0.05, -0.95, -0.75, -0.14, -0.4])]
+		"meteoryx":  # bólido con su estela
+			return [_ngon(10, 0.36, 0.0, Vector2(-0.45, 0.45)), _p([-0.1, 0.35, 0.95, -0.95, -0.35, 0.1]), _p([0.02, 0.62, 0.9, -0.2, 0.0, 0.42]), _p([-0.62, -0.02, 0.2, -0.9, -0.42, -0.0])]
+		"iridelle":  # gota facetada
+			return [_p([0, -1, 0.0, -0.1, -0.62, 0.15]), _p([0.06, -0.95, 0.66, 0.15, 0.06, -0.1]), _p([-0.6, 0.24, -0.04, 0.0, -0.04, 0.95]), _p([0.04, 0.0, 0.6, 0.24, 0.04, 0.95])]
+		"umbrakar":  # el sol tapado
+			return [_ngon(32, 0.56)] + _around(8, _p([-0.12, -0.68, 0.0, -1.0, 0.12, -0.68]))
+		"aeternyx":  # infinito
+			return _ring(Vector2(-0.48, 0), 0.52, 0.3) + _ring(Vector2(0.48, 0), 0.52, 0.3)
 		"kronel":  # K de bloques
 			return [_p([-0.7, -0.85, -0.3, -0.85, -0.3, 0.85, -0.7, 0.85]), _p([-0.18, -0.08, 0.4, -0.85, 0.85, -0.85, 0.2, -0.02]),
 				_p([-0.18, 0.08, 0.2, 0.02, 0.85, 0.85, 0.4, 0.85])]
@@ -102,6 +141,38 @@ static func _make(f: String) -> Array:
 				bell.append(Vector2(0.4, -0.55).lerp(Vector2(0.52, 0.3), t))
 			bell.append(Vector2(0.8, 0.55))
 			return [bell, _ngon(14, 0.17, 0, Vector2(0, 0.78))]
+		"nimbo":  # nube con dos gotas
+			var cloud := _ngon(24, 0.42, 0, Vector2(-0.48, -0.08))
+			for c in [[0.0, -0.4, 0.55], [0.5, -0.1, 0.44]]:
+				cloud = Geometry2D.merge_polygons(cloud, _ngon(24, c[2], 0, Vector2(c[0], c[1])))[0]
+			cloud = Geometry2D.merge_polygons(cloud, _p([-0.5, -0.1, 0.5, -0.1, 0.5, 0.34, -0.5, 0.34]))[0]
+			return [cloud, _p([-0.3, 0.46, -0.1, 0.46, -0.24, 0.94, -0.44, 0.94]), _p([0.24, 0.46, 0.44, 0.46, 0.3, 0.94, 0.1, 0.94])]
+		"bauro":  # dos cuadrados cruzados
+			return [_p([-0.85, -0.85, 0.3, -0.85, 0.3, -0.15, -0.15, -0.15, -0.15, 0.3, -0.85, 0.3]), _p([0, 0, 0.85, 0, 0.85, 0.85, 0, 0.85])]
+		"casteline":  # perla rodeada de doce pétalos
+			return _around(12, _ngon(14, 0.2, 0, Vector2(0, -0.78))) + [_ngon(28, 0.42)]
+		"perlisse":  # piedra tallada, vista de arriba
+			return _around(8, _p([-0.33, -0.94, 0.33, -0.94, 0.19, -0.56, -0.19, -0.56])) + [_ngon(8, 0.48, PI / 8)]
+		"malkor":  # martillo de taller
+			return [_p([-0.92, -0.42, -0.5, -0.86, 0.72, -0.86, 0.72, -0.22, -0.5, -0.22]), _p([0.8, -0.94, 0.98, -0.94, 0.98, -0.14, 0.8, -0.14]), _p([-0.15, -0.12, 0.17, -0.12, 0.22, 0.98, -0.2, 0.98])]
+		"edevane":  # E de tres escalones
+			return [_p([-0.8, -0.85, 0.8, -0.85, 0.6, -0.45, -0.8, -0.45]), _p([-0.8, -0.2, 0.5, -0.2, 0.3, 0.2, -0.8, 0.2]), _p([-0.8, 0.45, 0.8, 0.45, 0.6, 0.85, -0.8, 0.85])]
+		"grivald":  # velero
+			return [_p([-0.08, -1, -0.08, 0.4, -0.8, 0.4]), _p([0.1, -0.7, 0.75, 0.4, 0.1, 0.4]), _p([-0.95, 0.55, 0.95, 0.55, 0.6, 0.95, -0.6, 0.95])]
+		"auremont":  # abanico con su clavo
+			return [206, 238, 270, 302, 334].map(func(a: int) -> PackedVector2Array: return _arc(Vector2(0, 0.42), 1.04, 0.32, a - 13, a + 13)) + [_ngon(16, 0.2, 0, Vector2(0, 0.5))]
+		"zephirel":  # planeta con su anillo, que pasa por delante
+			var turn := Transform2D(-0.38, Vector2.ZERO)
+			var front := PackedVector2Array()
+			for i in 25:
+				var a := deg_to_rad(lerpf(-28.0, 208.0, i / 24.0))
+				front.append(turn * Vector2(cos(a) * 1.0, sin(a) * 0.36))
+			for i in 25:
+				var a := deg_to_rad(lerpf(208.0, -28.0, i / 24.0))
+				front.append(turn * Vector2(cos(a) * 0.8, sin(a) * 0.2))
+			return [front] + Geometry2D.clip_polygons(_ngon(32, 0.56), Geometry2D.offset_polygon(front, 0.08)[0])
+		"zarkeron":  # Z partida
+			return [_p([-0.8, -0.85, 0.85, -0.85, 0.1, -0.05, -0.4, -0.05, 0.05, -0.5, -0.8, -0.5]), _p([0.8, 0.85, -0.85, 0.85, -0.1, 0.05, 0.4, 0.05, -0.05, 0.5, 0.8, 0.5])]
 	return [_p([0, -1, 0.7, 0, 0, 1, -0.7, 0])]
 
 

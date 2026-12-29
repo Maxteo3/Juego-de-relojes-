@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_w7nk7"]
+
+[resource]
+script = ExtResource("1_w7nk7")
+id = &"auremont_rotor"
+display_name = "Rotor con emblema"
+category = 14
+base_value = 1900
+tool_required = &"screwdriver"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 4.2
+proto_color = Color(0.88, 0.6, 0.48, 1)
+proto_roughness = 0.2

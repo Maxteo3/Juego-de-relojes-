@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_t7pyl"]
+
+[resource]
+script = ExtResource("1_t7pyl")
+id = &"meteoryx_crown"
+display_name = "Corona con emblema"
+category = 3
+base_value = 4600
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 0.8
+proto_color = Color(0.42, 0.44, 0.47, 1)
+proto_roughness = 0.2

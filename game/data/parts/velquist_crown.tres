@@ -9,5 +9,6 @@ display_name = "Corona con emblema"
 category = 3
 base_value = 700
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 0.8
 proto_color = Color(0.78, 0.79, 0.81, 1)
 proto_roughness = 0.2

@@ -10,5 +10,6 @@ category = 4
 base_value = 2500
 tool_required = &"bezel_knife"
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 6.0
 proto_color = Color(0.9, 0.7, 0.32, 1)
 proto_roughness = 0.15

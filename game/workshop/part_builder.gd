@@ -19,23 +19,28 @@ const PRINT_WHITE := Color(0.93, 0.93, 0.9)
 ##          gmt (24 h en dos tonos) | cities (hora mundial)
 ##   index: dive | baton | arabic | roman | short          hands: sword | dauphine | breguet | open
 ##   extras: funciones de la esfera (ver Complications)    skip: horas sin índice    face: dibujo de la esfera
+##   shape: caja con forma (cushion | square | flower | octagon; ver _outline)    gems: piedras en el bisel
 ## Los que tienen "calibre" se desarman también por dentro (ver CalibreBuilder).
+const Finishes := preload("res://workshop/finishes.gd")
 const LOOKS := {
-	"diver": {"brand": "NAUTEL", "sub": "AUTOMATIC", "note": "300 m", "bezel": "dive", "index": "dive", "hands": "sword", "strap": "rubber"},
-	"dress": {"brand": "VELLMONT", "sub": "MANUAL", "bezel": "smooth", "index": "baton", "hands": "dauphine", "strap": "leather", "light": true, "trim": Color(0.88, 0.7, 0.34)},
-	"field": {"brand": "MARLOWE", "bezel": "smooth", "index": "arabic", "hands": "sword", "strap": "canvas"},
-	"kronel": {"brand": "KRONEL", "sub": "QUARTZ", "bezel": "smooth", "index": "baton", "hands": "dauphine", "strap": "leather", "light": true, "date": true, "trim": Color(0.45, 0.47, 0.5)},
-	"vantor": {"brand": "VANTOR", "sub": "SPORT", "note": "200 m", "bezel": "dive", "index": "dive", "hands": "sword", "strap": "steel", "date": true},
-	"lumea": {"brand": "LUMEA", "sub": "PARIS", "bezel": "fluted", "index": "baton", "hands": "dauphine", "strap": "leather", "light": true, "trim": Color(0.8, 0.48, 0.4)},
-	"atria": {"brand": "ATRIA", "sub": "CHRONO", "bezel": "tachy", "index": "baton", "hands": "sword", "strap": "steel", "chrono": true, "trim": Color(0.8, 0.81, 0.83)},
-	"solenne": {"brand": "SOLENNE", "sub": "AUTOMATIC", "bezel": "fluted", "index": "roman", "hands": "dauphine", "strap": "leather", "light": true, "trim": Color(0.88, 0.7, 0.34)},
-	"brisal": {"brand": "BRISAL", "sub": "MINI", "bezel": "smooth", "index": "arabic", "hands": "sword", "strap": "canvas", "date": true},
-	"corvane": {"brand": "CORVANE", "sub": "AERO", "note": "100 m", "bezel": "fluted", "index": "arabic", "hands": "sword", "strap": "leather"},
-	"ondara": {"brand": "ONDARA", "sub": "DEEP", "note": "600 m", "bezel": "dive", "index": "dive", "hands": "sword", "strap": "rubber", "date": true},
-	"haldric": {"brand": "HALDRIC", "sub": "REGENT", "bezel": "tachy", "index": "roman", "hands": "dauphine", "strap": "leather", "chrono": true, "trim": Color(0.88, 0.7, 0.34)},
-	"astrelle": {"brand": "ASTRELLE", "sub": "NOIR", "bezel": "fluted", "index": "baton", "hands": "dauphine", "strap": "steel", "trim": Color(0.88, 0.62, 0.5)},
-	"obrion": {"brand": "OBRION", "sub": "GRAND TOURBILLON", "bezel": "fluted", "index": "roman", "hands": "dauphine", "strap": "leather", "light": true, "tourbillon": true, "trim": Color(0.92, 0.74, 0.36)},
-	"mareva": {"brand": "MARÉVA", "sub": "TOURBILLON", "bezel": "smooth", "index": "baton", "hands": "dauphine", "strap": "leather", "tourbillon": true, "trim": Color(0.85, 0.86, 0.9)},
+	"diver": {"brand": "NAUTEL", "sub": "AUTOMATIC", "note": "300 m", "bezel": "dive", "index": "dive", "hands": "sword", "strap": "rubber", "mark": "NT-22", "rubies": 25, "winder": true},
+	"dress": {"brand": "VELLMONT", "sub": "MANUAL", "bezel": "smooth", "index": "baton", "hands": "dauphine", "strap": "leather", "light": true, "trim": Color(0.88, 0.7, 0.34), "mark": "V-75", "rubies": 17},
+	"field": {"brand": "MARLOWE", "bezel": "smooth", "index": "arabic", "hands": "sword", "strap": "canvas", "mark": "M-6", "rubies": 17},
+	# Calibres sueltos de los relojes antiguos: los comparten varias marcas.
+	"cal_auto": {"brand": "AUTOMÁTICO", "bezel": "smooth", "mark": "A-28", "rubies": 25, "winder": true, "trim": Color(0.86, 0.68, 0.34)},
+	"cal_manual": {"brand": "MANUAL", "bezel": "smooth", "mark": "M-17", "rubies": 17},
+	"kronel": {"brand": "KRONEL", "sub": "QUARTZ", "bezel": "smooth", "index": "baton", "hands": "dauphine", "strap": "leather", "light": true, "date": true, "trim": Color(0.45, 0.47, 0.5), "calibre": "K-3", "rubies": 4, "quartz": true},
+	"vantor": {"brand": "VANTOR", "sub": "SPORT", "note": "200 m", "bezel": "dive", "index": "dive", "hands": "sword", "strap": "steel", "date": true, "calibre": "V-21", "rubies": 21},
+	"lumea": {"brand": "LUMEA", "sub": "PARIS", "bezel": "fluted", "index": "baton", "hands": "dauphine", "strap": "leather", "light": true, "trim": Color(0.8, 0.48, 0.4), "calibre": "L-17", "rubies": 17},
+	"atria": {"brand": "ATRIA", "sub": "CHRONO", "bezel": "tachy", "index": "baton", "hands": "sword", "strap": "steel", "chrono": true, "trim": Color(0.8, 0.81, 0.83), "calibre": "AT-50", "rubies": 27},
+	"solenne": {"brand": "SOLENNE", "sub": "AUTOMATIC", "bezel": "fluted", "index": "roman", "hands": "dauphine", "strap": "leather", "light": true, "trim": Color(0.88, 0.7, 0.34), "calibre": "S-31", "rubies": 31},
+	"brisal": {"brand": "BRISAL", "sub": "MINI", "bezel": "smooth", "index": "arabic", "hands": "sword", "strap": "canvas", "date": true, "calibre": "B-2", "rubies": 4, "quartz": true},
+	"corvane": {"brand": "CORVANE", "sub": "AERO", "note": "100 m", "bezel": "fluted", "index": "arabic", "hands": "sword", "strap": "leather", "calibre": "C-26", "rubies": 26},
+	"ondara": {"brand": "ONDARA", "sub": "DEEP", "note": "600 m", "bezel": "dive", "index": "dive", "hands": "sword", "strap": "rubber", "date": true, "calibre": "O-600", "rubies": 28},
+	"haldric": {"brand": "HALDRIC", "sub": "REGENT", "bezel": "tachy", "index": "roman", "hands": "dauphine", "strap": "leather", "chrono": true, "trim": Color(0.88, 0.7, 0.34), "calibre": "H-72", "rubies": 33},
+	"astrelle": {"brand": "ASTRELLE", "sub": "NOIR", "bezel": "fluted", "index": "baton", "hands": "dauphine", "strap": "steel", "trim": Color(0.88, 0.62, 0.5), "calibre": "AS-9", "rubies": 29},
+	"obrion": {"brand": "OBRION", "sub": "GRAND TOURBILLON", "bezel": "fluted", "index": "roman", "hands": "dauphine", "strap": "leather", "light": true, "tourbillon": true, "trim": Color(0.92, 0.74, 0.36), "calibre": "OB-1", "rubies": 27},
+	"mareva": {"brand": "MARÉVA", "sub": "TOURBILLON", "bezel": "smooth", "index": "baton", "hands": "dauphine", "strap": "leather", "tourbillon": true, "trim": Color(0.85, 0.86, 0.9), "calibre": "M-60", "rubies": 23},
 	"telmaro": {"brand": "TELMARO", "bezel": "smooth", "index": "baton", "hands": "dauphine", "strap": "leather", "trim": Color(0.9, 0.78, 0.5), "date": true,
 		"extras": ["reserve"], "skip": [6], "module": "reserve", "calibre": "TM-72", "rubies": 27, "glass_back": true},
 	"norvaltis": {"brand": "NORVALTIS", "sub": "AUTOMATIC", "note": "GMT", "bezel": "gmt", "index": "dive", "hands": "sword", "strap": "steel", "date": true, "accent": Color(0.95, 0.42, 0.08),
@@ -52,6 +57,49 @@ const LOOKS := {
 		"extras": ["perpetual"], "skip": [3, 6, 9], "module": "perpetual", "calibre": "SV-1461", "rubies": 37, "glass_back": true},
 	"orsavel": {"brand": "ORSAVEL", "bezel": "smooth", "index": "baton", "hands": "breguet", "strap": "leather", "trim": Color(0.92, 0.74, 0.38), "tourbillon": true, "open": true,
 		"extras": ["repeater"], "module": "repeater", "calibre": "OR-60", "rubies": 43, "glass_back": true},
+	"nimbo": {"brand": "NIMBO", "sub": "POP", "shape": "cushion", "bezel": "smooth", "index": "arabic", "hands": "sword", "strap": "rubber", "calibre": "N-1", "rubies": 3, "quartz": true},
+	"bauro": {"brand": "BAURO", "sub": "CUADRO", "shape": "square", "bezel": "smooth", "index": "short", "hands": "sword", "strap": "leather", "date": true, "calibre": "BR-4", "rubies": 4, "quartz": true},
+	"casteline": {"brand": "CASTELINE", "sub": "PERLA", "shape": "flower", "bezel": "smooth", "index": "roman", "hands": "breguet", "strap": "leather", "light": true, "face": "pearl", "trim": Color(0.85, 0.86, 0.9), "calibre": "CS-12", "rubies": 17},
+	"perlisse": {"brand": "PERLISSE", "sub": "BRILLO", "bezel": "smooth", "gems": true, "index": "baton", "hands": "dauphine", "strap": "steel", "trim": Color(0.94, 0.77, 0.46), "calibre": "PR-19", "rubies": 24},
+	"malkor": {"brand": "MALKOR", "sub": "AUTOMATIC", "note": "150 m", "shape": "octagon", "bezel": "smooth", "index": "baton", "hands": "sword", "strap": "steel", "face": "tapiz", "date": true, "calibre": "MK-8", "rubies": 26},
+	"edevane": {"brand": "EDEVANE", "shape": "cushion", "bezel": "smooth", "index": "short", "hands": "dauphine", "strap": "leather", "trim": Color(0.86, 0.87, 0.9), "face": "guilloche",
+		"extras": ["jump"], "module": "jump", "calibre": "ED-12", "rubies": 29, "glass_back": true},
+	"grivald": {"brand": "GRIVALD", "bezel": "dive", "index": "dive", "hands": "sword", "strap": "rubber", "light": true, "trim": Color(0.8, 0.81, 0.83), "accent": Color(0.86, 0.14, 0.1),
+		"extras": ["regatta"], "skip": [11, 0, 1], "module": "regatta", "calibre": "GV-10", "rubies": 30, "glass_back": true},
+	"auremont": {"brand": "AUREMONT", "bezel": "fluted", "index": "baton", "hands": "breguet", "strap": "leather", "trim": Color(0.93, 0.68, 0.55), "face": "sun",
+		"extras": ["retro"], "skip": [5, 6, 7], "module": "retro", "calibre": "AU-31", "rubies": 34, "glass_back": true},
+	"zephirel": {"brand": "ZEPHIREL", "bezel": "smooth", "index": "short", "hands": "breguet", "strap": "leather", "trim": Color(0.88, 0.89, 0.92), "face": "plain",
+		"extras": ["orbit"], "module": "orbit", "calibre": "ZP-8", "rubies": 39, "glass_back": true},
+	"zarkeron": {"brand": "ZARKERON", "shape": "octagon", "bezel": "smooth", "index": "baton", "hands": "dauphine", "strap": "leather", "trim": Color(0.93, 0.68, 0.55), "face": "tapiz", "tourbillon": true,
+		"extras": ["twin"], "module": "twin", "calibre": "ZK-2", "rubies": 45, "glass_back": true},
+	"tibrel": {"brand": "TIBREL", "sub": "UNO", "bezel": "smooth", "index": "arabic", "hands": "sword", "strap": "rubber", "light": true, "calibre": "TB-1", "rubies": 4, "quartz": true},
+	"juncal": {"brand": "JUNCAL", "sub": "ECO", "shape": "cushion", "bezel": "smooth", "index": "short", "hands": "sword", "strap": "canvas", "light": true, "face": "cane", "calibre": "JC-5", "rubies": 17},
+	"florvena": {"brand": "FLORVENA", "sub": "BRISA", "shape": "flower", "bezel": "smooth", "index": "baton", "hands": "breguet", "strap": "leather", "light": true, "face": "petals", "trim": Color(0.86, 0.87, 0.92), "calibre": "FV-18", "rubies": 18},
+	"cuprano": {"brand": "CUPRANO", "sub": "AUTOMATIC", "note": "200 m", "bezel": "dive", "index": "dive", "hands": "sword", "strap": "leather", "date": true, "trim": Color(0.8, 0.52, 0.28), "finish": "bronze", "calibre": "CU-29", "rubies": 24},
+	"argentel": {"brand": "ARGENTEL", "bezel": "fluted", "index": "roman", "hands": "breguet", "strap": "leather", "light": true, "trim": Color(0.93, 0.93, 0.92), "face": "guilloche", "finish": "silver",
+		"extras": ["reserve"], "skip": [6], "module": "reserve", "calibre": "AG-92", "rubies": 28, "glass_back": true},
+	"krevast": {"brand": "KREVAST", "sub": "POLAR", "note": "100 m", "bezel": "gmt", "index": "dive", "hands": "sword", "strap": "rubber", "light": true, "accent": Color(0.1, 0.5, 0.85), "face": "ice",
+		"extras": ["gmt"], "module": "gmt", "calibre": "KV-90", "rubies": 27, "glass_back": true},
+	"volcaris": {"brand": "VOLCARIS", "shape": "cushion", "bezel": "smooth", "index": "baton", "hands": "open", "strap": "rubber", "trim": Color(0.62, 0.3, 0.16), "accent": Color(1.0, 0.36, 0.06), "finish": "lava",
+		"open": true, "extras": ["open"], "calibre": "VL-7", "rubies": 28, "glass_back": true},
+	"numantis": {"brand": "NUMANTIS", "bezel": "smooth", "index": "short", "hands": "breguet", "strap": "leather", "light": true, "trim": Color(0.8, 0.66, 0.4), "face": "guilloche",
+		"extras": ["regulator"], "skip": [0, 6], "module": "regulator", "calibre": "NU-3", "rubies": 27, "glass_back": true},
+	"regalune": {"brand": "REGALUNE", "bezel": "fluted", "index": "baton", "hands": "breguet", "strap": "leather", "trim": Color(0.92, 0.74, 0.36), "face": "plain", "finish": "crown",
+		"extras": ["stars", "sun"], "skip": [6], "module": "sun", "calibre": "RG-12", "rubies": 41, "glass_back": true},
+	"thaloren": {"brand": "THALOREN", "sub": "ABISMO", "note": "1000 m", "bezel": "dive", "index": "dive", "hands": "sword", "strap": "rubber", "trim": Color(0.62, 0.75, 0.78), "accent": Color(0.1, 0.75, 0.85), "face": "abyss",
+		"extras": ["tide"], "skip": [6], "module": "tide", "calibre": "TH-1000", "rubies": 38, "glass_back": true},
+	"draquelion": {"brand": "DRAQUELION", "shape": "octagon", "bezel": "smooth", "index": "short", "hands": "dauphine", "strap": "leather", "trim": Color(0.92, 0.74, 0.36), "face": "scales", "finish": "scales",
+		"extras": ["automaton"], "skip": [5, 6, 7], "module": "automaton", "calibre": "DQ-10", "rubies": 49, "glass_back": true},
+	"fenixor": {"brand": "FENIXOR", "bezel": "fluted", "index": "baton", "hands": "dauphine", "strap": "leather", "trim": Color(0.96, 0.7, 0.36), "face": "ember", "finish": "ember",
+		"extras": ["carousel"], "skip": [6], "module": "carousel", "calibre": "FX-60", "rubies": 48, "glass_back": true},
+	"meteoryx": {"brand": "METEORYX", "shape": "octagon", "bezel": "smooth", "index": "short", "hands": "dauphine", "strap": "rubber", "trim": Color(0.88, 0.9, 0.94), "face": "meteorite", "finish": "meteorite",
+		"extras": ["sky"], "skip": [6], "module": "sky", "calibre": "MX-23", "rubies": 53, "glass_back": true},
+	"iridelle": {"brand": "IRIDELLE", "shape": "flower", "bezel": "smooth", "gems": true, "index": "baton", "hands": "breguet", "strap": "leather", "light": true, "trim": Color(0.9, 0.91, 0.94), "face": "opal", "finish": "opal",
+		"extras": ["equation"], "skip": [6], "module": "equation", "calibre": "IR-16", "rubies": 52, "glass_back": true},
+	"umbrakar": {"brand": "UMBRAKAR", "bezel": "smooth", "index": "short", "hands": "dauphine", "strap": "leather", "trim": Color(0.98, 0.74, 0.26), "face": "eclipse", "finish": "void",
+		"extras": ["eclipse"], "skip": [6], "module": "eclipse", "calibre": "UK-0", "rubies": 61, "glass_back": true},
+	"aeternyx": {"brand": "AETERNYX", "bezel": "fluted", "index": "baton", "hands": "breguet", "strap": "leather", "trim": Color(0.86, 0.8, 0.98), "tourbillon": true, "face": "infinity", "finish": "infinity",
+		"extras": ["perpetual", "repeater", "secular"], "skip": [3, 6, 9], "module": "secular", "calibre": "AX-400", "rubies": 77, "glass_back": true},
 }
 
 ## Correa cerrada alrededor de un cojín (relojes expuestos) en vez de extendida (taller).
@@ -91,6 +139,7 @@ static func build(part: PartInstance, slot: SlotDef) -> PartNode:
 	var n := PartNode.new()
 	n.slot = slot.slot
 	n.name = "Part_" + String(slot.slot)
+	n.weight = part.def.weight
 	if part.def.mesh_scene:
 		n.add_child(part.def.mesh_scene.instantiate())
 		return n
@@ -110,13 +159,15 @@ static func build(part: PartInstance, slot: SlotDef) -> PartNode:
 			_crystal(n, part)
 		PartDef.Category.HANDS:
 			_hands(n, part, style)
+		PartDef.Category.HOUR_HAND, PartDef.Category.MINUTE_HAND, PartDef.Category.SECOND_HAND:
+			_one_hand(n, part, style, part.def.category - PartDef.Category.HOUR_HAND)
 		PartDef.Category.DIAL:
 			_dial(n, part, style)
 		_:
 			if LOOKS[style].has("calibre"):
 				CalibreBuilder.build(n, part, LOOKS[style], style)
 			else:
-				_movement(n, part)
+				_movement(n, part, style)
 	_apply_real_model(n, part)
 	return n
 
@@ -153,10 +204,11 @@ static func _apply_real_model(n: PartNode, part: PartInstance) -> void:
 
 static func _case(n: PartNode, part: PartInstance, style: String) -> void:
 	var look: Dictionary = LOOKS[style]
+	var shape: String = look.get("shape", "")
 	var st := _st()
 	# Carrura torneada: flanco cepillado algo abombado, con chaflanes pulidos arriba y abajo.
-	_lathe(st, _v2([0.0168, -0.005, 0.0183, -0.005, 0.0194, -0.0043, 0.0200, -0.0034, 0.0203, -0.0018,
-		0.0204, 0.0, 0.0203, 0.0018, 0.0201, 0.0034, 0.0196, 0.0044, 0.0188, 0.005, 0.0168, 0.005, 0.0168, -0.005]), 96)
+	_turned(st, shape, _v2([0.0168, -0.005, 0.0183, -0.005, 0.0194, -0.0043, 0.0200, -0.0034, 0.0203, -0.0018,
+		0.0204, 0.0, 0.0203, 0.0018, 0.0201, 0.0034, 0.0196, 0.0044, 0.0188, 0.005, 0.0168, 0.005, 0.0168, -0.005]))
 	# Asas: nacen del flanco y caen curvadas hacia la muñeca, con el canto exterior biselado.
 	var lug := PackedVector2Array()
 	for p in _bezier(Vector2(0.0040, 0.0150), Vector2(0.0036, 0.0222), Vector2(-0.0030, 0.0254), 9):
@@ -180,11 +232,12 @@ static func _case(n: PartNode, part: PartInstance, style: String) -> void:
 			_bevel(st, g, 0.0028, 0.0008, Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, -1, 0), Vector3(0, 0, 1)), Vector3(0, 0.0001, 0)))
 	var steel := material_for(part.def, part.condition)
 	_grain(steel, "brushed", 260.0, 0.25)
-	n.add_mesh(st.commit(), steel)
+	var finish: String = look.get("finish", "")
+	n.add_mesh(Finishes.dress(st, steel, finish), steel)
 	# Filo pulido entre la carrura y las asas, y pasadores de la correa.
 	var shine := _st()
-	_lathe(shine, _v2([0.0196, 0.0044, 0.0199, 0.0043, 0.0193, 0.0051, 0.0188, 0.0051]), 96)
-	n.add_mesh(shine.commit(), material_for(part.def, part.condition, null, 1.0, 0.08))
+	_turned(shine, shape, _v2([0.0196, 0.0044, 0.0199, 0.0043, 0.0193, 0.0051, 0.0188, 0.0051]))
+	n.add_mesh(shine.commit(), material_for(part.def, part.condition, look["trim"] if finish in ["void", "lava", "scales", "ember", "infinity"] else null, 1.0, 0.08))
 	var bars := _st()
 	for sz in [-1.0, 1.0]:
 		_cyl(bars, 0.0006, 0.0202, _xf(Vector3(0, -0.0024, 0.0226 * sz), Vector3(0, 0, PI / 2)), 12)
@@ -209,7 +262,11 @@ static func _case(n: PartNode, part: PartInstance, style: String) -> void:
 
 static func _bezel(n: PartNode, part: PartInstance, style: String) -> void:
 	var kind: String = LOOKS[style]["bezel"]
-	n.add_ring_collider(0.0168, 0.0212, 0.0035)
+	var shape: String = LOOKS[style].get("shape", "")
+	n.add_ring_collider(0.0168, {"square": 0.0245, "cushion": 0.0225, "octagon": 0.0220}.get(shape, 0.0212), 0.0035)
+	if shape != "" or LOOKS[style].get("gems", false):
+		_shaped_bezel(n, part, shape)
+		return
 	if AiPart.has("bisel_" + style):  # grabado, de Triverse
 		var ai := "bisel_" + style
 		n.add_mesh(AiPart.ring(ai, 0.0179, 0.0211, -0.0012, 0.0031), AiPart.material(ai, part, 0.2))
@@ -219,6 +276,7 @@ static func _bezel(n: PartNode, part: PartInstance, style: String) -> void:
 		_lathe(clean, _v2([0.0200, -0.0012, 0.0211, -0.0012, 0.0214, -0.0009, 0.0214, 0.0002, 0.0212, 0.0006, 0.0204, 0.0008]), 96)
 		n.add_mesh(clean.commit(), material_for(part.def, part.condition, null, 1.0, 0.12))
 		return
+	var look_finish: String = LOOKS[style].get("finish", "")
 	if kind == "smooth" or kind == "fluted":
 		var sm := _st()
 		if kind == "smooth":
@@ -229,7 +287,7 @@ static func _bezel(n: PartNode, part: PartInstance, style: String) -> void:
 			_lathe(sm, _v2([0.0170, -0.0012, 0.0205, -0.0012, 0.0207, -0.0006, 0.0204, 0.0001,
 				0.0181, 0.0015, 0.0176, 0.0019, 0.0172, 0.0018, 0.0170, 0.0013, 0.0170, -0.0012]), 96)
 			# Estriado: un anillo de dientes en V que atrapan la luz.
-			var teeth := 84
+			var teeth := 84 if look_finish != "crown" else 0
 			for i in teeth:
 				var a := TAU * i / teeth
 				var da := PI / teeth
@@ -241,9 +299,12 @@ static func _bezel(n: PartNode, part: PartInstance, style: String) -> void:
 				var im := Vector3(cos(a) * 0.0181, 0.0019, sin(a) * 0.0181)
 				_quad(sm, o0, om, im, i0)
 				_quad(sm, om, o1, i1, im)
-		n.add_mesh(sm.commit(), material_for(part.def, part.condition, null, -1.0, minf(part.def.proto_roughness, 0.16) if style != "field" else -1.0))
+		if look_finish == "crown":
+			_crown_points(n, part)
+		var metal := material_for(part.def, part.condition, null, -1.0, minf(part.def.proto_roughness, 0.16) if style != "field" else -1.0)
+		n.add_mesh(Finishes.dress(sm, metal, look_finish), metal)
 		return
-	var steel := material_for(part.def, part.condition, STEEL, 1.0, 0.16)
+	var steel := material_for(part.def, part.condition, STEEL if look_finish != "bronze" else LOOKS[style]["trim"], 1.0, 0.16)
 	var ring := _st()
 	_lathe(ring, _v2([0.0170, -0.0012, 0.0208, -0.0012, 0.0211, -0.0009, 0.0211, 0.0009, 0.0208, 0.0014, 0.0204, 0.0017,
 		0.0201, 0.0017, 0.0201, 0.0010, 0.0170, 0.0010, 0.0170, -0.0012]), 96)
@@ -253,7 +314,7 @@ static func _bezel(n: PartNode, part: PartInstance, style: String) -> void:
 			var a := TAU * i / 90.0
 			_bevel(ring, _v2([-0.00042, -0.0009, 0.00042, -0.0009, 0.00042, 0.0008, -0.00042, 0.0008]), 0.0007, 0.0003,
 				Transform3D(Basis(Vector3(-sin(a), 0, cos(a)), Vector3(cos(a), 0, sin(a)), Vector3(0, 1, 0)), Vector3(cos(a) * 0.0208, 0, sin(a) * 0.0208)))
-	n.add_mesh(ring.commit(), steel)
+	n.add_mesh(Finishes.dress(ring, steel, look_finish), steel)
 	# Inserto de color (cerámica brillante) con la escala.
 	var ins := _st()
 	_lathe(ins, _v2([0.0172, 0.0010, 0.0201, 0.0010, 0.0201, 0.00155, 0.0187, 0.00155, 0.0174, 0.00125, 0.0172, 0.0010]), 96)
@@ -344,13 +405,15 @@ static func _crown(n: PartNode, part: PartInstance, style: String) -> void:
 		_bevel(st, _v2([-hw, -0.0011, hw, -0.0011, hw, 0.0014, -hw, 0.0014]), 0.0005 * k, 0.0002, axis * Transform3D(
 			Basis(Vector3(-sin(a), 0, cos(a)), Vector3(cos(a), 0, sin(a)), Vector3(0, 1, 0)), Vector3(cos(a), 0, sin(a)) * 0.0025 * k))
 	_cyl(st, 0.0011, 0.0016, axis * _xf(Vector3(0, -0.0022, 0)), 20)  # tubo
-	_cyl(st, 0.0005, 0.004, axis * _xf(Vector3(0, -0.0045, 0)), 12)  # tija
-	n.add_mesh(st.commit(), material_for(part.def, part.condition, null, -1.0, minf(part.def.proto_roughness, 0.2)))
-	if style in ["lumea", "solenne", "mareva"]:
+	if not look.has("calibre"):
+		_cyl(st, 0.0005, 0.004, axis * _xf(Vector3(0, -0.0045, 0)), 12)  # tija (en los demás es una pieza aparte)
+	var metal := material_for(part.def, part.condition, null, -1.0, minf(part.def.proto_roughness, 0.2))
+	n.add_mesh(Finishes.dress(st, metal, look.get("finish", "")), metal)
+	if style in ["lumea", "solenne", "mareva", "casteline"]:
 		# Cabujón de zafiro en la punta.
 		var gem := _st()
 		_lathe(gem, _v2([0.0013, 0.0027, 0.0011, 0.0033, 0.0006, 0.0037, 0.0, 0.0038]), 24, axis)
-		n.add_mesh(gem.commit(), material_for(part.def, part.condition, Color(0.08, 0.13, 0.5) if style != "lumea" else Color(0.75, 0.2, 0.35), 0.0, 0.05))
+		n.add_mesh(gem.commit(), material_for(part.def, part.condition, {"lumea": Color(0.75, 0.2, 0.35), "casteline": Color(0.95, 0.92, 0.93)}.get(style, Color(0.08, 0.13, 0.5)), 0.0, 0.05))
 	else:
 		# El emblema de la casa, en relieve.
 		var logo := _st()
@@ -366,8 +429,8 @@ static func _caseback(n: PartNode, part: PartInstance, style: String) -> void:
 		_glass_back(n, part, look, style)
 		return
 	var st := _st()
-	_lathe(st, _v2([0.0, -0.0014, 0.0140, -0.0014, 0.0150, -0.0013, 0.0158, -0.0010, 0.0185, -0.0008, 0.0193, -0.0005,
-		0.0195, 0.0, 0.0195, 0.0007, 0.0, 0.0007]), 80)
+	_turned(st, look.get("shape", ""), _v2([0.0, -0.0014, 0.0140, -0.0014, 0.0150, -0.0013, 0.0158, -0.0010, 0.0185, -0.0008, 0.0193, -0.0005,
+		0.0195, 0.0, 0.0195, 0.0007, 0.0, 0.0007]))
 	var mat := material_for(part.def, part.condition)
 	_grain(mat, "brushed", 200.0, 0.2)
 	n.add_mesh(st.commit(), mat)
@@ -391,8 +454,9 @@ static func _caseback(n: PartNode, part: PartInstance, style: String) -> void:
 		_bevel(logo, p, 0.00016, 0.00006, Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, -1, 0), Vector3(0, 0, 1)), Vector3(0, -0.0014, -0.0020)))
 	n.add_mesh(logo.commit(), material_for(part.def, part.condition, look.get("trim", STEEL), 1.0, 0.1))
 	# Texto grabado en círculo, entre los dos aros.
-	var info := "ACERO INOXIDABLE · 300 m · Nº 4%05d · " % (hash(part.def.id) % 100000) if look["bezel"] == "dive" \
-		else "ACERO INOXIDABLE · Nº 4%05d · HECHO A MANO · " % (hash(part.def.id) % 100000)
+	var stuff := "BRONCE MACIZO" if look.get("finish", "") == "bronze" else "ACERO INOXIDABLE"
+	var info := "%s · %s · Nº 4%05d · " % [stuff, look.get("note", "300 m"), hash(part.def.id) % 100000] if look["bezel"] == "dive" \
+		else "%s · Nº 4%05d · HECHO A MANO · " % [stuff, hash(part.def.id) % 100000]
 	for i in info.length():
 		if info[i] == " ":
 			continue
@@ -407,11 +471,18 @@ static func _caseback(n: PartNode, part: PartInstance, style: String) -> void:
 ## Fondo de cristal: se ve el movimiento, y en el aro van la marca y la función.
 static func _glass_back(n: PartNode, part: PartInstance, look: Dictionary, style: String) -> void:
 	var ring := _st()
-	_lathe(ring, _v2([0.0175, -0.00130, 0.0175, -0.0014, 0.0178, -0.0014, 0.0186, -0.0008, 0.0193, -0.0005,
-		0.0195, 0.0, 0.0195, 0.0007, 0.0150, 0.0007, 0.0150, -0.0012]), 80)
+	_turned(ring, look.get("shape", ""), _v2([0.0175, -0.00130, 0.0175, -0.0014, 0.0178, -0.0014, 0.0186, -0.0008, 0.0193, -0.0005,
+		0.0195, 0.0, 0.0195, 0.0007, 0.0150, 0.0007, 0.0150, -0.0012]))
 	var mat := material_for(part.def, part.condition)
 	_grain(mat, "brushed", 200.0, 0.2)
-	n.add_mesh(ring.commit(), mat)
+	n.add_mesh(Finishes.dress(ring, mat, look.get("finish", "")), mat)
+	if look.get("finish", "") == "silver":  # contraste de platero: la ley y una luna, en un óvalo
+		var stamp := _st()
+		for x: float in [-0.00095, 0.00095]:
+			_lathe(stamp, _v2([0.00078, 0.0, 0.00078, 0.00010, 0.00066, 0.00010, 0.00066, 0.0]), 20, _down_at(Vector3(x, -0.00138, 0.0181)))
+		n.add_mesh(stamp.commit(), material_for(part.def, part.condition, DARK_STEEL, 0.6, 0.5))
+		_label(n, "925", Vector3(0.00095, -0.00142, 0.0181), _down_basis(), 0.0006, Color(0.12, 0.12, 0.14), true)
+		_label(n, "AG", Vector3(-0.00095, -0.00142, 0.0181), _down_basis(), 0.0006, Color(0.12, 0.12, 0.14), true)
 	# Canal de esmalte oscuro: las letras claras se leen igual en acero, en oro o en negro.
 	var band := _st()
 	_lathe(band, _v2([0.0150, -0.00132, 0.0176, -0.00132]), 80)
@@ -439,6 +510,9 @@ static func _dial(n: PartNode, part: PartInstance, style: String) -> void:
 	var light_dial: bool = look.get("light", false)
 	var trim: Color = look.get("trim", STEEL)
 	var open: bool = look.get("open", false)
+	var extras: Array = look.get("extras", [])
+	var holes := Complications.windows(extras)
+	var pieces := _pierced(0.0168, holes) if not holes.is_empty() else []
 	var st := _st()
 	if open:
 		# Esqueleto: solo el aro de las horas y un puente arriba para la marca.
@@ -447,14 +521,20 @@ static func _dial(n: PartNode, part: PartInstance, style: String) -> void:
 		for i in 17:
 			plaque.append(Vector2.from_angle(deg_to_rad(lerpf(-151.0, -29.0, i / 16.0))) * 0.0121)
 		_bevel(st, plaque, 0.0004, 0.00015, _xf(Vector3(0, top - 0.0004, 0)))
-	else:
+	elif holes.is_empty():
 		_cyl(st, 0.0168, 0.0005, _xf(Vector3(0, -0.00005, 0)), 72)
+	for p: PackedVector2Array in pieces:  # con ventanas de verdad: detrás gira un disco
+		_extrude(st, p, 0.00058, _xf(Vector3(0, -0.0003, 0)))
 	n.add_mesh(st.commit(), material_for(part.def, part.condition, null, 0.35 if open else 0.0, 0.5))
 	# Cara de la esfera con acabado de rayos de sol (mate en el aviador).
-	var face := _disc(0.0168, top, 72)
-	var fm := material_for(part.def, part.condition, null, 0.0 if style in ["field", "dress"] else 0.35, 0.55 if style == "field" else 0.32)
-	if style != "field" and look.get("face", "sun") != "plain":
-		fm.albedo_texture = _texture(look.get("face", "sun"))
+	var paint: String = look.get("face", "sun")
+	var pearl: bool = paint in ["pearl", "opal"]
+	var face: ArrayMesh = _disc(0.0168, top, 72) if pieces.is_empty() else _face_of(pieces, 0.0168, top)
+	if pearl:
+		face = _wavy_disc(0.0168, top)
+	var fm := material_for(part.def, part.condition, Color.WHITE if paint in Finishes.WHITE else null, 0.0 if style in ["field", "dress"] else 0.35, 0.55 if style == "field" else (0.2 if pearl else 0.32))
+	if style != "field" and paint != "plain":
+		fm.albedo_texture = Finishes.texture(paint) if paint in Finishes.FACES else _texture(paint)
 	if not open:
 		n.add_mesh(face, fm)
 	# Realce: el anillo inclinado que baja del cristal a la esfera.
@@ -478,6 +558,8 @@ static func _dial(n: PartNode, part: PartInstance, style: String) -> void:
 		skip.append_array([3, 6, 9])
 	if look.get("tourbillon", false):
 		skip.append(6)
+	if extras.has("twin") or extras.has("secular"):
+		skip.append(0)
 	match look["index"]:
 		"dive":
 			_diver_indices(n, part, top, skip)
@@ -507,6 +589,8 @@ static func _dial(n: PartNode, part: PartInstance, style: String) -> void:
 		"short":
 			var idx := _st()
 			for i in 12:
+				if skip.has(i):
+					continue
 				var hw := 0.0005 if i % 3 == 0 else 0.00035
 				_bevel(idx, _v2([-hw, -0.0157, hw, -0.0157, hw, -0.0142, -hw, -0.0142]), 0.0004, 0.0002, Transform3D(Basis(Vector3.UP, -TAU * i / 12.0), Vector3(0, top, 0)))
 			n.add_mesh(idx.commit(), material_for(part.def, part.condition, trim, 1.0, 0.12))
@@ -514,7 +598,7 @@ static func _dial(n: PartNode, part: PartInstance, style: String) -> void:
 			for h in range(1, 13):
 				var a := TAU * h / 12.0
 				var big := h % 3 == 0
-				_label(n, str(h), _polar(0.0122 if not big else 0.0118, a, top + 0.00004), _flat_basis(0.0), 0.0031 if big else 0.0025, Color(0.93, 0.9, 0.78), true)
+				_label(n, str(h), _polar(0.0122 if not big else 0.0118, a, top + 0.00004), _flat_basis(0.0), 0.0031 if big else 0.0025, print_col if light_dial else Color(0.93, 0.9, 0.78), true)
 			# Triángulo y puntos luminiscentes junto al minutero.
 			var lum := _st()
 			for h in 12:
@@ -529,26 +613,49 @@ static func _dial(n: PartNode, part: PartInstance, style: String) -> void:
 		_box(pl, Vector3(0.0033, 0.0001, 0.0025), _xf(Vector3(0.0126, top + 0.0003, 0)))
 		n.add_mesh(pl.commit(), material_for(part.def, part.condition, Color(0.95, 0.95, 0.93), 0.0, 0.5))
 		_label(n, "22", Vector3(0.0126, top + 0.00037, 0), _flat_basis(0.0), 0.0019, Color(0.05, 0.05, 0.06), true)
+		WatchHands.show_date(n.get_child(-1), "dia")
 	if look.get("chrono", false):
 		_subdials(n, part, top, trim, look)
 	if look.get("tourbillon", false):
-		_tourbillon(n, part, top)
+		_tourbillon(n, part, top, look, -1.0 if extras.has("secular") else 1.0)  # abajo está la luna
 	# Marca: emblema aplicado y textos.
 	var serif: bool = look["index"] in ["roman"] or style in ["dress", "lumea", "mareva"]
 	var by := -0.0070 if look["index"] != "roman" else -0.0062
-	_label(n, look["brand"], Vector3(0, top + 0.00004, by), _flat_basis(0.0), 0.0016 if look["index"] != "arabic" else 0.0012, print_col, true, serif)
+	var logo_at := Vector2(0, by - (0.0019 if look["index"] == "arabic" else 0.0021))
+	if extras.has("jump"):  # arriba está la ventana de la hora
+		by = 0.0082
+		logo_at = Vector2(0, 0.0058)
+	elif extras.has("orbit"):  # el centro es del sistema solar: la marca va en arco, por fuera
+		logo_at = Vector2(0, 0.0123)
+	elif extras.has("twin"):  # entre los dos tourbillons
+		logo_at = Vector2(-0.0076, 0)
+	elif extras.has("regulator"):  # entre las dos subesferas
+		logo_at = Vector2(-0.0086, 0)
+	elif extras.has("secular"):  # la marca va sobre el tourbillon
+		by = -0.0144
+		logo_at = Vector2(0, 0.0020)
+	if extras.has("orbit"):
+		var name: String = look["brand"]
+		for i in name.length():
+			var a := (i - (name.length() - 1) / 2.0) * 0.155
+			_label(n, name[i], _polar(0.0122, a, top + 0.00004), _flat_basis(a), 0.0016, print_col, true)
+	elif extras.has("twin") or extras.has("regulator"):
+		_label(n, look["brand"], Vector3(0.0072 if extras.has("twin") else 0.0086, top + 0.00004, 0), _flat_basis(0.0), 0.0010, print_col, true)
+	else:
+		_label(n, look["brand"], Vector3(0, top + 0.00004, by), _flat_basis(0.0), 0.0009 if extras.has("secular") else (0.0016 if look["index"] != "arabic" else 0.0012), print_col, true, serif)
 	var logo := _st()
 	var lr: float = {"roman": 0.0010, "arabic": 0.0010}.get(look["index"], 0.0012)
-	if look.get("extras", []).has("flyback"):
+	if extras.has("flyback") or extras.has("secular"):
 		lr = 0.0009
-	for p in BrandLogo.scaled(style, lr, Vector2(0, by - (0.0019 if look["index"] == "arabic" else 0.0021))):
+	var low := extras.has("tide")  # con algo a las 6, los textos chicos suben
+	for p in BrandLogo.scaled(style, lr, logo_at):
 		_bevel(logo, p, 0.0002, 0.00005, _xf(Vector3(0, top, 0)))
 	n.add_mesh(logo.commit(), material_for(part.def, part.condition, trim, 1.0, 0.12))
 	Complications.dial(n, part, look, top, trim, print_col)
 	if look.has("sub") and not look.get("tourbillon", false) and not look.get("chrono", false):
-		_label(n, look["sub"], Vector3(0, top + 0.00004, 0.0062), _flat_basis(0.0), 0.0008, print_col, false)
+		_label(n, look["sub"], Vector3(0, top + 0.00004, -0.0049 if low else 0.0062), _flat_basis(0.0), 0.0008, print_col, false)
 	if look.has("note"):
-		_label(n, look["note"], Vector3(0, top + 0.00004, 0.0077), _flat_basis(0.0), 0.0009, Color(0.88, 0.3, 0.2), false)
+		_label(n, look["note"], Vector3(0, top + 0.00004, -0.0037 if low else 0.0077), _flat_basis(0.0), 0.0009, Color(0.88, 0.3, 0.2), false)
 	n.add_mesh(track.commit(), printed)
 	n.add_cylinder_collider(0.0168, 0.0008)
 
@@ -589,14 +696,17 @@ static func _subdials(n: PartNode, part: PartInstance, top: float, trim: Color, 
 
 
 ## Tourbillon a las 6: abertura con marco, y la jaula con el volante, que da una vuelta por minuto.
-static func _tourbillon(n: PartNode, part: PartInstance, top: float) -> void:
-	var c := Vector3(0, top, 0.0082)
+## `side` -1: el segundo, a las 12, que gira al revés.
+static func _tourbillon(n: PartNode, part: PartInstance, top: float, look: Dictionary, side := 1.0) -> void:
+	var c := Vector3(0, top, 0.0082 * side)
+	var twin: bool = look.get("extras", []).has("twin")
+	var spin: int = 2 if not twin else (WatchHands.CAGE if side > 0.0 else WatchHands.CAGE_BACK)
 	var hole := _st()
 	_cyl(hole, 0.0049, 0.00004, _xf(c + Vector3(0, 0.00002, 0)), 48)
 	n.add_mesh(hole.commit(), material_for(part.def, part.condition, Color(0.03, 0.03, 0.05), 0.6, 0.35))
 	var rim := _st()
 	_rim(rim, _v2([0.0048, 0.0, 0.0048, 0.0003, 0.0050, 0.0004, 0.0054, 0.0003, 0.0056, 0.0]), 64, _xf(c))
-	n.add_mesh(rim.commit(), material_for(part.def, part.condition, GOLD, 1.0, 0.12))
+	n.add_mesh(rim.commit(), material_for(part.def, part.condition, look["trim"] if twin else GOLD, 1.0, 0.12))
 	if style_of(part.def) == "orsavel" and AiPart.has("jaula"):
 		var cage := n.add_mesh(AiPart.disc("jaula", 0.0047, 0.0001, 0.0007), AiPart.material("jaula", part), c)
 		var axis := _st()
@@ -622,7 +732,7 @@ static func _tourbillon(n: PartNode, part: PartInstance, top: float) -> void:
 		var mi := n.add_mesh(e[0].commit(), material_for(part.def, part.condition, e[1], e[2], e[3]), c)
 		if not n.has_meta("agujas"):
 			n.set_meta("agujas", [])
-		n.get_meta("agujas").append([mi, 2, 0.0])
+		n.get_meta("agujas").append([mi, spin, 0.0])
 
 
 ## Índices de buceo: triángulo a las 12, barras a las 3-6-9 y puntos; marco de acero biselado
@@ -647,6 +757,46 @@ static func _diver_indices(n: PartNode, part: PartInstance, top: float, skip: Ar
 	n.add_mesh(lume.commit(), material_for(part.def, part.condition, LUME, 0.0, 0.55))
 
 
+## Qué agujas lleva un estilo: 0 horas, 1 minutos, 2 segundos.
+static func hands_of(look: Dictionary) -> Array[int]:
+	var out: Array[int] = [0, 1, 2]
+	if look.get("extras", []).has("jump"):  # la hora se lee en su ventana
+		out.erase(0)
+	if look.get("tourbillon", false) and look["hands"] in ["dauphine", "breguet", "open"]:  # el segundero es la jaula
+		out.erase(2)
+	return out
+
+
+## Una sola aguja: se dibujan todas y queda la que se pide. La de 24 horas va con la horaria, y la
+## tapita del centro, con la de más arriba.
+static func _one_hand(n: PartNode, part: PartInstance, style: String, which: int) -> void:
+	_hands(n, part, style)
+	# La tapita del centro va con la aguja de más arriba: en el regulador, la de los minutos.
+	var top: int = 1 if LOOKS[style].get("extras", []).has("regulator") else hands_of(LOOKS[style])[-1]
+	var kinds := {}
+	for h in n.get_meta("agujas"):
+		kinds[h[0]] = 0 if h[1] == WatchHands.GMT else h[1]
+	var reach := 0.0
+	n.materials.clear()
+	for c in n.get_children():
+		if c is CollisionShape3D or c is MeshInstance3D and kinds.get(c, top) != which:
+			n.remove_child(c)
+			c.free()
+		elif c is MeshInstance3D and not n.materials.has(c.material_override):
+			n.materials.append(c.material_override)
+	var moving: Array = n.get_meta("agujas").filter(func(h) -> bool: return is_instance_valid(h[0]))
+	for h in moving:
+		if h[1] == which:
+			var box: AABB = (h[0] as MeshInstance3D).mesh.get_aabb()
+			reach = maxf(reach, Vector2(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z))).length())
+	n.set_meta("agujas", moving)
+	n.add_box_collider(Vector3(0.0026, 0.0007, reach + 0.002))
+	n.grip = n.get_child(-1)
+	n.grip_reach = reach
+	n.grip_kind = which
+	n.aim_grip(0.0)
+
+
 static func _hands(n: PartNode, part: PartInstance, style: String) -> void:
 	var look: Dictionary = LOOKS[style]
 	# Cada aguja va en su malla y queda anotada en "agujas" (malla, qué marca, ángulo al que
@@ -666,11 +816,17 @@ static func _hands(n: PartNode, part: PartInstance, style: String) -> void:
 		var mat := material_for(part.def, part.condition, null, maxf(part.def.proto_metallic, 0.8), 0.14)
 		var dh := _st()
 		var lume := _st()
-		if look["hands"] == "dauphine":
+		var regulator: bool = look.get("extras", []).has("regulator")
+		var hour_at := Vector3(0, 0, -0.0082) if regulator else Vector3.ZERO  # cada una gira en su subesfera
+		if regulator:
+			_fancy_hand(dh, lume, "breguet", 0.0040, deg_to_rad(-60), 0.00005)
+			_lathe(dh, _v2([0.0006, 0.00005, 0.0006, 0.0004, 0.0, 0.0005]), 18)
+		elif look["hands"] == "dauphine":
 			_hand_facet(dh, _v2([0.0004, 0.0018, 0.0011, -0.0006, 0.0, -0.0090, -0.0011, -0.0006, -0.0004, 0.0018]), deg_to_rad(-60), 0.00005, 0.00026)
 		else:
 			_fancy_hand(dh, lume, look["hands"], 0.0092, deg_to_rad(-60), 0.00005)
-		moving.append([n.add_mesh(dh.commit(), mat), 0, deg_to_rad(-60)])
+		if not look.get("extras", []).has("jump"):  # la hora saltante se lee en su ventana
+			moving.append([n.add_mesh(dh.commit(), mat, hour_at), 0, deg_to_rad(-60)])
 		var dm := _st()
 		var lume2 := _st()
 		if look["hands"] == "dauphine":
@@ -684,9 +840,14 @@ static func _hands(n: PartNode, part: PartInstance, style: String) -> void:
 			moving.append([n.add_mesh(lume2.commit(), glow), 1, deg_to_rad(60)])
 		if not look.get("tourbillon", false):
 			var ds := _st()
-			_hand_shape(ds, _v2([-0.00012, 0.0034, 0.00012, 0.0034, 0.00007, -0.0150, -0.00007, -0.0150]), PI, 0.0005, 0.00012)
-			_hand_shape(ds, _circle(Vector2(0, 0.0030), 0.00055, 16), PI, 0.0005, 0.00012)
-			moving.append([n.add_mesh(ds.commit(), mat if not look.has("accent") else material_for(part.def, part.condition, look["accent"], 0.2, 0.3)), 2, PI])
+			if regulator:
+				_hand_shape(ds, _v2([-0.00014, 0.0012, 0.00014, 0.0012, 0.00008, -0.0043, -0.00008, -0.0043]), PI, 0.0002, 0.00012)
+				_lathe(ds, _v2([0.0005, 0.0001, 0.0005, 0.0004, 0.0, 0.0005]), 18)
+				moving.append([n.add_mesh(ds.commit(), mat, -hour_at), 2, PI])
+			else:
+				_hand_shape(ds, _v2([-0.00012, 0.0034, 0.00012, 0.0034, 0.00007, -0.0150, -0.00007, -0.0150]), PI, 0.0005, 0.00012)
+				_hand_shape(ds, _circle(Vector2(0, 0.0030), 0.00055, 16), PI, 0.0005, 0.00012)
+				moving.append([n.add_mesh(ds.commit(), mat if not look.has("accent") else material_for(part.def, part.condition, look["accent"], 0.2, 0.3)), 2, PI])
 		var cap := _st()
 		_lathe(cap, _v2([0.0009, 0.0, 0.0009, 0.0006, 0.0007, 0.0008, 0.0, 0.0008]), 24)
 		n.add_mesh(cap.commit(), mat)
@@ -921,91 +1082,8 @@ static func _link(st: SurfaceTool, x: float, hw: float, hz: float, h: float, b: 
 		xf * Vector3(p[3].x, 0, p[3].y), xf.basis * Vector3.DOWN)
 
 
-static func _movement(n: PartNode, part: PartInstance) -> void:
-	var auto := String(part.def.id).contains("auto")
-	var plate := _st()
-	_lathe(plate, _v2([0.0, -0.0021, 0.0156, -0.0021, 0.0161, -0.0018, 0.0163, -0.0014, 0.0163, 0.0021, 0.0, 0.0021]), 80)
-	var pm := material_for(part.def, part.condition)
-	_grain(pm, "perlage", 330.0, 0.5)
-	n.add_mesh(plate.commit(), pm)
-	var yb := -0.0021  # cara de los puentes (mira al fondo)
-	var down := Basis(Vector3(1, 0, 0), Vector3(0, -1, 0), Vector3(0, 0, 1))
-	# Puentes con el canto achaflanado y rayado Ginebra encima.
-	var bridges := _st()
-	var stripes := _st()
-	for poly in [
-			_v2([-0.0150, 0.0015, 0.0135, 0.0015, 0.0128, 0.0070, 0.0086, 0.0112, 0.0040, 0.0138, -0.0060, 0.0135, -0.0102, 0.0112, -0.0128, 0.0075]),
-			_v2([-0.0140, -0.0020, -0.0020, -0.0020, -0.0010, -0.0050, -0.0026, -0.0092, -0.0060, -0.0125, -0.0094, -0.0112, -0.0122, -0.0082])]:
-		_bevel(bridges, poly, 0.0006, 0.00025, Transform3D(down, Vector3(0, yb, 0)))
-		var top: PackedVector2Array = _inset(poly, 0.0004)
-		var x := -0.016
-		while x < 0.016:
-			for q in Geometry2D.intersect_polygons(top, _v2([x, -0.02, x + 0.0008, -0.02, x + 0.0008 + 0.006, 0.02, x + 0.006, 0.02])):
-				_extrude(stripes, q, 0.00003, Transform3D(down, Vector3(0, yb - 0.0006, 0)))
-			x += 0.0016
-	# Ruedas dentadas del tren, asomando entre los puentes.
-	var wheels := _st()
-	for w in [[Vector3(0.0032, yb - 0.0002, -0.0032), 0.0034, 36], [Vector3(-0.0005, yb - 0.0003, 0.0002), 0.0024, 26]]:
-		_gear(wheels, w[0], w[1], w[2])
-	# Volante con su espiral.
-	var bal := Vector3(0.0065, yb - 0.0007, -0.0075)
-	_lathe(wheels, _v2([0.0031, -0.00025, 0.0039, -0.00025, 0.0039, 0.00025, 0.0031, 0.00025, 0.0031, -0.00025]), 48, _xf(bal))
-	for k in 3:
-		_box(wheels, Vector3(0.0062, 0.0002, 0.0004), Transform3D(Basis(Vector3.UP, PI * k / 3.0), bal))
-	for k in 8:  # tornillos de compensación
-		var a := TAU * k / 8.0
-		_cyl(wheels, 0.0003, 0.0005, Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.BACK, PI / 2), bal + Vector3(cos(a), 0, sin(a)) * 0.0040), 10)
-	var spiral := _st()
-	var turns: Array = []
-	for k in 61:
-		var a := TAU * 5.0 * k / 60.0
-		turns.append(bal + Vector3(cos(a), -0.12, sin(a)) * lerpf(0.0006, 0.0024, k / 60.0) * Vector3(1, 0.0, 1) + Vector3(0, -0.0003, 0))
-	_tube(spiral, turns, 0.00005, 4)
-	# Puente del volante (gallo).
-	_bevel(bridges, _v2([0.0052, -0.0076, 0.0078, -0.0076, 0.0086, -0.0128, 0.0068, -0.0140, 0.0044, -0.0128]), 0.0005, 0.0002, Transform3D(down, bal + Vector3(0, -0.0005, 0)))
-	if not auto:
-		# Rueda de trinquete y rueda de corona, con dientes.
-		_gear(wheels, Vector3(-0.0045, yb - 0.0008, 0.0065), 0.0048, 40)
-		_gear(wheels, Vector3(0.0062, yb - 0.0008, 0.0055), 0.0030, 26)
-	var light: Color = part.def.proto_color.lightened(0.18)
-	n.add_mesh(bridges.commit(), material_for(part.def, part.condition, light, 1.0, 0.22))
-	n.add_mesh(stripes.commit(), material_for(part.def, part.condition, light.lightened(0.25), 1.0, 0.4))
-	n.add_mesh(wheels.commit(), material_for(part.def, part.condition, Color(0.86, 0.7, 0.38), 1.0, 0.2))
-	n.add_mesh(spiral.commit(), material_for(part.def, part.condition, Color(0.15, 0.22, 0.5), 1.0, 0.3))
-	if auto:
-		# Rotor: contrapeso grueso en el borde, brazos calados y cojinete.
-		var rotor := _st()
-		var rim := PackedVector2Array()
-		for k in 25:
-			var a := deg_to_rad(-5.0 + 190.0 * k / 24.0)
-			rim.append(Vector2(cos(a), sin(a)) * 0.0152)
-		for k in 25:
-			var a := deg_to_rad(185.0 - 190.0 * k / 24.0)
-			rim.append(Vector2(cos(a), sin(a)) * 0.0112)
-		_bevel(rotor, rim, 0.0009, 0.0002, Transform3D(down, Vector3(0, yb - 0.0008, 0)))
-		for a: float in [20.0, 90.0, 160.0]:
-			var r := deg_to_rad(a)
-			var dir := Vector2(cos(r), sin(r))
-			var sd := Vector2(-dir.y, dir.x)
-			_bevel(rotor, PackedVector2Array([dir * 0.0015 - sd * 0.0013, dir * 0.0116 - sd * 0.0009, dir * 0.0116 + sd * 0.0009, dir * 0.0015 + sd * 0.0013]),
-				0.0005, 0.00015, Transform3D(down, Vector3(0, yb - 0.0009, 0)))
-		_lathe(rotor, _v2([0.0026, -0.0008, 0.0026, -0.0014, 0.0022, -0.0017, 0.0, -0.0017]), 32, _xf(Vector3(0, yb, 0)))
-		n.add_mesh(rotor.commit(), material_for(part.def, part.condition, GOLD, 1.0, 0.16))
-		_label(n, "A-28 · 25 RUBÍES", Vector3(0.0, yb - 0.00174, 0.0132), _down_basis(), 0.0010, Color(0.3, 0.2, 0.06), true)
-	var screws := _st()
-	var slots := _st()
-	for p in [Vector2(-0.012, 0.004), Vector2(0.010, 0.004), Vector2(-0.0062, 0.0118), Vector2(-0.010, -0.006), Vector2(-0.004, -0.004), Vector2(0.0066, -0.0128)]:
-		var y: float = yb - (0.0006 if p.y > -0.0127 else 0.0017)
-		_lathe(screws, _v2([0.0, -0.0003, 0.0006, -0.0003, 0.00075, -0.0002, 0.00075, 0.0]), 18, _xf(Vector3(p.x, y, p.y)))
-		_box(slots, Vector3(0.0013, 0.00004, 0.00022), Transform3D(Basis(Vector3.UP, p.x * 300.0), Vector3(p.x, y - 0.00031, p.y)))
-	n.add_mesh(screws.commit(), material_for(part.def, part.condition, Color(0.1, 0.2, 0.68), 1.0, 0.16))
-	n.add_mesh(slots.commit(), material_for(part.def, part.condition, Color(0.02, 0.02, 0.05), 0.3, 0.6))
-	var jewels := _st()
-	for p in [Vector2(0.0065, -0.0092), Vector2(0.004, 0.009), Vector2(-0.009, 0.0032), Vector2(-0.008, -0.009), Vector2(0.0, 0.0)]:
-		var y: float = yb - (0.0017 if p == Vector2.ZERO and auto else (0.0017 if p.x > 0.006 else 0.0006))
-		_lathe(jewels, _v2([0.0002, -0.0001, 0.0006, -0.00016, 0.0008, 0.0]), 18, _xf(Vector3(p.x, y, p.y)))
-	n.add_mesh(jewels.commit(), material_for(part.def, part.condition, Color(0.78, 0.04, 0.14), 0.0, 0.06))
-	n.add_cylinder_collider(0.0163, 0.0042)
+static func _movement(n: PartNode, part: PartInstance, style: String) -> void:
+	CalibreBuilder.whole(n, part, LOOKS[style], style)
 
 
 # --- Geometría --------------------------------------------------------------
@@ -1054,6 +1132,10 @@ static func _flat_basis(a: float) -> Basis:
 
 
 ## Texto en la cara de abajo (fondo, rotor): se lee bien al dar la vuelta al reloj con R.
+static func _down_at(p: Vector3) -> Transform3D:
+	return Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, -1, 0), Vector3(0, 0, 1)), p)
+
+
 static func _down_basis() -> Basis:
 	return Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
 
@@ -1134,6 +1216,243 @@ static func _lathe(st: SurfaceTool, prof: PackedVector2Array, seg := 48, xf := T
 				_tri(st, v00, v11, v01, n00, n11, n01)
 
 
+## Contorno de una caja con forma: cuánto se aleja del círculo en el ángulo `a`. A las 12, 3, 6 y 9 vale
+## siempre 1: ahí van las asas y la corona, que así encajan en todas.
+static func _outline(shape: String, a: float) -> float:
+	var c := absf(cos(a))
+	var s := absf(sin(a))
+	match shape:
+		"octagon":
+			return 1.0 / cos(wrapf(a, -PI / 8.0, PI / 8.0))
+		"cushion":
+			return pow(pow(c, 3.4) + pow(s, 3.4), -1.0 / 3.4)
+		"square":  # lados rectos y esquinas redondas
+			const K := 0.72
+			if minf(c, s) / maxf(c, s) <= K:
+				return 1.0 / maxf(c, s)
+			return K * (c + s) + sqrt(maxf(0.0, K * K * (c + s) * (c + s) - 2.0 * K * K + (1.0 - K) * (1.0 - K)))
+		"flower":  # doce pétalos
+			return 1.0 + 0.075 * absf(sin(6.0 * a))
+	return 1.0
+
+
+## Lleva un punto torneado al contorno: el centro (cristal, esfera) sigue redondo y la forma aparece hacia el borde.
+static func _to_shape(shape: String, p: Vector3, dome: bool) -> Vector3:
+	var r := Vector2(p.x, p.z).length()
+	var w := clampf((r - 0.0178) / 0.0022, 0.0, 1.0)
+	if w == 0.0:
+		return p
+	var a := atan2(p.z, p.x)
+	var k := 1.0 + (_outline(shape, a) - 1.0) * w
+	var y := p.y
+	if dome and shape == "flower":  # los pétalos son abombados
+		y *= 1.0 - 0.35 * w * (1.0 - absf(sin(6.0 * a)))
+	return Vector3(p.x * k, y, p.z * k)
+
+
+## Pieza torneada y llevada a la forma de la caja. Las normales se rehacen con la deformación, triángulo
+## por triángulo: las curvas quedan lisas y las aristas (las del octógono), vivas.
+static func _turned(st: SurfaceTool, shape: String, prof: PackedVector2Array, dome := false) -> void:
+	if shape == "":
+		_lathe(st, prof, 96)
+		return
+	var raw := _st()
+	_lathe(raw, prof, 144 if shape == "flower" else 96)
+	var arr := raw.commit().surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	const E := 0.00001
+	for t in range(0, v.size(), 3):
+		var mid := (v[t] + v[t + 1] + v[t + 2]) / 3.0
+		for i in range(t, t + 3):
+			var p := v[i].lerp(mid, 0.06)  # apenas hacia dentro: así cada cara mira la suya en las aristas
+			var nn := nr[i]
+			if Vector2(p.x, p.z).length() > 0.0177:
+				var o := _to_shape(shape, p, dome)
+				var dx := _to_shape(shape, p + Vector3(E, 0, 0), dome) - o
+				var dy := _to_shape(shape, p + Vector3(0, E, 0), dome) - o
+				var dz := _to_shape(shape, p + Vector3(0, 0, E), dome) - o
+				dx /= E
+				dy /= E
+				dz /= E
+				nn = (dy.cross(dz) * nn.x + dz.cross(dx) * nn.y + dx.cross(dy) * nn.z).normalized()
+			st.set_normal(nn)
+			st.add_vertex(_to_shape(shape, v[i], dome))
+
+
+## Bisel con forma (y, en el octógono, sus ocho tornillos) o con piedras engarzadas.
+static func _shaped_bezel(n: PartNode, part: PartInstance, shape: String) -> void:
+	var st := _st()
+	var polish := material_for(part.def, part.condition, null, -1.0, minf(part.def.proto_roughness, 0.16))
+	if shape == "":
+		_bezel_gems(n, part, polish)
+		return
+	var finish: String = LOOKS[style_of(part.def)].get("finish", "")
+	if shape == "octagon":  # plano y de cantos vivos
+		_turned(st, shape, _v2([0.0170, -0.0012, 0.0208, -0.0012, 0.0211, -0.0009, 0.0211, 0.0006, 0.0205, 0.0014,
+			0.0179, 0.0018, 0.0174, 0.0018, 0.0170, 0.0013, 0.0170, -0.0012]))
+	else:
+		_turned(st, shape, _v2([0.0170, -0.0012, 0.0206, -0.0012, 0.0210, -0.0008, 0.0211, -0.0001, 0.0208, 0.0006,
+			0.0201, 0.0012, 0.0190, 0.0016, 0.0179, 0.0018, 0.0174, 0.0018, 0.0170, 0.0013, 0.0170, -0.0012]), true)
+	var ring := n.add_mesh(Finishes.dress(st, polish, finish), polish)
+	if LOOKS[style_of(part.def)].get("gems", false):
+		_petal_gems(n, part, shape)
+	if shape == "flower":  # los pétalos se manchaban con su propia sombra
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if shape != "octagon":
+		return
+	var heads := _st()
+	var slots := _st()
+	for i in 8:
+		var a := PI / 8.0 + TAU * i / 8.0
+		var tilt := Basis(Vector3(-sin(a), 0, cos(a)), -0.10)  # la cara del bisel cae hacia fuera
+		var xf := Transform3D(tilt, Vector3(cos(a) * 0.0203, 0.00142, sin(a) * 0.0203))
+		_lathe(heads, _v2([0.00098, 0.0, 0.00098, 0.0002, 0.0008, 0.00032, 0.0, 0.00032]), 20, xf)
+		_box(slots, Vector3(0.0015, 0.00006, 0.00026), xf * Transform3D(Basis(Vector3.UP, 0.6 + i * 1.1), Vector3(0, 0.00031, 0)))
+	var tone: Color = LOOKS[style_of(part.def)].get("trim", STEEL)
+	n.add_mesh(heads.commit(), material_for(part.def, part.condition, tone, 1.0, 0.08))
+	n.add_mesh(slots.commit(), material_for(part.def, part.condition, Color(0.03, 0.03, 0.04), 0.3, 0.6))
+
+
+## Doce puntas de corona sobre el bisel, cada una con su perla.
+static func _crown_points(n: PartNode, part: PartInstance) -> void:
+	var gold := _st()
+	var pearls := _st()
+	for i in 12:
+		var a := TAU * i / 12.0 + PI / 12.0
+		# De pie sobre la cuesta del bisel: X a lo largo del borde, Z hacia fuera.
+		var out := Vector3(cos(a), 0, sin(a))
+		var slope := (out * 0.0023 + Vector3.DOWN * 0.0014).normalized()
+		var side := Vector3(-sin(a), 0, cos(a))
+		var xf := Transform3D(Basis(-side, slope.cross(-side), slope), out * 0.0181 + Vector3(0, 0.0017, 0))
+		_bevel(gold, _v2([-0.0040, 0.0001, 0.0040, 0.0001, 0.0026, 0.0009, 0.0010, 0.0011, 0.0, 0.0023, -0.0010, 0.0011, -0.0026, 0.0009]), 0.0007, 0.0002, xf)
+		_lathe(pearls, _v2([0.00052, 0.0002, 0.0005, 0.0005, 0.0003, 0.0008, 0.0, 0.0009]), 14, xf * _xf(Vector3(0, 0.0, 0.0025)))
+	n.add_mesh(gold.commit(), material_for(part.def, part.condition, Color(0.98, 0.82, 0.46), 1.0, 0.1))
+	n.add_mesh(pearls.commit(), material_for(part.def, part.condition, Color(0.96, 0.93, 0.9), 0.0, 0.12))
+
+
+## Piedra tallada: facetas claras y oscuras alternadas, para que brille aunque esté quieta.
+static func _gem(light: SurfaceTool, deep: SurfaceTool, xf: Transform3D, k: float, odd: int) -> void:
+	var girdle: Array[Vector3] = []
+	var table: Array[Vector3] = []
+	for i in 6:
+		var d := Vector3(cos(TAU * (i + 0.5) / 6.0), 0, sin(TAU * (i + 0.5) / 6.0))
+		girdle.append(xf * (d * k))
+		table.append(xf * (d * k * 0.56 + Vector3(0, k * 0.52, 0)))
+	for i in 6:
+		_quad(light if (i + odd) % 2 else deep, girdle[i], girdle[(i + 1) % 6], table[(i + 1) % 6], table[i])
+	for i in range(1, 5):
+		_tri(light, table[0], table[i], table[i + 1], xf.basis.y, xf.basis.y, xf.basis.y)
+
+
+## Piedras de colores por el borde de los pétalos.
+static func _petal_gems(n: PartNode, part: PartInstance, shape: String) -> void:
+	var light := _st()
+	var deep := _st()
+	const COUNT := 36
+	for i in COUNT:
+		var a := TAU * (i + 0.5) / COUNT
+		var p := _to_shape(shape, Vector3(cos(a) * 0.0193, 0.00148, sin(a) * 0.0193), true)
+		_gem(light, deep, Transform3D(Basis.IDENTITY, p), 0.00072, i)
+	n.add_mesh(light.commit(), material_for(part.def, part.condition, Color(0.97, 0.98, 1.0), 0.0, 0.04))
+	n.add_mesh(deep.commit(), material_for(part.def, part.condition, Color(0.62, 0.80, 0.90), 0.3, 0.04))
+
+
+## Bisel con 48 piedras talladas, sujetas por granitos de metal.
+static func _bezel_gems(n: PartNode, part: PartInstance, polish: Material) -> void:
+	const COUNT := 48
+	const R := 0.0193
+	var st := _st()
+	_lathe(st, _v2([0.0170, -0.0012, 0.0207, -0.0012, 0.0211, -0.0008, 0.0211, 0.0004, 0.0208, 0.0010, 0.0206, 0.0010, 0.0205, 0.0006,
+		0.0181, 0.0010, 0.0180, 0.0017, 0.0174, 0.0018, 0.0170, 0.0013, 0.0170, -0.0012]), 96)
+	# Facetas claras y oscuras alternadas: brillan aunque la piedra esté quieta.
+	var light := _st()
+	var deep := _st()
+	for i in COUNT:
+		var a := TAU * i / COUNT
+		var xf := Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.BACK, -0.14), Vector3(cos(a) * R, 0.00085, sin(a) * R))
+		var girdle: Array[Vector3] = []
+		var table: Array[Vector3] = []
+		for k in 8:
+			var d := Vector3(cos(TAU * (k + 0.5) / 8.0), 0, sin(TAU * (k + 0.5) / 8.0))
+			girdle.append(xf * (d * 0.00118))
+			table.append(xf * (d * 0.00066 + Vector3(0, 0.00062, 0)))
+		for k in 8:
+			var j := (k + 1) % 8
+			_quad(light if (k + i) % 2 else deep, girdle[k], girdle[j], table[j], table[k])
+		for k in range(1, 7):
+			_tri(light, table[0], table[k], table[k + 1], xf.basis.y, xf.basis.y, xf.basis.y)
+		for r: float in [R - 0.00095, R + 0.00095]:
+			var b := a + PI / COUNT
+			_lathe(st, _v2([0.00032, 0.0, 0.0002, 0.00034, 0.0, 0.0004]), 6, _xf(Vector3(cos(b) * r, 0.0009, sin(b) * r)))
+	n.add_mesh(st.commit(), polish)
+	n.add_mesh(light.commit(), material_for(part.def, part.condition, Color(0.97, 0.98, 1.0), 0.0, 0.04))
+	n.add_mesh(deep.commit(), material_for(part.def, part.condition, Color(0.56, 0.68, 0.84), 0.3, 0.04))
+
+
+## Disco con ventanas, en trozos sin huecos: se corta por el medio de cada ventana.
+static func _pierced(r: float, holes: Array) -> Array:
+	var mm := Transform2D(0.0, Vector2.ONE * 1000.0, 0.0, Vector2.ZERO)  # recorta en milímetros, por precisión
+	var cuts: Array = []
+	for h: PackedVector2Array in holes:
+		var c := Vector2.ZERO
+		for p in h:
+			c += p / h.size()
+		cuts.append(c.angle())
+	if cuts.size() == 1:
+		cuts.append(cuts[0] + PI)
+	cuts.sort()
+	var out: Array = []
+	for i in cuts.size():
+		var a: float = cuts[i]
+		var b: float = cuts[i + 1] if i + 1 < cuts.size() else cuts[0] + TAU
+		var wedge := PackedVector2Array([Vector2.ZERO])
+		var steps := maxi(3, ceili((b - a) / TAU * 72.0))
+		for k in steps + 1:
+			wedge.append(Vector2.from_angle(lerpf(a, b, float(k) / steps)) * r)
+		var piece := mm * wedge
+		for h: PackedVector2Array in holes:
+			var cut := Geometry2D.clip_polygons(piece, mm * h)
+			if not cut.is_empty():
+				piece = cut[0]
+		out.append(mm.affine_inverse() * piece)
+	return out
+
+
+## Cara de la esfera hecha con esos trozos, con las mismas coordenadas de textura que `_disc`.
+static func _face_of(pieces: Array, r: float, y: float) -> ArrayMesh:
+	var st := _st()
+	for poly: PackedVector2Array in pieces:
+		var idx := _triangles(poly)
+		for k in range(0, idx.size(), 3):
+			var t := [poly[idx[k]], poly[idx[k + 1]], poly[idx[k + 2]]]
+			if (t[1] - t[0]).cross(t[2] - t[0]) < 0.0:
+				t.reverse()
+			for p: Vector2 in t:
+				st.set_normal(Vector3.UP)
+				st.set_uv(p / r * 0.5 + Vector2(0.5, 0.5))
+				st.add_vertex(Vector3(p.x, y, p.y))
+	return st.commit()
+
+
+## Esfera plana de normales onduladas: los reflejos corren por el nácar al mover el reloj.
+static func _wavy_disc(r: float, y: float) -> ArrayMesh:
+	const RINGS := 9
+	const SEG := 48
+	var st := _st()
+	for i in RINGS:
+		for s in SEG:
+			var q: Array = []
+			for e in [[i, s], [i + 1, s], [i + 1, s + 1], [i, s + 1]]:
+				q.append(Vector2.from_angle(TAU * e[1] / SEG) * e[0] / RINGS)
+			for k: int in ([0, 1, 2, 0, 2, 3] if i > 0 else [0, 1, 2]):
+				var p: Vector2 = q[k]
+				st.set_normal(Vector3(0.16 * sin(p.x * 9.0 + 3.0 * p.y), 1.0, 0.16 * sin(p.y * 11.0 - 4.0 * p.x + 1.0)).normalized())
+				st.set_uv(p * 0.5 + Vector2(0.5, 0.5))
+				st.add_vertex(Vector3(p.x * r, y, p.y * r))
+	return st.commit()
+
+
 ## Cara plana (cuatro puntos) con su propia normal, hacia arriba.
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, out := Vector3.UP) -> void:
 	var nn := (c - a).cross(d - b).normalized()
@@ -1161,10 +1480,16 @@ static func _inset(poly: PackedVector2Array, k: float) -> PackedVector2Array:
 	return out
 
 
+## Triángulos de un contorno. En metros las piezas son tan chicas que Godot redondea mal y tapa los
+## huecos (una ventana redonda salía hexagonal): se calcula en milímetros.
+static func _triangles(poly: PackedVector2Array) -> PackedInt32Array:
+	return Geometry2D.triangulate_polygon(Transform2D(0.0, Vector2.ONE * 1000.0, 0.0, Vector2.ZERO) * poly)
+
+
 ## Prisma con el borde de arriba achaflanado: es lo que hace brillar los cantos del metal.
 static func _bevel(st: SurfaceTool, poly: PackedVector2Array, h: float, b: float, xf := Transform3D.IDENTITY) -> void:
 	var top := _inset(poly, b)
-	var idx := Geometry2D.triangulate_polygon(top)
+	var idx := _triangles(top)
 	if idx.is_empty():
 		_extrude(st, poly, h, xf)
 		return
@@ -1250,16 +1575,6 @@ static func _tube(st: SurfaceTool, path: Array, r: float, sides := 10) -> void:
 
 
 ## Rueda dentada tumbada.
-static func _gear(st: SurfaceTool, c: Vector3, r: float, teeth: int) -> void:
-	var poly := PackedVector2Array()
-	for i in teeth:
-		for q in [[0.0, 0.93], [0.3, 1.04], [0.55, 1.04], [0.85, 0.93]]:
-			var a: float = TAU * (i + q[0]) / teeth
-			poly.append(Vector2(cos(a), sin(a)) * r * q[1])
-	_extrude(st, poly, 0.0002, _xf(c))
-	_lathe(st, _v2([r * 0.75, -0.0001, r * 0.72, -0.00006, r * 0.3, -0.00006, r * 0.26, -0.00014, 0.0, -0.00014]), 28, _xf(c))
-
-
 static func _bezier(a: Vector2, b: Vector2, c: Vector2, cnt: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in cnt:
@@ -1283,7 +1598,7 @@ static func _disc(r: float, y: float, seg: int) -> ArrayMesh:
 static func _texture(kind: String) -> Texture2D:
 	if _tex.has(kind):
 		return _tex[kind]
-	const FACES := ["sun", "guilloche", "tapiz"]
+	const FACES := ["sun", "guilloche", "tapiz", "pearl"]
 	var size := 256 if kind in FACES else 128
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -1303,6 +1618,13 @@ static func _texture(kind: String) -> Texture2D:
 				elif kind == "tapiz":  # cuadraditos en relieve
 					var q := Vector2(fposmod(p.x, 11.0), fposmod(p.y, 11.0))
 					v = 0.5 if q.x < 2.0 or q.y < 2.0 else 0.78 + 0.02 * (q.x - q.y) + 0.12 * cos(2.0 * a + 1.0)
+				elif kind == "pearl":  # nácar: vetas onduladas que pasan del rosa al verde y al azul
+					var q := p / 34.0
+					q += Vector2(sin(q.y * 1.3 + 0.6), sin(q.x * 1.1 + 2.0)) * 0.9
+					var h := sin(q.x * 1.2 + sin(q.y * 0.9)) + 0.6 * sin(q.y * 1.7 - q.x * 0.6)
+					var tint := Color.from_hsv(fposmod(0.62 + h * 0.2, 1.0), 0.17, 0.93 + 0.07 * sin(h * 5.0))
+					img.set_pixel(x, y, tint)
+					continue
 				v *= 1.0 - 0.22 * smoothstep(0.30, 0.5, p.length() / size)
 				img.set_pixel(x, y, Color(v, v, v))
 	else:
@@ -1373,7 +1695,7 @@ static func _extrude(st: SurfaceTool, poly: PackedVector2Array, h: float, xf := 
 		area += a.x * b.y - b.x * a.y
 	var sgn := 1.0 if area > 0.0 else -1.0
 	var up := (xf.basis * Vector3.UP).normalized()
-	var idx := Geometry2D.triangulate_polygon(poly)
+	var idx := _triangles(poly)
 	for k in range(0, idx.size(), 3):
 		var p := [poly[idx[k]], poly[idx[k + 1]], poly[idx[k + 2]]]
 		for y in [0.0, h]:

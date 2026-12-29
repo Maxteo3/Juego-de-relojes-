@@ -5,9 +5,11 @@
 [resource]
 script = ExtResource("1_isd5i")
 id = &"quorvex_escapement"
-display_name = "Escape: rueda y áncora"
+display_name = "Rueda de escape"
 category = 12
 base_value = 1100
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+bare = true
+weight = 0.15
 proto_color = Color(0.82, 0.83, 0.86, 1)
 proto_roughness = 0.15

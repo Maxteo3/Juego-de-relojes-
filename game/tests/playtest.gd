@@ -60,7 +60,7 @@ func _run() -> void:
 	for f in DirAccess.get_files_at(out_dir):
 		DirAccess.remove_absolute(out_dir.path_join(f))
 	gs.money = 50000000
-	gs.xp = 3800  # nivel 7
+	gs.xp = gs.LEVEL_XP[gs.GATES[6] - 1] + 100  # nivel 20
 	_furnish()
 	for id in ["kronel_basic", "atria_chrono", "solenne_classic", "mareva_tourbillon"]:
 		gs.set_price(id, int(int(Catalog.get_watch(id)["market"]) * 0.6))

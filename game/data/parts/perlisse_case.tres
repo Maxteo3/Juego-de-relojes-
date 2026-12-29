@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_7rth4"]
+
+[resource]
+script = ExtResource("1_7rth4")
+id = &"perlisse_case"
+display_name = "Caja"
+base_value = 1300
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 38.0
+proto_color = Color(0.92, 0.74, 0.42, 1)
+proto_roughness = 0.25

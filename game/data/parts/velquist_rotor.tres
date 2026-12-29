@@ -10,5 +10,6 @@ category = 14
 base_value = 1800
 tool_required = &"screwdriver"
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 4.2
 proto_color = Color(0.85, 0.86, 0.9, 1)
 proto_roughness = 0.2

@@ -53,7 +53,7 @@ estrellas en cada puesto, y puedes ponerla en cualquiera de los tres:
 - **Reparador:** arregla en el banco los encargos y tus relojes usados (los materiales los pagas tú). Con 1
   estrella limpia y pule, con 2 lubrica, con 3 cambia piezas y con 4 ajusta la marcha y pone originales.
 
-Hay sitio para 1 empleado al empezar, 2 en el nivel 3 y 3 en el nivel 5, uno por puesto. (Las plazas son `SEATS`.) El primer día se
+Hay sitio para 1 empleado al empezar, 2 en el nivel 3 y 3 en el nivel 8, uno por puesto. (Las plazas son `SEATS`.) El primer día se
 paga al contratar y los demás, cada mañana; quien no cobra se va. Los mejores piden una tienda de más nivel.
 La gente, los sueldos y las reglas están en `game/scripts/core/staff.gd`; los uniformes los dibuja
 `game/tools/crear_uniformes.gd` (con ventana).
@@ -92,57 +92,160 @@ letreros en `store_sign.gd` y las texturas las dibuja `game/tools/crear_decorado
 Vender, comprar a particulares, descubrir réplicas y encontrar defectos da **experiencia (XP)**.
 Al subir de nivel se desbloquean muebles, equipo, licencias y ampliaciones (luego hay que pagarlos).
 
-Hay 20 niveles. Los primeros salen en minutos y cada uno pide más experiencia que el anterior; también
+Hay 85 niveles. Los relojes nuevos llegan en los niveles 1, 1, 3, 6, 10 y
+desde ahí cada 5; en los del medio se desbloquea lo demás, con diez relojes extra. Además hay dos por cada una de las 8 rarezas, en el nivel donde esa rareza aparece por primera vez. Los primeros salen en minutos y cada uno pide más experiencia que el anterior; también
 llega más gente y con menos paciencia. La lista completa está en el ordenador, pantalla **Niveles**.
 
 | Nivel | Se desbloquea |
 |---|---|
-| 1 | Vitrina pequeña (4 relojes), licencias de Kronel y Vantor |
-| 2 | Banco de relojero, planta, **llegan encargos** |
-| 3 | Vitrina de ocasión, **puesto de autenticidad**, licencia de Brisal, **llegan vendedores** |
-| 4 | Cronocomparador, banco para clientes, licencia de Lumea |
-| 5 | Vitrina mediana (8), ampliación 1, encargos con 2 pedidos, licencia de Telmaro |
-| 6 | Kit de autenticidad, licencia de Atria |
-| 7 | Vitrina de pared (12), lámpara de pie, **subastas**, licencia de Norvaltis |
-| 8 | Licencia de Corvane, 3 encargos a la vez |
-| 9 | Publicidad en el barrio (llega más gente), licencia de Ilvane |
-| 10 | Licencia de Solenne, encargos con 3 pedidos |
-| 11 | Ampliación 2, reloj de pie, licencia de Quorvex |
-| 12 | Licencia de Ondara, subastas con 4 lotes |
-| 13 | Isla de lujo (los clientes pagan un 15 % más), licencia de Drakmor |
-| 14 | Analizador de calibre, sofá, licencia de Velquist |
-| 15 | Licencia de Maréva, 4 encargos a la vez |
-| 16 | Acuerdo mayorista (cajas un 10 % más baratas), encargos con 4 pedidos, licencia de Sovrane |
-| 17 | Licencia de Haldric, subastas con 5 lotes |
-| 18 | Diploma de maestro relojero (los encargos pagan un 25 % más), licencia de Orsavel |
-| 19 | Licencia de Astrelle |
-| 20 | Licencia de Obrion |
+| 1 | 1 plaza de empleado, Licencia Kronel Basic, Licencia Vantor Sport, Licencia Tibrel Uno, Licencia Juncal Eco, Vitrina pequeña, Remodelar: Verde salvia, Celeste, Tablas claras |
+| 2 | Encargos: clientes que te dejan su reloj para arreglar, Licencia Nimbo Pop, Banco de relojero, Planta, Candidato: Abel Quiroga (reparador, 2 de 5 estrellas), Remodelar: Terracota, Tablas de nogal, Tenue y dorada, Verde inglés, Tabla de madera |
+| 3 | Vendedores que traen relojes usados, 2 plazas de empleado, Licencia Brisal Mini, Vitrina de ocasión, Puesto de autenticidad, Remodelar: Papel a rayas, Cemento alisado, Burdeos |
+| 4 | Licencia Bauro Cuadro, Banco para clientes, Cronocomparador, Remodelar: Azul noche |
+| 5 | Caja fuerte de oficina, Candidato: Bautista Roldán (repositor, 4 de 5 estrellas), Remodelar: Damero |
+| 6 | Licencia Lumea Rose, Licencia Florvena Brisa, Licencia Cuprano Bronce, Remodelar: Blanca de joyería, Letras con volumen |
+| 7 | Vitrina mediana, Remodelar: Ladrillo visto |
+| 8 | Encargos con 2 pedidos a la vez, Licencia Casteline Perla, 3 plazas de empleado, Remodelar: Cartel luminoso |
+| 9 | Ampliación 1, Candidato: Ramón Ibarra (cajero, 4 de 5 estrellas), Remodelar: Turquesa |
+| 10 | Licencia Telmaro Reserva |
+| 11 | Kit de autenticidad |
+| 12 | Candidato: Evaristo Pons (reparador, 4 de 5 estrellas), Remodelar: Parqué en espiga |
+| 13 | Encargos de limpieza completa: pagan más |
+| 14 | Remodelar: Papel de engranajes |
+| 15 | Licencia Atria Chrono |
+| 16 | Vitrina de pared |
+| 17 | Licencia Perlisse Brillo, Lámpara de pie, Remodelar: Fría y moderna |
+| 18 | Subastas de relojes, día por medio |
+| 19 | Remodelar: Blanca, Neón |
+| 20 | Licencia Norvaltis Rumbo, Licencia Argentel Plata, Licencia Krevast Polar |
+| 21 | Candidato: Gael Medrano (repositor, 5 de 5 estrellas) |
+| 22 | Caja fuerte de joyería |
+| 23 | Hasta 3 encargos a la vez |
+| 24 | Remodelar: Paneles de nogal, Alfombra burdeos |
+| 25 | Licencia Corvane Aero |
+| 26 | Publicidad en el barrio |
+| 27 | Licencia Malkor Octa, Remodelar: Verde bosque |
+| 28 | Remodelar: Marquesina de teatro |
+| 29 | Remodelar: Tablas grises |
+| 30 | Licencia Ilvane Luna |
+| 31 | Encargos con 3 pedidos a la vez |
+| 32 | Remodelar: Negra y dorada |
+| 33 | Candidato: Octavio Serra (cajero, 5 de 5 estrellas) |
+| 34 | Remodelar: Papel a rayas azul |
+| 35 | Licencia Solenne Classic |
+| 36 | Reloj de pie |
+| 37 | Licencia Edevane Salto, Ampliación 2 |
+| 38 | Remodelar: Papel art déco |
+| 39 | Remodelar: Mostaza |
+| 40 | Licencia Quorvex Esqueleto |
+| 41 | Candidato: Lorenzo Arce (reparador, 5 de 5 estrellas) |
+| 42 | Licencia Grivald Regata, Caja fuerte blindada |
+| 43 | Remodelar: Mármol |
+| 44 | Subastas con 4 lotes |
+| 45 | Licencia Ondara Deep |
+| 46 | Isla de lujo |
+| 47 | Remodelar: Lavanda |
+| 48 | Remodelar: Ladrillo blanco |
+| 49 | Remodelar: Damero verde |
+| 50 | Licencia Drakmor Flyback, Licencia Volcaris Lava, Licencia Numantis Regulador |
+| 51 | Sofá de cuero |
+| 52 | Analizador de calibre |
+| 53 | Remodelar: Atardecer |
+| 54 | Remodelar: Rosa antiguo |
+| 55 | Licencia Velquist Hora Mundial |
+| 56 | Hasta 4 encargos a la vez |
+| 57 | Licencia Auremont Abanico, Remodelar: Paneles de roble claro |
+| 58 | Remodelar: Parqué oscuro en espiga |
+| 59 | Remodelar: Chocolate |
+| 60 | Licencia Maréva Tourbillon |
+| 61 | Acuerdo mayorista |
+| 62 | Cámara acorazada |
+| 63 | Encargos con 4 pedidos a la vez |
+| 64 | Remodelar: Papel de engranajes azul |
+| 65 | Licencia Sovrane Perpetuo |
+| 66 | Subastas con 5 lotes |
+| 67 | Licencia Zephirel Órbita, Remodelar: Alfombra azul real |
+| 68 | Remodelar: Galería de arte |
+| 69 | Remodelar: Esmeralda y oro |
+| 70 | Licencia Haldric Regent |
+| 71 | Diploma de maestro relojero |
+| 72 | Remodelar: Papel a rayas rosa |
+| 73 | Remodelar: Mármol rosado |
+| 74 | Remodelar: Granate y plata |
+| 75 | Licencia Orsavel Sonata, Licencia Regalune Corona, Licencia Thaloren Abismo |
+| 76 | Publicidad en toda la ciudad |
+| 77 | Licencia Draquelion Escama, Licencia Fenixor Brasa, Remodelar: Paneles de caoba |
+| 78 | Remodelar: Luz de luna |
+| 79 | Remodelar: Mármol negro |
+| 80 | Licencia Astrelle Noir |
+| 81 | Hasta 5 encargos a la vez, Licencia Meteoryx Hierro, Licencia Iridelle Ópalo |
+| 82 | Licencia Zarkeron Doble, Acuerdo mayorista de oro |
+| 83 | Remodelar: Art déco esmeralda |
+| 84 | Remodelar: Azul real y oro |
+| 85 | Licencia Obrion Grand, Licencia Umbrakar Eclipse, Licencia Aeternyx Infinito |
 
 Cada tipo de decoración distinto hace que los clientes acepten un 1 % más de precio.
-La tabla de experiencia es `LEVEL_XP`, en `game/scripts/core/game_state.gd`.
+La experiencia de cada nivel y las etapas están en `game/scripts/core/levels.gd`. Las partidas de cuando había
+20 niveles se convierten solas: quedan en la misma etapa, con todo lo que ya tenían desbloqueado.
 
 ## Relojes y rareza
-Hay **23 relojes** (20 con licencia y 3 usados). Cuanto más raro, menos sale en las subastas y con los vendedores,
+Hay **49 relojes** (46 con licencia y 3 usados) en **8 rarezas**. Cuanto más raro, menos sale en las subastas y con los vendedores,
 más experiencia da al venderlo y más pagan los encargos. Si está con todas sus piezas originales, además vale más.
 
 | Rareza | Sale | Experiencia y encargos | Valor si es original | Relojes |
 |---|---|---|---|---|
-| Común | 40 | ×1 | igual | Kronel, Vantor, Brisal |
-| Poco común | 30 | ×1,1 | +5 % | Lumea, Telmaro, Atria, Corvane, Vellmont, Marlowe |
-| Raro | 17 | ×1,2 | +10 % | Norvaltis, Ilvane, Solenne, Quorvex, Ondara, Nautel |
-| Épico | 9 | ×1,35 | +20 % | Drakmor, Velquist, Maréva, Sovrane, Haldric |
-| Legendario | 4 | ×1,5 | +35 % | Orsavel, Astrelle, Obrion |
+| Común | 40 | ×1 | igual | Kronel, Nimbo, Vantor, Brisal, Bauro, Tibrel, Juncal |
+| Poco común | 30 | ×1,1 | +5 % | Lumea, Casteline, Telmaro, Atria, Perlisse, Corvane, Vellmont, Marlowe, Florvena, Cuprano |
+| Raro | 17 | ×1,2 | +10 % | Norvaltis, Ilvane, Solenne, Quorvex, Ondara, Malkor, Edevane, Grivald, Nautel, Argentel, Krevast |
+| Épico | 9 | ×1,35 | +20 % | Drakmor, Velquist, Maréva, Sovrane, Haldric, Auremont, Zephirel, Volcaris, Numantis |
+| Legendario | 4 | ×1,5 | +35 % | Orsavel, Astrelle, Zarkeron, Obrion, Regalune, Thaloren |
+| Mítico | 2 | ×1,7 | +45 % | Draquelion, Fenixor |
+| Exótico | 1 | ×1,9 | +60 % | Meteoryx, Iridelle |
+| Secreto | 0,5 | ×2,2 | +80 % | Umbrakar, Aeternyx |
 
 Al darlos vuelta en el banco, el **rotor sale lanzado**, se frena solo y queda con el contrapeso hacia abajo.
 
-Ocho se **desarman enteros por dentro** (16 piezas; 15 el Quorvex) y tienen una función que se prueba con **G** en el banco:
-Telmaro (reserva de marcha), Norvaltis (segundo huso), Ilvane (fases de la luna), Quorvex (esqueleto), Drakmor
-(cronógrafo con fecha grande), Velquist (hora mundial), Sovrane (calendario perpetuo) y Orsavel (toca la hora).
-Al tener su licencia hay una muestra en el banco para practicar.
+Los 46 con licencia se **desarman enteros**, de 22 a 34 piezas: las tres agujas, esfera, cristal, bisel, corona, tija, minutería,
+cada rueda, barrilete, muelle real, escape, volante, puentes y tornillos por separado. Cuanto más raro, más piezas: el áncora sale
+aparte desde los raros, la espiral desde los épicos, el cuello de cisne en los legendarios, la fuerza constante en los míticos y el
+aro del calibre en los exóticos.
 
-- Rareza: `game/scripts/core/rarity.gd`. Funciones: `game/workshop/complications.gd`. Interior: `calibre_builder.gd`.
+Veinticinco tienen una función que se prueba con **G** en el banco:
+Telmaro (reserva de marcha), Norvaltis (segundo huso), Ilvane (fases de la luna), Quorvex (esqueleto), Drakmor
+(cronógrafo con fecha grande), Velquist (hora mundial), Sovrane (calendario perpetuo), Orsavel (toca la hora), Edevane (hora saltante),
+Grivald (cuenta atrás de regata), Auremont (fecha en abanico), Zephirel (planetario), Zarkeron (dos tourbillons), Argentel (reserva), Krevast (segundo huso), Volcaris (esqueleto), Numantis (regulador),
+Regalune (salida y puesta del sol), Thaloren (mareas), Draquelion (dragón autómata), Fenixor (carrusel), Meteoryx (cielo sidéreo),
+Iridelle (ecuación del tiempo), Umbrakar (días hasta el próximo eclipse) y Aeternyx (calendario secular).
+El sol, la marea, la ecuación del tiempo y los eclipses se calculan con la fecha del ordenador.
+
+- Rareza: `game/scripts/core/rarity.gd`. Funciones: `game/workshop/complications.gd`. Interior: `calibre_builder.gd` (y `quartz_builder.gd` en los de pila).
 - Emblemas: `brand_logo.gd` (en 3D) y `scripts/ui/brand_mark.gd` (en pantalla).
 - Las piezas y los modelos los genera `game/tools/crear_relojes.gd`.
+
+## El mecanismo
+En el banco nada es una animación: `game/workshop/gear_train.gd` simula el reloj. El muelle empuja el barrilete, los dientes pasan
+la fuerza de rueda en rueda (velocidad y sentido salen de contar dientes), el áncora suelta medio diente por golpe del volante y las
+agujas van enganchadas a ese tren. Si falta una pieza importante, se para, y abajo a la derecha dice por qué.
+
+- **K** (mantener): dar cuerda · **J / L**: poner en hora (con Mayús, más rápido) · **Z**: ver el mecanismo ×1, ×10 o ×60.
+- **Arrastrar** una pieza con el clic: la agarras, la llevas y la sueltas. La **rueda** del ratón la gira. Cada una tiene su peso:
+  rebota, empuja a las demás y, si la sueltas encima de su sitio, se monta (`loose_parts.gd`).
+- Si sacas el áncora con cuerda puesta, el muelle se vacía de golpe.
+- Aproximado: las ruedas de los módulos de función son un dibujo (la aguja sí marca lo real) y los relojes de las vitrinas
+  siguen la hora del ordenador con las mismas proporciones, sin simular el escape.
+
+## Modos del banco
+Con **M** en el banco. Usan relojes de práctica: no se venden y trabajar en ellos no cuesta nada.
+
+| Modo | Qué es |
+|---|---|
+| Construcción libre | Eliges un calibre y lo armas desde cero, con caja, esfera, agujas, correa, corona y rotor de cualquiera de tus relojes. Guarda hasta 12 creaciones con nombre. |
+| Reparación | Un reloj parado con fallas escondidas, de la rareza que quieras. Los encargos de clientes son aparte, y pagan. |
+| Desmontaje | Sacar todas las piezas de una muestra y volver a armarla. Guarda tus tiempos. |
+| Desafíos | Uno por rareza, contra el reloj. Dinero y experiencia la primera vez. |
+| Colección | Los 49 relojes por rareza. Entran con su licencia o cuando pasa uno usado por tus manos. Completar una rareza da experiencia. |
+
+Las reglas están en `game/workshop/modes.gd` y la ventana en `game/ui/modes_panel.gd`.
 
 ## Encargos
 Con el banco comprado, algunos clientes te dejan **su** reloj para que lo arregles. En el mostrador ves qué
@@ -151,7 +254,7 @@ Al terminar, entrégalo ahí mismo o en el ordenador, pantalla **Encargos**. Si 
 se lo lleva sin pagar y pierdes experiencia.
 
 ## Subastas
-Desde el nivel 7, día por medio, en el ordenador. Antes de empezar puedes **revisar** un lote (dos con el kit
+Desde el nivel 18, día por medio, en el ordenador. Antes de empezar puedes **revisar** un lote (dos con el kit
 de autenticidad, tres con el analizador): dice si es réplica y si tiene algo roto. Después se subastan uno por uno:
 - **Espacio** puja; la **puja fuerte** sube cuatro pasos de golpe y puede asustar a los rivales prudentes.
 - Cada rival tiene su carácter y un límite secreto. Mira su ánimo: "Duda mucho" quiere decir que está por irse.
@@ -203,8 +306,8 @@ original**: el juego no te dice si está bien, lo comparas tú. Un original siem
 |---|---|---|
 | Lupa, escuchar | el puesto | copias burdas |
 | Balanza | el puesto | burdas y buenas |
-| N.º de serie, luz negra | Kit de autenticidad (nivel 6) | burdas y buenas |
-| Calibre | Analizador de calibre (nivel 14) | todas |
+| N.º de serie, luz negra | Kit de autenticidad (nivel 11) | burdas y buenas |
+| Calibre | Analizador de calibre (nivel 52) | todas |
 
 Luego das tu veredicto. Si aciertas que es copia, ganas experiencia y el vendedor baja el precio. Si acusas a un
 original, el vendedor se ofende y se va. Si das por buena una copia, nadie te avisa. Pulsando E en el puesto
@@ -222,7 +325,9 @@ Si vendes una réplica como si fuera original, el cliente puede volver al día s
   estuviera pasa a la caja fuerte. También se puede llevar al puesto de autenticidad.
 - Se deja con **clic** en una vitrina, con **E** en la caja fuerte o con **G**, que lo devuelve a la
   vitrina de donde salió (o a la caja fuerte si ya no cabe).
-- Todos los modelos de la tienda se pueden abrir: los sencillos tienen 9 piezas. Un reloj nuevo
+- Todos los modelos de la tienda se pueden abrir: todos tienen el mecanismo
+  que gira mientras el reloj anda. Kronel Basic, Brisal Mini, Nimbo Pop, Bauro Cuadro y Tibrel Uno
+  son de cuarzo: pila, motor paso a paso y circuito en vez de muelle, escape y volante. Un reloj nuevo
   vuelve a su vitrina solo si está montado e impecable; si no, se vende en la de ocasión.
 - Con un reloj en la mano no se cargan cajas. Si guardas la partida así, aparece en la caja fuerte.
 
@@ -233,11 +338,11 @@ Cómpralo en el ordenador (nivel 2), colócalo y pulsa E sobre él. También pue
 `game/workshop/workbench.tscn` en el editor y pulsar **F6** para probar solo el banco.
 
 - Las **herramientas están sobre la mesa**: haz clic en una para cogerla (o teclas 1–6). La verás en tu mano.
-- **Clic izquierdo** en una pieza: la desmonta (va a la bandeja). Clic en una pieza de la bandeja: la monta.
+- **Clic izquierdo** en una pieza: la desmonta (va a la bandeja). Clic en una pieza de la bandeja: la monta. **Arrastrar**: agarrarla.
 - Cada pieza pide su herramienta y un **orden**. El panel derecho te dice qué falta.
 - **Lupa (6):** inspecciona una pieza y descubre **defectos ocultos**.
 - **Destornillador (0):** abre el interior de los relojes con fondo de cristal (rotor, puentes, volante, barrilete…).
-  Esas piezas van a su propia bandeja azul. **G:** probar la función del reloj.
+  Esas piezas van a su propia bandeja azul, y las más chicas (agujas, tornillos, muelles) a la de casillas. **G:** probar la función del reloj.
 - **WASD:** moverte por la mesa · **V:** cambiar de vista (libre, cenital, frontal, lateral, bandeja, herramientas)
 - **Clic derecho + arrastrar:** girar · **Rueda:** zoom · **Doble clic:** enfocar · **F:** centrar
 - **C:** elegir otro reloj de tu almacén · **Autenticidad:** botón del panel izquierdo (solo la lupa)
@@ -248,10 +353,11 @@ La caja, que no se desmonta, se puede trabajar siempre.
 
 | Máquina | Qué hace | Coste por uso |
 |---|---|---|
-| 7 Limpiador ultrasónico | Quita toda la suciedad | 2 € |
+| 7 Limpiador ultrasónico | Quita toda la suciedad (y da brillo a las piezas que no van a la pulidora) | 2 € |
 | 8 Pulidora | Quita los arañazos (la pieza tiene que estar limpia) | 3 € |
 | 9 Aceitera | Lubrica el movimiento y la corona (limpios) | 4 € |
 
+- Las piezas chicas sueltas van juntas en el canasto: un solo lavado las limpia a todas.
 - Un **movimiento seco** (poca lubricación) no anda: lubricarlo hace que el reloj funcione y valga más.
 - Las piezas **rotas** no se arreglan: pasa el ratón por encima de una pieza desmontada y pulsa **B** para comprar un recambio.
   El **original** cuesta lo que vale la pieza nueva. El **genérico** cuesta un 35 %, pero baja la originalidad (y el valor).
@@ -365,7 +471,8 @@ de cada objeto en una sola malla. Las texturas las dibuja `node tools/crear_text
 `tests/clientes_shots.gd` (con ventana) fotografía a los clientes.
 `tests/walk_sheet.gd` (con ventana) hace hojas del paso en `fotos_modelos/andar` y mide si patinan
 los pies; `tests/watch_studio.gd` fotografía los nueve relojes en `fotos_modelos`.
-`tests/watch_closeup.gd -- <carpeta> [zoom x z]` hace primeros planos de la esfera y el fondo de los ocho desarmables.
+`tests/watch_closeup.gd -- <carpeta> [zoom x z]` hace primeros planos de la esfera y el fondo de los ocho desarmables;
+con `simples` al final, de los otros quince (esfera, fondo y mecanismo sin puentes).
 `tests/playtest.gd -- tienda` prueba en medio minuto solo vitrinas, muebles, cartel y taller.
 `tests/playtest.gd` (con ventana) juega unos 5 minutos de partida de verdad (camión, clientes,
 vendedor, caja, cajas) y guarda tiras de fotogramas seguidos en `fotos_modelos/partida`; al final
@@ -377,6 +484,31 @@ madera): herramientas en `workshop/tool_props.gd`, mesa y lámpara en `workshop/
 Para ver láminas de todo: `tests/object_studio.gd -- herramientas`, `-- interior` o `-- banco`
 (quedan en `fotos_modelos/objetos_*.png`).
 
+## Gráficos
+
+Con **Esc** (sin otra ventana abierta) se elige calidad **Baja, Media o Alta** (Media de fábrica); el desenfoque y los días de lluvia van aparte. Cada
+efecto pregunta en `scripts/core/graphics.gd` si le toca, y `scripts/world/visuals.gd` los maneja.
+
+| Paso | Desde | Cómo está hecho |
+|---|---|---|
+| Instanciado (pasto y hojas) | Media | Real: `MultiMesh` |
+| Texturas PBR | Media | Real: mapas de rugosidad |
+| Reflejos planares (piso y calle mojada) | Alta | Real: segunda cámara en espejo |
+| Bloom | Alta | Real |
+| Luz volumétrica | Media | Aproximada: láminas de luz, no niebla |
+| Corrección de color | Alta | Real |
+| Lluvia, charcos y ondas | Media (ondas) | Real, por shader |
+| Desenfoque de movimiento | Aparte | Solo al girar la cámara |
+| Oclusión ambiental | Alta (Media: manchas de contacto) | Real en Alta, aproximada en Media |
+
+`tests/look_fps.gd` mide cada efecto y `tests/look_shots.gd` lo fotografía (los dos con ventana);
+`tests/graphics_test.gd` lo prueba. En una GT 730: Baja 88-98 cuadros por segundo, Media 68-77, Alta 46-47.
+
+El sol no hace sombras (costaban un tercio de los cuadros), así que no ilumina las paredes de dentro ni el
+banco: cada uno tiene sus lámparas. La penumbra de los rincones son franjas (`_corners` en `store_shell.gd`).
+
+`tests/pick_test.gd` comprueba que cada pieza, hasta los tornillos, se pueda señalar, desmontar y restaurar.
+
 ## Pruebas
 ```
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/run_tests.gd
@@ -384,6 +516,8 @@ Para ver láminas de todo: `tests/object_studio.gd -- herramientas`, `-- interio
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/test_watch.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/restore_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/full_watch_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/gear_test.gd
+.\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/modes_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/smoke_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/web_test.gd
 .\Godot_v4.8-stable_win64.exe --headless --path game -s res://tests/card_test.gd

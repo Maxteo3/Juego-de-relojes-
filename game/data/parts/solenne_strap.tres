@@ -8,6 +8,7 @@ id = &"solenne_strap"
 display_name = "Correa"
 category = 1
 base_value = 800
+weight = 14.0
 proto_color = Color(0.2, 0.09, 0.04, 1)
 proto_metallic = 0.0
 proto_roughness = 0.65

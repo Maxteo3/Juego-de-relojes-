@@ -20,13 +20,10 @@ const Decor = preload("res://scripts/core/decor.gd")
 const Auction = preload("res://scripts/core/auction.gd")
 const START_MONEY := 60000
 const SAVE_PATH := "user://partida.json"
-const SAVE_VERSION := 3
-## Experiencia acumulada necesaria para cada nivel (índice 0 = nivel 1).
-## Empieza fácil (el nivel 2 sale el primer día) y cada nivel cuesta más que el anterior.
-const LEVEL_XP: Array = [0, 100, 320, 720, 1350, 2300, 3650, 5500, 8000, 11300,
-	15600, 21100, 28100, 36900, 48000, 62000, 79500, 101000, 127000, 158000]
-## Tabla anterior (partidas de la versión 2): sirve para que nadie baje de nivel al cargar.
-const OLD_LEVEL_XP: Array = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000, 5000]
+const SAVE_VERSION := 4
+const Levels = preload("res://scripts/core/levels.gd")
+const LEVEL_XP: Array = Levels.XP
+const GATES: Array = Levels.GATES
 const DEFAULT_FURNITURE: Array = [
 	{"uid": 1, "type": "case_small", "x": -3.5, "z": -4.55, "rot": 0},
 	{"uid": 2, "type": "case_small", "x": -1.0, "z": -4.55, "rot": 0},
@@ -70,6 +67,12 @@ var store_name := Decor.DEFAULT_NAME
 ## Subasta de hoy: {"day", "seed", "level", "next": próximo lote, "seen": [lotes revisados], "lots"} ({} = sin preparar).
 var auction: Dictionary = {}
 
+## Modos del banco: relojes que ya conoces, mejores tiempos, premios cobrados y tus creaciones.
+var collection: Array = []
+var records: Dictionary = {}
+var rewards: Array = []
+var creations: Array = []  ## [{"name", "watch"}]
+
 
 func _init() -> void:
 	reset()
@@ -96,6 +99,10 @@ func reset() -> void:
 	styles = []
 	store_name = Decor.DEFAULT_NAME
 	auction = {}
+	collection = []
+	records = {}
+	rewards = []
+	creations = []
 	next_uid = 3
 	reset_day_stats()
 
@@ -150,6 +157,12 @@ func spend(cents: int) -> bool:
 	return true
 
 
+func earn(cents: int) -> void:
+	money += cents
+	day_stats["revenue"] += cents
+	money_changed.emit(money)
+
+
 func record_sale(id: String, cents: int) -> void:
 	money += cents
 	day_stats["sales"] += 1
@@ -173,6 +186,11 @@ func profit_today() -> int:
 
 func has_license(id: String) -> bool:
 	return licenses.has(id)
+
+
+## Un reloj entra en tu colección con su licencia o cuando pasa uno por tus manos.
+func in_collection(id: String) -> bool:
+	return licenses.has(id) or collection.has(id)
 
 
 func license_error(id: String) -> String:
@@ -203,6 +221,8 @@ func box_cost(id: String) -> int:
 	if w.is_empty():
 		return -1
 	var full := int(w["cost"]) * int(w["box"])
+	if has_equipment("wholesale_gold"):
+		return int(full * 0.85)
 	return int(full * 0.9) if has_equipment("wholesale") else full
 
 
@@ -392,6 +412,8 @@ func add_used_watch(w: WatchInstance) -> void:
 	w.location = "storage"
 	if not used_inventory.has(w):
 		used_inventory.append(w)
+	if not collection.has(w.model_key()):
+		collection.append(w.model_key())
 	inventory_changed.emit()
 
 
@@ -546,7 +568,7 @@ func win_lot(w: WatchInstance, cents: int) -> int:
 		return 0
 	w.list_price = maxi(cents + 500, Valuation.estimate(w))
 	add_used_watch(w)
-	var gain := roundi(25 * (1.0 + 0.15 * (level() - 1)))
+	var gain := roundi(25 * (1.0 + 0.15 * (Levels.stage(level()) - 1.0)))
 	add_xp(gain)
 	return gain
 
@@ -574,17 +596,17 @@ static func _clean_auction(raw, today: int) -> Dictionary:
 
 ## 0 en el nivel 1 y 1 en el último.
 func intensity() -> float:
-	return float(level() - 1) / float(LEVEL_XP.size() - 1)
+	return (Levels.stage(level()) - 1.0) / float(GATES.size() - 1)
 
 
 ## Segundos entre un cliente y el siguiente: [mínimo, máximo].
 func spawn_interval() -> Vector2:
-	var k := 0.8 if has_equipment("ads") else 1.0
+	var k := 0.7 if has_equipment("ads_big") else (0.8 if has_equipment("ads") else 1.0)
 	return Vector2(lerpf(7.0, 3.5, intensity()), lerpf(13.0, 7.0, intensity())) * k
 
 
 func max_customers() -> int:
-	return 4 if level() < 3 else (5 if level() < 6 else 6)
+	return 4 if level() < 3 else (5 if level() < 15 else 6)
 
 
 ## Lo que un cliente aguanta en la cola (segundos).
@@ -758,7 +780,9 @@ func to_dict() -> Dictionary:
 		"licenses": licenses, "equipment": equipment, "furniture": furniture,
 		"expansion": expansion, "boxes": boxes, "used": used, "complaints": complaints,
 		"next_uid": next_uid, "jobs": jobs.map(func(j): return Jobs.to_dict(j)), "staff": staff,
-		"design": design, "styles": styles, "store_name": store_name, "auction": _auction_to_dict(), "safe": safe_level}
+		"design": design, "styles": styles, "store_name": store_name, "auction": _auction_to_dict(), "safe": safe_level,
+		"collection": collection, "records": records, "rewards": rewards,
+		"creations": creations.map(func(c): return {"name": c["name"], "watch": WatchSerializer.to_dict(c["watch"])})}
 
 
 func save_game(path: String = SAVE_PATH) -> bool:
@@ -790,7 +814,11 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	if _to_int(data.get("version"), 1) >= 2:
 		xp = max(0, _to_int(data.get("xp"), 0))
 		if _to_int(data.get("version"), 1) == 2:
-			xp = convert_old_xp(xp)
+			xp = Levels.convert_xp(xp, Levels.XP_V2)
+		elif _to_int(data.get("version"), 1) == 3:
+			xp = Levels.convert_xp(xp, Levels.XP_V3)
+			if typeof(data.get("auction")) == TYPE_DICTIONARY:  # las del día siguen siendo las mismas
+				data["auction"]["level"] = GATES[clampi(_to_int(data["auction"].get("level"), 1), 1, GATES.size()) - 1]
 		var raw_jobs = data.get("jobs", [])
 		if typeof(raw_jobs) == TYPE_ARRAY:
 			for d in raw_jobs:
@@ -817,6 +845,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				var w := WatchSerializer.from_dict(d)
 				if w and w.location != "sold":
 					used_inventory.append(w)
+		_load_modes(data)
 		var comp = data.get("complaints", [])
 		if typeof(comp) == TYPE_ARRAY:
 			for c in comp:
@@ -830,16 +859,23 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	return true
 
 
-## Experiencia de la tabla antigua a la nueva: mismo nivel y misma parte de la barra.
-static func convert_old_xp(old: int) -> int:
-	var i := OLD_LEVEL_XP.size() - 1
-	while i > 0 and old < int(OLD_LEVEL_XP[i]):
-		i -= 1
-	var from := int(LEVEL_XP[i])
-	if i == OLD_LEVEL_XP.size() - 1:
-		return from
-	var k := float(old - int(OLD_LEVEL_XP[i])) / float(int(OLD_LEVEL_XP[i + 1]) - int(OLD_LEVEL_XP[i]))
-	return from + int(k * (int(LEVEL_XP[i + 1]) - from))
+func _load_modes(data: Dictionary) -> void:
+	collection = _clean_ids(data.get("collection", []), func(id): return Rarity.WATCHES.has(id))
+	for w in used_inventory:
+		if not collection.has(w.model_key()):
+			collection.append(w.model_key())
+	rewards = _clean_ids(data.get("rewards", []), func(id): return id.length() < 60)
+	var raw = data.get("records", {})
+	if typeof(raw) == TYPE_DICTIONARY:
+		for k in raw:
+			if _to_float(raw[k], -1.0) > 0.0:
+				records[str(k)] = _to_float(raw[k], 0.0)
+	var made = data.get("creations", [])
+	if typeof(made) == TYPE_ARRAY:
+		for c in made.slice(0, 12):
+			var w := WatchSerializer.from_dict(c.get("watch")) if typeof(c) == TYPE_DICTIONARY else null
+			if w:
+				creations.append({"name": str(c.get("name", "Creación")).left(24), "watch": w})
 
 
 static func _to_int(v, fallback: int) -> int:

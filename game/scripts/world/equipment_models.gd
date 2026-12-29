@@ -21,9 +21,9 @@ static func build(id: String) -> Node3D:
 			_auth_kit(k, root)
 		"calibre_analyzer":
 			_analyzer(k, root)
-		"ads":
+		"ads", "ads_big":
 			_ads(k, root)
-		"wholesale":
+		"wholesale", "wholesale_gold":
 			_wholesale(k, root)
 		"school":
 			_school(k, root)

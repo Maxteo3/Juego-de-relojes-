@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_v2slc"]
+
+[resource]
+script = ExtResource("1_v2slc")
+id = &"meteoryx_ring"
+display_name = "Aro del movimiento"
+category = 30
+base_value = 4600
+tool_required = &"screwdriver"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 2.6
+proto_color = Color(0.42400002, 0.45099998, 0.496, 1)
+proto_roughness = 0.25

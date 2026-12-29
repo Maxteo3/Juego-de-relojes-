@@ -13,7 +13,7 @@ func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await create_timer(0.4).timeout
-	gs.xp = gs.LEVEL_XP[8] + 600
+	gs.xp = gs.LEVEL_XP[gs.GATES[8] - 1] + 600
 	gs.money = 640000
 	gs.equipment = ["timegrapher"]
 	for f in main.furniture_nodes():

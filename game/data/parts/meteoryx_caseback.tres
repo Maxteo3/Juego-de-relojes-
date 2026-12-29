@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_np2kc"]
+
+[resource]
+script = ExtResource("1_np2kc")
+id = &"meteoryx_caseback"
+display_name = "Fondo de cristal"
+category = 2
+base_value = 7000
+tool_required = &"caseback_wrench"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 9.0
+proto_color = Color(0.42, 0.44, 0.47, 1)
+proto_roughness = 0.25

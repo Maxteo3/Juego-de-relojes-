@@ -8,5 +8,6 @@ id = &"kronel_case"
 display_name = "Caja"
 base_value = 300
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 38.0
 proto_color = Color(0.78, 0.79, 0.81, 1)
 proto_roughness = 0.25

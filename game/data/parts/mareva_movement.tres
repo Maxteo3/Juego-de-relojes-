@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_ckcu0")
 id = &"mareva_movement"
-display_name = "Calibre manual M-60"
+display_name = "Platina del calibre manual M-60"
 category = 8
-base_value = 14600
+base_value = 3300
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
-proto_color = Color(0.82, 0.83, 0.86, 1)
-proto_roughness = 0.33
+weight = 9.5
+proto_color = Color(0.7216, 0.73039997, 0.7568, 1)
+proto_roughness = 0.35

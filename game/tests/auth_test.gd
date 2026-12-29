@@ -94,7 +94,7 @@ func _rules() -> void:
 
 
 func _seller() -> void:
-	gs.xp = gs.LEVEL_XP[2]
+	gs.xp = gs.LEVEL_XP[gs.GATES[2] - 1]
 	gs.money = 500000
 	var ui = main.seller_ui
 	var view = main.auth

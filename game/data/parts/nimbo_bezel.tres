@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_dfjcm"]
+
+[resource]
+script = ExtResource("1_dfjcm")
+id = &"nimbo_bezel"
+display_name = "Bisel"
+category = 4
+base_value = 100
+tool_required = &"bezel_knife"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 6.0
+proto_color = Color(0.95, 0.34, 0.12, 1)
+proto_roughness = 0.15

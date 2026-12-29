@@ -27,7 +27,7 @@ func _initialize() -> void:
 func _start() -> void:
 	await process_frame
 	gs = root.get_node("GameState")
-	gs.xp = 3800  # nivel 7
+	gs.xp = gs.LEVEL_XP[gs.GATES[6] - 1] + 100  # nivel 20
 	for f in main.furniture_nodes():
 		f.free()
 	for e in [["case_small", -3.5, -4.55, 0, "kronel_basic"], ["case_medium", -0.5, -4.45, 0, "atria_chrono"], ["case_island", -2.0, -1.2, 0, "mareva_tourbillon"]]:

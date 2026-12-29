@@ -8,6 +8,7 @@ extends Control
 signal finished(precision: float, first: bool)
 signal closed
 
+const Levels = preload("res://scripts/core/levels.gd")
 const RATE_RANGE := 180.0  ## s/día que mueve la palanca de punta a punta (a cada lado)
 const BEAT_RANGE := 6.5
 const PASS := 0.6
@@ -89,7 +90,7 @@ func open(w: WatchInstance, level := 1) -> void:
 	_speed = Vector2.ZERO
 	_shown_rate = w.rate
 	_shown_beat = w.beat
-	_shake = lerpf(2.0, 9.0, clampf((level - 4) / 16.0, 0.0, 1.0))
+	_shake = lerpf(2.0, 9.0, clampf((Levels.stage(level) - 4.0) / 16.0, 0.0, 1.0))
 	_points.clear()
 	_phase = 0.0
 	_state.text = ""

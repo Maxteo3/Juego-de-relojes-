@@ -1,162 +1,286 @@
 [gd_resource type="Resource" script_class="WatchModel" format=3]
 
-[ext_resource type="Script" path="res://data/defs/watch_model.gd" id="1_mqj5c"]
-[ext_resource type="Script" path="res://data/defs/slot_def.gd" id="2_k7dju"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_case.tres" id="3_lqp2n"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_strap.tres" id="4_ywrat"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_caseback.tres" id="5_emixr"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_crown.tres" id="6_6nfna"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_bezel.tres" id="7_o12xm"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_crystal.tres" id="8_sg2i6"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_hands.tres" id="9_12rfc"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_dial.tres" id="10_d44a1"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_module.tres" id="11_3chai"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_movement.tres" id="12_ar6ik"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_barrel.tres" id="13_ghq84"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_gears.tres" id="14_n658e"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_bridge.tres" id="15_a6w3r"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_escapement.tres" id="16_0op2h"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_balance.tres" id="17_xil4g"]
-[ext_resource type="Resource" path="res://data/parts/orsavel_rotor.tres" id="18_14qel"]
+[ext_resource type="Script" path="res://data/defs/watch_model.gd" id="1_3chai"]
+[ext_resource type="Script" path="res://data/defs/slot_def.gd" id="2_ar6ik"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_case.tres" id="3_ghq84"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_strap.tres" id="4_n658e"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_caseback.tres" id="5_a6w3r"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_crown.tres" id="6_0op2h"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_stem.tres" id="7_xil4g"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_bezel.tres" id="8_14qel"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_crystal.tres" id="9_3oyv6"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_minute_hand.tres" id="10_qluk1"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_hour_hand.tres" id="11_3bkyn"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_dial.tres" id="12_u1yuj"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_module.tres" id="13_4b0y0"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_motion.tres" id="14_twxal"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_movement.tres" id="15_yaoee"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_mainspring.tres" id="16_y548v"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_center_wheel.tres" id="17_6ymum"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_fourth_wheel.tres" id="18_r6txb"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_third_wheel.tres" id="19_ybtot"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_barrel.tres" id="20_lvqif"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_escapement.tres" id="21_o87ya"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_fork.tres" id="22_8q21f"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_hairspring.tres" id="23_kkanl"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_balance.tres" id="24_23unp"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_regulator.tres" id="25_fnxj8"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_bridge.tres" id="26_jdk5y"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_screw.tres" id="27_1gy8d"]
+[ext_resource type="Resource" path="res://data/parts/orsavel_rotor.tres" id="28_sfc2y"]
 
-[sub_resource type="Resource" id="Resource_3oyv6"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_83nt1"]
+script = ExtResource("2_ar6ik")
 slot = &"case"
-default_part = ExtResource("3_lqp2n")
+default_part = ExtResource("3_ghq84")
 removable = false
 explode_offset = Vector3(0, 0, 0)
 
-[sub_resource type="Resource" id="Resource_qluk1"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_xtjtm"]
+script = ExtResource("2_ar6ik")
 slot = &"strap"
-default_part = ExtResource("4_ywrat")
+default_part = ExtResource("4_n658e")
 explode_offset = Vector3(0, -0.012, 0)
 
-[sub_resource type="Resource" id="Resource_3bkyn"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_oqgld"]
+script = ExtResource("2_ar6ik")
 slot = &"caseback"
-default_part = ExtResource("5_emixr")
+default_part = ExtResource("5_a6w3r")
 blocked_by = Array[StringName]([&"strap"])
 local_position = Vector3(0, -0.0057, 0)
 explode_offset = Vector3(0, -0.044, 0)
 
-[sub_resource type="Resource" id="Resource_u1yuj"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_k1r13"]
+script = ExtResource("2_ar6ik")
 slot = &"crown"
-default_part = ExtResource("6_6nfna")
+default_part = ExtResource("6_0op2h")
 blocked_by = Array[StringName]([&"caseback"])
 required_to_run = true
 local_position = Vector3(0.0215, 0, 0)
-explode_offset = Vector3(0.018, 0, 0)
+explode_offset = Vector3(0.022, 0, 0)
 
-[sub_resource type="Resource" id="Resource_4b0y0"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_gjhuj"]
+script = ExtResource("2_ar6ik")
+slot = &"stem"
+default_part = ExtResource("7_xil4g")
+blocked_by = Array[StringName]([&"caseback", &"crown"])
+required_to_run = true
+local_position = Vector3(0.0155, 0, 0)
+explode_offset = Vector3(0.012, 0, 0)
+
+[sub_resource type="Resource" id="Resource_3esxy"]
+script = ExtResource("2_ar6ik")
 slot = &"bezel"
-default_part = ExtResource("7_o12xm")
+default_part = ExtResource("8_14qel")
 local_position = Vector3(0, 0.0052, 0)
-explode_offset = Vector3(0, 0.022, 0)
+explode_offset = Vector3(0, 0.026, 0)
 
-[sub_resource type="Resource" id="Resource_twxal"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_7dkkq"]
+script = ExtResource("2_ar6ik")
 slot = &"crystal"
-default_part = ExtResource("8_sg2i6")
+default_part = ExtResource("9_3oyv6")
 blocked_by = Array[StringName]([&"bezel"])
 local_position = Vector3(0, 0.0063, 0)
-explode_offset = Vector3(0, 0.032, 0)
+explode_offset = Vector3(0, 0.036, 0)
 
-[sub_resource type="Resource" id="Resource_yaoee"]
-script = ExtResource("2_k7dju")
-slot = &"hands"
-default_part = ExtResource("9_12rfc")
+[sub_resource type="Resource" id="Resource_3e130"]
+script = ExtResource("2_ar6ik")
+slot = &"minute_hand"
+default_part = ExtResource("10_qluk1")
 blocked_by = Array[StringName]([&"crystal"])
 required_to_run = true
 local_position = Vector3(0, 0.005, 0)
-explode_offset = Vector3(0, 0.017, 0)
+explode_offset = Vector3(0, 0.0185, 0)
 
-[sub_resource type="Resource" id="Resource_y548v"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_txhtv"]
+script = ExtResource("2_ar6ik")
+slot = &"hour_hand"
+default_part = ExtResource("11_3bkyn")
+blocked_by = Array[StringName]([&"minute_hand"])
+required_to_run = true
+local_position = Vector3(0, 0.005, 0)
+explode_offset = Vector3(0, 0.0155, 0)
+
+[sub_resource type="Resource" id="Resource_qs3em"]
+script = ExtResource("2_ar6ik")
 slot = &"dial"
-default_part = ExtResource("10_d44a1")
-blocked_by = Array[StringName]([&"hands"])
+default_part = ExtResource("12_u1yuj")
+blocked_by = Array[StringName]([&"hour_hand"])
 local_position = Vector3(0, 0.0044, 0)
 explode_offset = Vector3(0, 0.011, 0)
 
-[sub_resource type="Resource" id="Resource_6ymum"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_supl5"]
+script = ExtResource("2_ar6ik")
 slot = &"module"
-default_part = ExtResource("11_3chai")
+default_part = ExtResource("13_4b0y0")
 blocked_by = Array[StringName]([&"dial"])
 local_position = Vector3(0, 0.0032, 0)
-explode_offset = Vector3(0, 0.005, 0)
+explode_offset = Vector3(0, 0.0065, 0)
 
-[sub_resource type="Resource" id="Resource_r6txb"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_pejvi"]
+script = ExtResource("2_ar6ik")
+slot = &"motion"
+default_part = ExtResource("14_twxal")
+blocked_by = Array[StringName]([&"module"])
+required_to_run = true
+local_position = Vector3(0, 0.0022, 0)
+explode_offset = Vector3(0, 0.0025, 0)
+
+[sub_resource type="Resource" id="Resource_anp1d"]
+script = ExtResource("2_ar6ik")
 slot = &"movement"
-default_part = ExtResource("12_ar6ik")
-blocked_by = Array[StringName]([&"caseback", &"crown", &"dial", &"module", &"rotor", &"balance", &"escapement", &"bridge", &"gears", &"barrel"])
+default_part = ExtResource("15_yaoee")
+blocked_by = Array[StringName]([&"caseback", &"crown", &"stem", &"dial", &"module", &"motion", &"rotor", &"regulator", &"balance", &"hairspring", &"fork", &"escapement", &"bridge", &"third_wheel", &"fourth_wheel", &"center_wheel", &"barrel", &"mainspring"])
 required_to_run = true
 local_position = Vector3(0, 0.001, 0)
-explode_offset = Vector3(0, -0.006, 0)
+explode_offset = Vector3(0, -0.005, 0)
 
-[sub_resource type="Resource" id="Resource_ybtot"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_8glm3"]
+script = ExtResource("2_ar6ik")
+slot = &"mainspring"
+default_part = ExtResource("16_y548v")
+blocked_by = Array[StringName]([&"barrel"])
+required_to_run = true
+local_position = Vector3(-0.00566, -0.0011, 0.00445)
+explode_offset = Vector3(0, -0.0085, 0)
+
+[sub_resource type="Resource" id="Resource_lh5en"]
+script = ExtResource("2_ar6ik")
+slot = &"center_wheel"
+default_part = ExtResource("17_6ymum")
+blocked_by = Array[StringName]([&"bridge", &"barrel", &"third_wheel", &"fourth_wheel"])
+required_to_run = true
+local_position = Vector3(0, -0.0011, 0)
+explode_offset = Vector3(0, -0.0085, 0)
+
+[sub_resource type="Resource" id="Resource_jd4l5"]
+script = ExtResource("2_ar6ik")
+slot = &"fourth_wheel"
+default_part = ExtResource("18_r6txb")
+blocked_by = Array[StringName]([&"bridge", &"third_wheel"])
+required_to_run = true
+local_position = Vector3(0.0072, -0.0011, -0.0039)
+explode_offset = Vector3(0, -0.0105, 0)
+
+[sub_resource type="Resource" id="Resource_x6457"]
+script = ExtResource("2_ar6ik")
+slot = &"third_wheel"
+default_part = ExtResource("19_ybtot")
+blocked_by = Array[StringName]([&"bridge"])
+required_to_run = true
+local_position = Vector3(0.00588, -0.0011, 0.00226)
+explode_offset = Vector3(0, -0.0125, 0)
+
+[sub_resource type="Resource" id="Resource_j0wf2"]
+script = ExtResource("2_ar6ik")
 slot = &"barrel"
-default_part = ExtResource("13_ghq84")
+default_part = ExtResource("20_lvqif")
 blocked_by = Array[StringName]([&"bridge"])
 required_to_run = true
-local_position = Vector3(-0.007, -0.0011, 0.0055)
-explode_offset = Vector3(0, -0.012, 0)
+local_position = Vector3(-0.00566, -0.0011, 0.00445)
+explode_offset = Vector3(0, -0.0125, 0)
 
-[sub_resource type="Resource" id="Resource_lvqif"]
-script = ExtResource("2_k7dju")
-slot = &"gears"
-default_part = ExtResource("14_n658e")
-blocked_by = Array[StringName]([&"bridge"])
-required_to_run = true
-local_position = Vector3(0.004, -0.0011, 0.0012)
-explode_offset = Vector3(0, -0.012, 0)
-
-[sub_resource type="Resource" id="Resource_o87ya"]
-script = ExtResource("2_k7dju")
-slot = &"bridge"
-default_part = ExtResource("15_a6w3r")
-blocked_by = Array[StringName]([&"caseback", &"rotor"])
-required_to_run = true
-local_position = Vector3(0, -0.0025, 0)
-explode_offset = Vector3(0, -0.018, 0)
-
-[sub_resource type="Resource" id="Resource_8q21f"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_6l8kt"]
+script = ExtResource("2_ar6ik")
 slot = &"escapement"
-default_part = ExtResource("16_0op2h")
+default_part = ExtResource("21_o87ya")
+blocked_by = Array[StringName]([&"fork"])
+required_to_run = true
+local_position = Vector3(0.0036, -0.0011, -0.0068)
+explode_offset = Vector3(0, -0.0105, 0)
+
+[sub_resource type="Resource" id="Resource_q8pgd"]
+script = ExtResource("2_ar6ik")
+slot = &"fork"
+default_part = ExtResource("22_8q21f")
+blocked_by = Array[StringName]([&"hairspring"])
+required_to_run = true
+local_position = Vector3(0.00095, -0.0011, -0.00705)
+explode_offset = Vector3(0, -0.0125, 0)
+
+[sub_resource type="Resource" id="Resource_p1nwg"]
+script = ExtResource("2_ar6ik")
+slot = &"hairspring"
+default_part = ExtResource("23_kkanl")
 blocked_by = Array[StringName]([&"balance"])
 required_to_run = true
-local_position = Vector3(0.0022, -0.0011, -0.0076)
-explode_offset = Vector3(0, -0.015, 0)
+local_position = Vector3(-0.0068, -0.0011, -0.0078)
+explode_offset = Vector3(0, -0.0165, 0)
 
-[sub_resource type="Resource" id="Resource_kkanl"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_eur5d"]
+script = ExtResource("2_ar6ik")
 slot = &"balance"
-default_part = ExtResource("17_xil4g")
-blocked_by = Array[StringName]([&"caseback", &"rotor"])
+default_part = ExtResource("24_23unp")
+blocked_by = Array[StringName]([&"caseback", &"rotor", &"regulator"])
 required_to_run = true
 local_position = Vector3(-0.0068, -0.0011, -0.0078)
-explode_offset = Vector3(0, -0.022, 0)
+explode_offset = Vector3(0, -0.0215, 0)
 
-[sub_resource type="Resource" id="Resource_23unp"]
-script = ExtResource("2_k7dju")
+[sub_resource type="Resource" id="Resource_cofll"]
+script = ExtResource("2_ar6ik")
+slot = &"regulator"
+default_part = ExtResource("25_fnxj8")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+local_position = Vector3(-0.0068, -0.0011, -0.0078)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_gab0h"]
+script = ExtResource("2_ar6ik")
+slot = &"bridge"
+default_part = ExtResource("26_jdk5y")
+blocked_by = Array[StringName]([&"caseback", &"rotor", &"screw_1", &"screw_2", &"screw_3", &"screw_4"])
+required_to_run = true
+local_position = Vector3(0, -0.0025, 0)
+explode_offset = Vector3(0, -0.019, 0)
+
+[sub_resource type="Resource" id="Resource_hnabo"]
+script = ExtResource("2_ar6ik")
+slot = &"screw_1"
+default_part = ExtResource("27_1gy8d")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+required_to_run = true
+local_position = Vector3(-0.013991472, -0.0032, 0.0004885923)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_c3web"]
+script = ExtResource("2_ar6ik")
+slot = &"screw_2"
+default_part = ExtResource("27_1gy8d")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+required_to_run = true
+local_position = Vector3(0.0019762581, -0.0032, 0.014061807)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_gv7j2"]
+script = ExtResource("2_ar6ik")
+slot = &"screw_3"
+default_part = ExtResource("27_1gy8d")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+local_position = Vector3(-0.0034352907, -0.0032, 0.013778199)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_wvfnm"]
+script = ExtResource("2_ar6ik")
+slot = &"screw_4"
+default_part = ExtResource("27_1gy8d")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+local_position = Vector3(0.010716876, -0.0032, -0.009316038)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_52r4t"]
+script = ExtResource("2_ar6ik")
 slot = &"rotor"
-default_part = ExtResource("18_14qel")
+default_part = ExtResource("28_sfc2y")
 blocked_by = Array[StringName]([&"caseback"])
 local_position = Vector3(0, -0.0037, 0)
-explode_offset = Vector3(0, -0.031, 0)
+explode_offset = Vector3(0, -0.034, 0)
 
 [resource]
-script = ExtResource("1_mqj5c")
+script = ExtResource("1_3chai")
 id = &"orsavel_sonata"
 brand = "Orsavel"
 model_name = "Sonata"
 kind = 0
 year = 2025
 mint_value = 119900
-slots = Array[ExtResource("2_k7dju")]([SubResource("Resource_3oyv6"), SubResource("Resource_qluk1"), SubResource("Resource_3bkyn"), SubResource("Resource_u1yuj"), SubResource("Resource_4b0y0"), SubResource("Resource_twxal"), SubResource("Resource_yaoee"), SubResource("Resource_y548v"), SubResource("Resource_6ymum"), SubResource("Resource_r6txb"), SubResource("Resource_ybtot"), SubResource("Resource_lvqif"), SubResource("Resource_o87ya"), SubResource("Resource_8q21f"), SubResource("Resource_kkanl"), SubResource("Resource_23unp")])
+slots = Array[ExtResource("2_ar6ik")]([SubResource("Resource_83nt1"), SubResource("Resource_xtjtm"), SubResource("Resource_oqgld"), SubResource("Resource_k1r13"), SubResource("Resource_gjhuj"), SubResource("Resource_3esxy"), SubResource("Resource_7dkkq"), SubResource("Resource_3e130"), SubResource("Resource_txhtv"), SubResource("Resource_qs3em"), SubResource("Resource_supl5"), SubResource("Resource_pejvi"), SubResource("Resource_anp1d"), SubResource("Resource_8glm3"), SubResource("Resource_lh5en"), SubResource("Resource_jd4l5"), SubResource("Resource_x6457"), SubResource("Resource_j0wf2"), SubResource("Resource_6l8kt"), SubResource("Resource_q8pgd"), SubResource("Resource_p1nwg"), SubResource("Resource_eur5d"), SubResource("Resource_cofll"), SubResource("Resource_gab0h"), SubResource("Resource_hnabo"), SubResource("Resource_c3web"), SubResource("Resource_gv7j2"), SubResource("Resource_wvfnm"), SubResource("Resource_52r4t")])

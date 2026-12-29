@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_0sprd"]
+
+[resource]
+script = ExtResource("1_0sprd")
+id = &"draquelion_module"
+display_name = "Leva del autómata"
+category = 15
+base_value = 18600
+tool_required = &"screwdriver"
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 3.2
+proto_color = Color(0.7, 0.71, 0.74, 1)

@@ -54,7 +54,7 @@ func test_money_format() -> void:
 
 
 func test_catalog() -> void:
-	check(Catalog.WATCHES.size() == 20, "20 relojes")
+	check(Catalog.WATCHES.size() == 46, "46 relojes")
 	var tiers := {}
 	for w in Catalog.WATCHES:
 		tiers[w["tier"]] = true

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_g2438"]
+
+[resource]
+script = ExtResource("1_g2438")
+id = &"corvane_escapement"
+display_name = "Rueda de escape y áncora"
+category = 12
+base_value = 400
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 0.15
+proto_color = Color(0.82, 0.83, 0.86, 1)
+proto_roughness = 0.15

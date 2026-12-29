@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_1juwm"]
+
+[resource]
+script = ExtResource("1_1juwm")
+id = &"casteline_mainspring"
+display_name = "Muelle real"
+category = 21
+base_value = 100
+weight = 0.5
+proto_color = Color(0.62, 0.66, 0.74, 1)
+proto_roughness = 0.16

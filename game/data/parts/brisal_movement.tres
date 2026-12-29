@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_f3oyn")
 id = &"brisal_movement"
-display_name = "Calibre de cuarzo B-2"
+display_name = "Platina del calibre de cuarzo B-2"
 category = 8
-base_value = 1100
+base_value = 200
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
-proto_color = Color(0.74, 0.75, 0.78, 1)
-proto_roughness = 0.33
+weight = 9.5
+proto_color = Color(0.6512, 0.65999997, 0.6864, 1)
+proto_roughness = 0.35

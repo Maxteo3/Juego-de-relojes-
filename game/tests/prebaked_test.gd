@@ -30,7 +30,10 @@ func _run() -> void:
 			continue
 		check(_size(a["still"]) == _size(b["still"]), "%s: mismas mallas" % id)
 		check(_size(a["moving"].map(func(m): return m[0])) == _size(b["moving"].map(func(m): return m[0])), "%s: mismas agujas" % id)
-		check(a["labels"].map(func(l): return [l.text, l.position]) == b["labels"].map(func(l): return [l.text, l.position]), "%s: mismos rótulos" % id)
+		var text := func(l): return [l.get_meta("fecha", l.text), l.position]  # la fecha cambia cada día
+		check(a["labels"].map(text) == b["labels"].map(text), "%s: mismos rótulos" % id)
+		for hand in 2:
+			check(id == "edevane_salto" or a["moving"].any(func(m): return m[1] == hand), "%s: tiene aguja de %s" % [id, ["horas", "minutos"][hand]])
 		for m: Mesh in b["still"] + b["moving"].map(func(x): return x[0]):
 			check(m.surface_get_array_index_len(0) % 3 == 0, "%s: triángulos completos" % id)
 	# Las piezas de Triverse vienen con índices: al juntarlas tienen que quedar sus mismos triángulos.

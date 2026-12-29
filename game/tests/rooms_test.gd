@@ -213,7 +213,7 @@ func _safe() -> void:
 	for i in 6:
 		gs.add_used_watch(used(i, models[i % 3]))
 	check(gs.safe_free() == 0 and gs.lot_error() != "", "llena con 6")
-	gs.xp = gs.LEVEL_XP[1]
+	gs.xp = gs.LEVEL_XP[gs.GATES[1] - 1]
 	main.spawn_furniture({"uid": gs.new_uid(), "type": "workbench", "x": -4.5, "z": 1.0, "rot": 0})
 	main.spawn_furniture({"uid": gs.new_uid(), "type": "case_used", "x": 0.0, "z": -1.0, "rot": 0})
 	main._sync_furniture()
@@ -227,11 +227,11 @@ func _safe() -> void:
 	view._clicks[4]["call"].call()
 	check(view.current() == gs.used_inventory[4], "y elegir")
 	await shot("caja_6", 0.8)
-	check(gs.safe_error() == "Requiere nivel 4", "la mejora pide nivel")
+	check(gs.safe_error() == "Requiere nivel 5", "la mejora pide nivel")
 	var w = view.current()
 	view.put_in_case()
 	check(w.location.begins_with("case:") and view._list.size() == 5 and gs.safe_free() == 1, "de la caja fuerte a la vitrina")
-	gs.xp = gs.LEVEL_XP[19]
+	gs.xp = gs.LEVEL_XP[gs.GATES[19] - 1]
 	for lv in range(1, Furn.SAFES.size()):
 		var m: int = gs.money
 		view.upgrade()
@@ -282,7 +282,7 @@ func _grow() -> void:
 	gs.reset()
 	for x in boxes():
 		x.free()
-	gs.xp = gs.LEVEL_XP[10]
+	gs.xp = gs.LEVEL_XP[gs.GATES[10] - 1]
 	gs.money = 9000000
 	var b = main._make_box("kronel_basic", 6)
 	main.shelve(b, 5)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_h3ts8"]
+
+[resource]
+script = ExtResource("1_h3ts8")
+id = &"umbrakar_movement"
+display_name = "Platina del calibre UK-0"
+category = 8
+base_value = 42800
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 9.5
+proto_color = Color(0.0616, 0.0616, 0.0704, 1)
+proto_roughness = 0.35

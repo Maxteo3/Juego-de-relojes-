@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_so0i4")
 id = &"obrion_dial"
-display_name = "Esfera"
+display_name = "Esfera con sus números"
 category = 7
 base_value = 15500
+weight = 2.4
 proto_color = Color(0.97, 0.95, 0.88, 1)
 proto_metallic = 0.0
 proto_roughness = 0.4

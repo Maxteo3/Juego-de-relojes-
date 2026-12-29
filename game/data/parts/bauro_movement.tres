@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_vsbk5"]
+
+[resource]
+script = ExtResource("1_vsbk5")
+id = &"bauro_movement"
+display_name = "Platina del calibre de cuarzo BR-4"
+category = 8
+base_value = 300
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 9.5
+proto_color = Color(0.6512, 0.6512, 0.6688, 1)
+proto_roughness = 0.35

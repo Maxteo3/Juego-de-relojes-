@@ -8,5 +8,6 @@ id = &"mareva_case"
 display_name = "Caja"
 base_value = 8300
 allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 38.0
 proto_color = Color(0.86, 0.87, 0.9, 1)
 proto_roughness = 0.25

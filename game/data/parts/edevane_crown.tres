@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_pd5yb"]
+
+[resource]
+script = ExtResource("1_pd5yb")
+id = &"edevane_crown"
+display_name = "Corona con emblema"
+category = 3
+base_value = 300
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 0.8
+proto_color = Color(0.78, 0.79, 0.81, 1)
+proto_roughness = 0.2

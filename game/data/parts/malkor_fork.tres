@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_r6r5e"]
+
+[resource]
+script = ExtResource("1_r6r5e")
+id = &"malkor_fork"
+display_name = "Áncora"
+category = 26
+base_value = 200
+weight = 0.03
+proto_color = Color(0.82, 0.83, 0.86, 1)
+proto_roughness = 0.15

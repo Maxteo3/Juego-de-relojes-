@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_4mr5f"]
+
+[resource]
+script = ExtResource("1_4mr5f")
+id = &"zarkeron_case"
+display_name = "Caja"
+base_value = 12100
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 90.44
+proto_color = Color(0.2, 0.19, 0.22, 1)
+proto_roughness = 0.24

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_ucko5"]
+
+[resource]
+script = ExtResource("1_ucko5")
+id = &"argentel_case"
+display_name = "Caja"
+base_value = 900
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 35.46000000000001
+proto_color = Color(0.93, 0.93, 0.92, 1)
+proto_roughness = 0.24

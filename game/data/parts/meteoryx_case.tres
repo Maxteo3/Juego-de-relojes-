@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_p4okr"]
+
+[resource]
+script = ExtResource("1_p4okr")
+id = &"meteoryx_case"
+display_name = "Caja"
+base_value = 28000
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 90.68
+proto_color = Color(0.42, 0.44, 0.47, 1)
+proto_roughness = 0.24

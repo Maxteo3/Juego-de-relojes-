@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_bxb1q"]
+
+[resource]
+script = ExtResource("1_bxb1q")
+id = &"perlisse_rotor"
+display_name = "Rotor con emblema"
+category = 14
+base_value = 300
+tool_required = &"screwdriver"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 4.2
+proto_color = Color(0.94, 0.77, 0.46, 1)
+proto_roughness = 0.2

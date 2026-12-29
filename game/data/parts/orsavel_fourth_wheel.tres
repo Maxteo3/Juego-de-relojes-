@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_x4onv"]
+
+[resource]
+script = ExtResource("1_x4onv")
+id = &"orsavel_fourth_wheel"
+display_name = "Cuarta rueda"
+category = 24
+weight = 0.18
+proto_color = Color(0.88, 0.71, 0.38, 1)
+proto_roughness = 0.2

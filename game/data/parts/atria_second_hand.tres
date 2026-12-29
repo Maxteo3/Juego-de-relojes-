@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_mh3c3"]
+
+[resource]
+script = ExtResource("1_mh3c3")
+id = &"atria_second_hand"
+display_name = "Segundero"
+category = 18
+base_value = 100
+tool_required = &"hand_levers"
+weight = 0.03
+proto_color = Color(0.95, 0.95, 0.9, 1)
+proto_metallic = 0.6
+proto_roughness = 0.25

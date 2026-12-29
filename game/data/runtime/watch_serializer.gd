@@ -11,7 +11,7 @@ static func to_dict(w: WatchInstance) -> Dictionary:
 	return {"uid": w.uid, "model": w.model.resource_path, "auth": w.authenticity,
 		"auth_checked": w.auth_checked, "auth_detected": w.auth_detected, "auth_passed": w.auth_passed,
 		"location": w.location, "price": w.list_price,
-		"rate": w.rate, "beat": w.beat, "edition": w.edition, "factory": w.factory, "regulated": w.regulated, "precision": w.precision,
+		"rate": w.rate, "beat": w.beat, "edition": w.edition, "wound": w.wound, "factory": w.factory, "regulated": w.regulated, "precision": w.precision,
 		"parts": _parts_to_dict(w.parts), "loose": _parts_to_dict(w.loose)}
 
 
@@ -45,6 +45,7 @@ static func from_dict(d) -> WatchInstance:
 	w.location = str(d.get("location", "storage"))
 	w.factory = d.get("factory", false) == true
 	w.edition = clampi(_int(d.get("edition"), 0), 0, WatchInstance.EDITIONS.size() - 1)
+	w.wound = clampf(_float(d.get("wound"), 0.6), 0.0, 1.0)
 	w.list_price = max(0, _int(d.get("price"), 0))
 	if d.has("rate"):
 		w.rate = clampf(_float(d.get("rate"), 0.0), -300.0, 300.0)
@@ -62,16 +63,39 @@ static func from_dict(d) -> WatchInstance:
 	for s in model.slots:
 		var key := String(s.slot)
 		var raw = parts.get(key, loose.get(key))
+		var home := key
+		if raw == null and s.default_part.category >= PartDef.Category.BARREL:
+			# Guardado cuando esta pieza venía dentro de otra: está como estaba la otra.
+			while raw == null and WatchInstance.INSIDE_OF.has(StringName(home)):
+				home = String(WatchInstance.INSIDE_OF[StringName(home)])
+				raw = parts.get(home, loose.get(home))
+			raw = _inside(raw, s)
 		var p := _part_from_dict(raw, s)
 		if p == null:
 			return null
-		if parts.has(key):
+		if parts.has(home):
 			w.parts[s.slot] = p
 		else:
 			w.loose[s.slot] = p
 	if not w.is_installed(&"case"):
 		return null
 	return w
+
+
+## Si la pieza de antes estaba rota, el daño queda en una sola de las que ahora van por separado.
+const HEIRS := [&"minute_hand", &"third_wheel"]
+
+
+static func _inside(whole, s: SlotDef):
+	if typeof(whole) != TYPE_DICTIONARY:
+		return null
+	var d: Dictionary = whole.duplicate()
+	d["def"] = s.default_part.resource_path
+	if not s.slot in HEIRS:
+		if d.get("defect", false) == true:
+			d["integrity"] = d.get("apparent", 100.0)
+		d.merge({"defect": false, "note": ""}, true)
+	return d
 
 
 static func _part_from_dict(raw, s: SlotDef) -> PartInstance:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_1a1ig"]
+
+[resource]
+script = ExtResource("1_1a1ig")
+id = &"argentel_hour_hand"
+display_name = "Aguja de las horas"
+category = 16
+base_value = 100
+tool_required = &"hand_levers"
+weight = 0.05
+proto_color = Color(0.08, 0.14, 0.42, 1)
+proto_metallic = 0.6
+proto_roughness = 0.25

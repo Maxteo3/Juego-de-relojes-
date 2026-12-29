@@ -8,4 +8,5 @@ id = &"norvaltis_strap"
 display_name = "Brazalete de acero"
 category = 1
 base_value = 200
+weight = 62.0
 proto_color = Color(0.76, 0.77, 0.79, 1)

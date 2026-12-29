@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_1vscd")
 id = &"lumea_movement"
-display_name = "Calibre manual L-17"
+display_name = "Platina del calibre manual L-17"
 category = 8
-base_value = 1600
+base_value = 300
 allowed_actions = Array[StringName]([&"clean", &"lubricate"])
-proto_color = Color(0.88, 0.66, 0.54, 1)
-proto_roughness = 0.33
+weight = 9.5
+proto_color = Color(0.56, 0.58, 0.62, 1)
+proto_roughness = 0.35

@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_xduhr")
 id = &"atria_dial"
-display_name = "Esfera"
+display_name = "Esfera con sus números"
 category = 7
 base_value = 700
+weight = 2.4
 proto_color = Color(0.05, 0.05, 0.06, 1)
 proto_metallic = 0.0
 proto_roughness = 0.4

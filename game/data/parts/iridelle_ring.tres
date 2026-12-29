@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_pgl8c"]
+
+[resource]
+script = ExtResource("1_pgl8c")
+id = &"iridelle_ring"
+display_name = "Aro del movimiento"
+category = 30
+base_value = 5100
+tool_required = &"screwdriver"
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 2.6
+proto_color = Color(0.85599995, 0.883, 0.92800003, 1)
+proto_roughness = 0.25

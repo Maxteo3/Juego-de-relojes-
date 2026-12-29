@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_nsy80")
 id = &"drakmor_dial"
-display_name = "Esfera"
+display_name = "Esfera con sus números"
 category = 7
 base_value = 2900
+weight = 2.4
 proto_color = Color(0.36, 0.04, 0.05, 1)
 proto_metallic = 0.0
 proto_roughness = 0.4

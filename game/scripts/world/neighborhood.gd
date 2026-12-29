@@ -222,11 +222,14 @@ static func _shop(root: Node3D, pos: Vector3, size: Vector3, wall: Color, awning
 		var cols := int(size.x / 2.6)
 		for i in cols:
 			Parts.window(k, Vector3((i - (cols - 1) / 2.0) * 2.5, (3.75 + size.y - 0.25) / 2.0, f + 0.02), Vector2(1.1, minf(1.7, size.y - 4.6)), w)
-	k.build(root, pos).name = title.capitalize()
+	var front := k.build(root, pos)
+	front.name = title.capitalize()
+	front.add_to_group("beside_store")
 	var l := Geo.label(root, title, pos + Vector3(0, 3.42, f + 0.12), 96)
 	l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	l.modulate = Color(1.0, 0.93, 0.75)
 	l.outline_size = 0
+	l.add_to_group("beside_store")
 
 
 ## Mercadería en los dos niveles de la vidriera, según el negocio.

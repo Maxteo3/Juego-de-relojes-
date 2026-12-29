@@ -79,6 +79,7 @@ static func build(parent: Node, expansion: int, design := {}, store_name := Deco
 			body.add_to_group("navmesh")
 	_interior(root, bz, Decor.chosen(design, "wall"), Decor.chosen(design, "floor"))
 	_rooms(root, bz, Decor.chosen(design, "wall"), Decor.chosen(design, "floor"))
+	_corners(root, bz)
 	_facade(root, far, Decor.chosen(design, "front"))
 	StoreSign.build(root, Decor.chosen(design, "sign")["id"], Decor.sign_color(design), store_name)
 	var light := Decor.chosen(design, "light")
@@ -133,6 +134,57 @@ static func _interior(root: Node3D, bz: float, wall_style: Dictionary, floor_sty
 	var mi := k.build(root)
 	mi.name = "Interior"
 	mi.layers = HALL_LAYER
+
+
+## Penumbra de los rincones: franjas que se aclaran al alejarse de cada arista.
+static func _corners(root: Node3D, bz: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var far := bz - ROOM_DEPTH + 0.1
+	for r: Array in [[Vector2(-5.9, 5.9), Vector2(bz + 0.1, 4.9)], [Vector2(-5.9, -0.1), Vector2(far, bz - 0.1)], [Vector2(0.1, 5.9), Vector2(far, bz - 0.1)]]:
+		var lo := Vector3(r[0].x, 0.0, r[1].x)
+		var hi := Vector3(r[0].y, 3.2, r[1].y)
+		var mid := (lo + hi) / 2.0
+		for axis in 3:
+			for u in 2:
+				for v in 2:
+					# La arista paralela a `axis`, y sus dos caras hacia dentro.
+					var p := lo
+					var a := (axis + 1) % 3
+					var b := (axis + 2) % 3
+					p[a] = hi[a] if u else lo[a]
+					p[b] = hi[b] if v else lo[b]
+					var q := p
+					q[axis] = hi[axis]
+					for face in [a, b]:
+						var other: int = b if face == a else a
+						var on := Vector3.ZERO  # se separa apenas de la cara
+						on[face] = signf(mid[face] - p[face]) * (0.012 if face != 1 or p.y > 1.0 else 0.014)
+						var out := Vector3.ZERO
+						out[other] = signf(mid[other] - p[other])
+						_shade(st, p + on, q + on, out)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.render_priority = -1
+	st.set_material(m)
+	var mi := MeshInstance3D.new()
+	mi.name = "Penumbra"
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+
+static func _shade(st: SurfaceTool, p: Vector3, q: Vector3, out: Vector3) -> void:
+	const STEPS := [[0.0, 0.22], [0.14, 0.15], [0.4, 0.07], [0.95, 0.0]]
+	for i in STEPS.size() - 1:
+		var a: Array = STEPS[i]
+		var b: Array = STEPS[i + 1]
+		for v in [[p, a], [q, a], [q, b], [p, a], [q, b], [p, b]]:
+			st.set_color(Color(0.1, 0.07, 0.05, v[1][1]))
+			st.add_vertex(v[0] + out * v[1][0])
 
 
 ## Las dos mitades de la pared del fondo: [tramo, hueco de su puerta].

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_ujfqt"]
+
+[resource]
+script = ExtResource("1_ujfqt")
+id = &"meteoryx_movement"
+display_name = "Platina del calibre MX-23"
+category = 8
+base_value = 24500
+allowed_actions = Array[StringName]([&"clean", &"lubricate"])
+weight = 9.5
+proto_color = Color(0.3168, 0.3432, 0.3872, 1)
+proto_roughness = 0.35

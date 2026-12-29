@@ -481,7 +481,7 @@ func _model_page(v: Node) -> void:
 	var look: Dictionary = PartBuilder.LOOKS[brand.get_slice("_", 0)]
 	if look.has("extras"):
 		_line(c, "Función", Complications.NAMES[look["extras"][-1]][0])
-		_line(c, "Por dentro", "Se desarma en %d piezas" % (load("res://data/watches/%s.tres" % brand) as WatchModel).slots.size())
+	_line(c, "Por dentro", "Se desarma en %d piezas" % (load("res://data/watches/%s.tres" % brand) as WatchModel).slots.size())
 	_line(c, "Precio habitual de venta", Pricing.format_money(int(w["market"])))
 	_line(c, "Te cuesta cada uno", Pricing.format_money(int(w["cost"])))
 	_line(c, "Relojes por caja", str(int(w["box"])))

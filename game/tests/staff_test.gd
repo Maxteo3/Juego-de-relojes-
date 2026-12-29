@@ -139,7 +139,7 @@ func _shop() -> void:
 	check(total == ordered, "no se pierde ni un reloj (%d de %d)" % [total, ordered])
 
 	# --- Cajero
-	gs.xp = gs.LEVEL_XP[6]
+	gs.xp = gs.LEVEL_XP[gs.GATES[6] - 1]
 	check(gs.hire("nico", "cajero"), "contrata cajero")
 	var nico = main.employees["nico"]
 	check(await until(func(): return nico.position.distance_to(nico.IDLE["cajero"]) < 0.1, 60), "va detrás del mostrador")
@@ -213,7 +213,7 @@ func _shop() -> void:
 
 
 func _web() -> void:
-	gs.xp = gs.LEVEL_XP[6]
+	gs.xp = gs.LEVEL_XP[gs.GATES[6] - 1]
 	gs.money = 90000
 	gs.jobs.clear()
 	gs.hire("nico", "cajero")

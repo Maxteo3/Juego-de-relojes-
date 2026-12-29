@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_1d7kg"]
+
+[resource]
+script = ExtResource("1_1d7kg")
+id = &"draquelion_minute_hand"
+display_name = "Minutero"
+category = 17
+base_value = 1500
+tool_required = &"hand_levers"
+weight = 0.06
+proto_color = Color(0.95, 0.8, 0.42, 1)
+proto_metallic = 0.6
+proto_roughness = 0.25

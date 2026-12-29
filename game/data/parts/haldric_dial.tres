@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_2s1h0")
 id = &"haldric_dial"
-display_name = "Esfera"
+display_name = "Esfera con sus números"
 category = 7
 base_value = 7700
+weight = 2.4
 proto_color = Color(0.3, 0.04, 0.08, 1)
 proto_metallic = 0.0
 proto_roughness = 0.4

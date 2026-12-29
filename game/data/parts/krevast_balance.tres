@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_nt821"]
+
+[resource]
+script = ExtResource("1_nt821")
+id = &"krevast_balance"
+display_name = "Volante con su espiral"
+category = 13
+base_value = 400
+tool_required = &"screwdriver"
+weight = 0.45
+proto_color = Color(0.9, 0.73, 0.4, 1)
+proto_roughness = 0.16

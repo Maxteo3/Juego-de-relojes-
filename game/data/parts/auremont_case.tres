@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_3vwgx"]
+
+[resource]
+script = ExtResource("1_3vwgx")
+id = &"auremont_case"
+display_name = "Caja"
+base_value = 4700
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 27.450000000000003
+proto_color = Color(0.88, 0.6, 0.48, 1)
+proto_roughness = 0.24

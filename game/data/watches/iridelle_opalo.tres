@@ -1,0 +1,330 @@
+[gd_resource type="Resource" script_class="WatchModel" format=3]
+
+[ext_resource type="Script" path="res://data/defs/watch_model.gd" id="1_cg5sh"]
+[ext_resource type="Script" path="res://data/defs/slot_def.gd" id="2_jnysc"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_case.tres" id="3_3e6fn"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_strap.tres" id="4_jfpku"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_caseback.tres" id="5_iu8sn"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_crown.tres" id="6_n26mn"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_stem.tres" id="7_3muxl"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_bezel.tres" id="8_21pdb"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_crystal.tres" id="9_gj33k"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_second_hand.tres" id="10_62jp6"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_minute_hand.tres" id="11_pc85n"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_hour_hand.tres" id="12_cvrbd"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_dial.tres" id="13_w1yir"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_module.tres" id="14_6oh7x"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_motion.tres" id="15_85pph"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_ring.tres" id="16_o2wmm"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_movement.tres" id="17_sfmcg"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_mainspring.tres" id="18_6yui7"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_center_wheel.tres" id="19_u4hfp"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_fourth_wheel.tres" id="20_5nfsi"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_third_wheel.tres" id="21_xr1ic"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_remontoir.tres" id="22_pgd4v"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_barrel.tres" id="23_b4bmw"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_escapement.tres" id="24_62ytt"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_fork.tres" id="25_msmg6"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_hairspring.tres" id="26_jx068"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_balance.tres" id="27_bc7oj"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_regulator.tres" id="28_nnhld"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_bridge.tres" id="29_betiq"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_screw.tres" id="30_cqbtw"]
+[ext_resource type="Resource" path="res://data/parts/iridelle_rotor.tres" id="31_417i3"]
+
+[sub_resource type="Resource" id="Resource_aedi6"]
+script = ExtResource("2_jnysc")
+slot = &"case"
+default_part = ExtResource("3_3e6fn")
+removable = false
+explode_offset = Vector3(0, 0, 0)
+
+[sub_resource type="Resource" id="Resource_h3nub"]
+script = ExtResource("2_jnysc")
+slot = &"strap"
+default_part = ExtResource("4_jfpku")
+explode_offset = Vector3(0, -0.012, 0)
+
+[sub_resource type="Resource" id="Resource_y1r12"]
+script = ExtResource("2_jnysc")
+slot = &"caseback"
+default_part = ExtResource("5_iu8sn")
+blocked_by = Array[StringName]([&"strap"])
+local_position = Vector3(0, -0.0057, 0)
+explode_offset = Vector3(0, -0.044, 0)
+
+[sub_resource type="Resource" id="Resource_umjas"]
+script = ExtResource("2_jnysc")
+slot = &"crown"
+default_part = ExtResource("6_n26mn")
+blocked_by = Array[StringName]([&"caseback"])
+required_to_run = true
+local_position = Vector3(0.0215, 0, 0)
+explode_offset = Vector3(0.022, 0, 0)
+
+[sub_resource type="Resource" id="Resource_cs5g4"]
+script = ExtResource("2_jnysc")
+slot = &"stem"
+default_part = ExtResource("7_3muxl")
+blocked_by = Array[StringName]([&"caseback", &"crown"])
+required_to_run = true
+local_position = Vector3(0.0155, 0, 0)
+explode_offset = Vector3(0.012, 0, 0)
+
+[sub_resource type="Resource" id="Resource_t16wj"]
+script = ExtResource("2_jnysc")
+slot = &"bezel"
+default_part = ExtResource("8_21pdb")
+local_position = Vector3(0, 0.0052, 0)
+explode_offset = Vector3(0, 0.026, 0)
+
+[sub_resource type="Resource" id="Resource_snrej"]
+script = ExtResource("2_jnysc")
+slot = &"crystal"
+default_part = ExtResource("9_gj33k")
+blocked_by = Array[StringName]([&"bezel"])
+local_position = Vector3(0, 0.0063, 0)
+explode_offset = Vector3(0, 0.036, 0)
+
+[sub_resource type="Resource" id="Resource_5h62v"]
+script = ExtResource("2_jnysc")
+slot = &"second_hand"
+default_part = ExtResource("10_62jp6")
+blocked_by = Array[StringName]([&"crystal"])
+required_to_run = true
+local_position = Vector3(0, 0.005, 0)
+explode_offset = Vector3(0, 0.0215, 0)
+
+[sub_resource type="Resource" id="Resource_rrp7s"]
+script = ExtResource("2_jnysc")
+slot = &"minute_hand"
+default_part = ExtResource("11_pc85n")
+blocked_by = Array[StringName]([&"second_hand"])
+required_to_run = true
+local_position = Vector3(0, 0.005, 0)
+explode_offset = Vector3(0, 0.0185, 0)
+
+[sub_resource type="Resource" id="Resource_oqfhg"]
+script = ExtResource("2_jnysc")
+slot = &"hour_hand"
+default_part = ExtResource("12_cvrbd")
+blocked_by = Array[StringName]([&"minute_hand"])
+required_to_run = true
+local_position = Vector3(0, 0.005, 0)
+explode_offset = Vector3(0, 0.0155, 0)
+
+[sub_resource type="Resource" id="Resource_acdcx"]
+script = ExtResource("2_jnysc")
+slot = &"dial"
+default_part = ExtResource("13_w1yir")
+blocked_by = Array[StringName]([&"hour_hand"])
+local_position = Vector3(0, 0.0044, 0)
+explode_offset = Vector3(0, 0.011, 0)
+
+[sub_resource type="Resource" id="Resource_2n0bc"]
+script = ExtResource("2_jnysc")
+slot = &"module"
+default_part = ExtResource("14_6oh7x")
+blocked_by = Array[StringName]([&"dial"])
+local_position = Vector3(0, 0.0032, 0)
+explode_offset = Vector3(0, 0.0065, 0)
+
+[sub_resource type="Resource" id="Resource_kxbev"]
+script = ExtResource("2_jnysc")
+slot = &"motion"
+default_part = ExtResource("15_85pph")
+blocked_by = Array[StringName]([&"module"])
+required_to_run = true
+local_position = Vector3(0, 0.0022, 0)
+explode_offset = Vector3(0, 0.0025, 0)
+
+[sub_resource type="Resource" id="Resource_2xtlv"]
+script = ExtResource("2_jnysc")
+slot = &"ring"
+default_part = ExtResource("16_o2wmm")
+blocked_by = Array[StringName]([&"caseback"])
+local_position = Vector3(0, -0.0011, 0)
+explode_offset = Vector3(0, -0.01, 0)
+
+[sub_resource type="Resource" id="Resource_3q5lt"]
+script = ExtResource("2_jnysc")
+slot = &"movement"
+default_part = ExtResource("17_sfmcg")
+blocked_by = Array[StringName]([&"caseback", &"crown", &"stem", &"dial", &"module", &"motion", &"ring", &"rotor", &"regulator", &"balance", &"hairspring", &"fork", &"escapement", &"bridge", &"remontoir", &"third_wheel", &"fourth_wheel", &"center_wheel", &"barrel", &"mainspring"])
+required_to_run = true
+local_position = Vector3(0, 0.001, 0)
+explode_offset = Vector3(0, -0.005, 0)
+
+[sub_resource type="Resource" id="Resource_ig06l"]
+script = ExtResource("2_jnysc")
+slot = &"mainspring"
+default_part = ExtResource("18_6yui7")
+blocked_by = Array[StringName]([&"barrel"])
+required_to_run = true
+local_position = Vector3(-0.00566, -0.0011, 0.00445)
+explode_offset = Vector3(0, -0.0085, 0)
+
+[sub_resource type="Resource" id="Resource_mrokp"]
+script = ExtResource("2_jnysc")
+slot = &"center_wheel"
+default_part = ExtResource("19_u4hfp")
+blocked_by = Array[StringName]([&"bridge", &"barrel", &"third_wheel", &"fourth_wheel"])
+required_to_run = true
+local_position = Vector3(0, -0.0011, 0)
+explode_offset = Vector3(0, -0.0085, 0)
+
+[sub_resource type="Resource" id="Resource_u77ds"]
+script = ExtResource("2_jnysc")
+slot = &"fourth_wheel"
+default_part = ExtResource("20_5nfsi")
+blocked_by = Array[StringName]([&"bridge", &"third_wheel", &"remontoir"])
+required_to_run = true
+local_position = Vector3(0.0072, -0.0011, -0.0039)
+explode_offset = Vector3(0, -0.0105, 0)
+
+[sub_resource type="Resource" id="Resource_v5ekj"]
+script = ExtResource("2_jnysc")
+slot = &"third_wheel"
+default_part = ExtResource("21_xr1ic")
+blocked_by = Array[StringName]([&"bridge", &"remontoir"])
+required_to_run = true
+local_position = Vector3(0.00588, -0.0011, 0.00226)
+explode_offset = Vector3(0, -0.0125, 0)
+
+[sub_resource type="Resource" id="Resource_glkxp"]
+script = ExtResource("2_jnysc")
+slot = &"remontoir"
+default_part = ExtResource("22_pgd4v")
+blocked_by = Array[StringName]([&"bridge"])
+local_position = Vector3(0.0072, -0.0011, -0.0039)
+explode_offset = Vector3(0, -0.0145, 0)
+
+[sub_resource type="Resource" id="Resource_g0ku5"]
+script = ExtResource("2_jnysc")
+slot = &"barrel"
+default_part = ExtResource("23_b4bmw")
+blocked_by = Array[StringName]([&"bridge"])
+required_to_run = true
+local_position = Vector3(-0.00566, -0.0011, 0.00445)
+explode_offset = Vector3(0, -0.0125, 0)
+
+[sub_resource type="Resource" id="Resource_5in1f"]
+script = ExtResource("2_jnysc")
+slot = &"escapement"
+default_part = ExtResource("24_62ytt")
+blocked_by = Array[StringName]([&"fork"])
+required_to_run = true
+local_position = Vector3(0.0036, -0.0011, -0.0068)
+explode_offset = Vector3(0, -0.0105, 0)
+
+[sub_resource type="Resource" id="Resource_x7cpb"]
+script = ExtResource("2_jnysc")
+slot = &"fork"
+default_part = ExtResource("25_msmg6")
+blocked_by = Array[StringName]([&"hairspring"])
+required_to_run = true
+local_position = Vector3(0.00095, -0.0011, -0.00705)
+explode_offset = Vector3(0, -0.0125, 0)
+
+[sub_resource type="Resource" id="Resource_g7xqc"]
+script = ExtResource("2_jnysc")
+slot = &"hairspring"
+default_part = ExtResource("26_jx068")
+blocked_by = Array[StringName]([&"balance"])
+required_to_run = true
+local_position = Vector3(-0.0068, -0.0011, -0.0078)
+explode_offset = Vector3(0, -0.0165, 0)
+
+[sub_resource type="Resource" id="Resource_gmmli"]
+script = ExtResource("2_jnysc")
+slot = &"balance"
+default_part = ExtResource("27_bc7oj")
+blocked_by = Array[StringName]([&"caseback", &"rotor", &"regulator"])
+required_to_run = true
+local_position = Vector3(-0.0068, -0.0011, -0.0078)
+explode_offset = Vector3(0, -0.0215, 0)
+
+[sub_resource type="Resource" id="Resource_idiqr"]
+script = ExtResource("2_jnysc")
+slot = &"regulator"
+default_part = ExtResource("28_nnhld")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+local_position = Vector3(-0.0068, -0.0011, -0.0078)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_68i6p"]
+script = ExtResource("2_jnysc")
+slot = &"bridge"
+default_part = ExtResource("29_betiq")
+blocked_by = Array[StringName]([&"caseback", &"rotor", &"screw_1", &"screw_2", &"screw_3", &"screw_4", &"screw_5", &"screw_6"])
+required_to_run = true
+local_position = Vector3(0, -0.0025, 0)
+explode_offset = Vector3(0, -0.019, 0)
+
+[sub_resource type="Resource" id="Resource_tcxyd"]
+script = ExtResource("2_jnysc")
+slot = &"screw_1"
+default_part = ExtResource("30_cqbtw")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+required_to_run = true
+local_position = Vector3(-0.013991472, -0.0032, 0.0004885923)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_rwkxa"]
+script = ExtResource("2_jnysc")
+slot = &"screw_2"
+default_part = ExtResource("30_cqbtw")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+required_to_run = true
+local_position = Vector3(0.0019762581, -0.0032, 0.014061807)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_suqde"]
+script = ExtResource("2_jnysc")
+slot = &"screw_3"
+default_part = ExtResource("30_cqbtw")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+local_position = Vector3(-0.0034352907, -0.0032, 0.013778199)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_xie5d"]
+script = ExtResource("2_jnysc")
+slot = &"screw_4"
+default_part = ExtResource("30_cqbtw")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+local_position = Vector3(0.010716876, -0.0032, -0.009316038)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_uqt7b"]
+script = ExtResource("2_jnysc")
+slot = &"screw_5"
+default_part = ExtResource("30_cqbtw")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+local_position = Vector3(-0.011260853, -0.0032, 0.009448978)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_gd3xc"]
+script = ExtResource("2_jnysc")
+slot = &"screw_6"
+default_part = ExtResource("30_cqbtw")
+blocked_by = Array[StringName]([&"caseback", &"rotor"])
+local_position = Vector3(0.0134376045, -0.0032, 0.0048908875)
+explode_offset = Vector3(0, -0.026, 0)
+
+[sub_resource type="Resource" id="Resource_ix0ty"]
+script = ExtResource("2_jnysc")
+slot = &"rotor"
+default_part = ExtResource("31_417i3")
+blocked_by = Array[StringName]([&"caseback"])
+local_position = Vector3(0, -0.0037, 0)
+explode_offset = Vector3(0, -0.034, 0)
+
+[resource]
+script = ExtResource("1_cg5sh")
+id = &"iridelle_opalo"
+brand = "Iridelle"
+model_name = "Ópalo"
+kind = 0
+year = 2026
+mint_value = 425000
+slots = Array[ExtResource("2_jnysc")]([SubResource("Resource_aedi6"), SubResource("Resource_h3nub"), SubResource("Resource_y1r12"), SubResource("Resource_umjas"), SubResource("Resource_cs5g4"), SubResource("Resource_t16wj"), SubResource("Resource_snrej"), SubResource("Resource_5h62v"), SubResource("Resource_rrp7s"), SubResource("Resource_oqfhg"), SubResource("Resource_acdcx"), SubResource("Resource_2n0bc"), SubResource("Resource_kxbev"), SubResource("Resource_2xtlv"), SubResource("Resource_3q5lt"), SubResource("Resource_ig06l"), SubResource("Resource_mrokp"), SubResource("Resource_u77ds"), SubResource("Resource_v5ekj"), SubResource("Resource_glkxp"), SubResource("Resource_g0ku5"), SubResource("Resource_5in1f"), SubResource("Resource_x7cpb"), SubResource("Resource_g7xqc"), SubResource("Resource_gmmli"), SubResource("Resource_idiqr"), SubResource("Resource_68i6p"), SubResource("Resource_tcxyd"), SubResource("Resource_rwkxa"), SubResource("Resource_suqde"), SubResource("Resource_xie5d"), SubResource("Resource_uqt7b"), SubResource("Resource_gd3xc"), SubResource("Resource_ix0ty")])

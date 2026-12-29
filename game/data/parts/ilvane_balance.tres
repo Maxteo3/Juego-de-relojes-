@@ -5,9 +5,10 @@
 [resource]
 script = ExtResource("1_78l7h")
 id = &"ilvane_balance"
-display_name = "Volante y espiral"
+display_name = "Volante con su espiral"
 category = 13
-base_value = 900
+base_value = 700
 tool_required = &"screwdriver"
+weight = 0.45
 proto_color = Color(0.9, 0.73, 0.4, 1)
 proto_roughness = 0.16

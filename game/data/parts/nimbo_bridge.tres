@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDef" format=3]
+
+[ext_resource type="Script" path="res://data/defs/part_def.gd" id="1_uheq7"]
+
+[resource]
+script = ExtResource("1_uheq7")
+id = &"nimbo_bridge"
+display_name = "Puente"
+category = 11
+base_value = 100
+allowed_actions = Array[StringName]([&"clean", &"polish"])
+weight = 3.4
+proto_color = Color(0.76, 0.77, 0.8, 1)
+proto_roughness = 0.24
